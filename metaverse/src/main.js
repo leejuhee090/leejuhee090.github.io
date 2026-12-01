@@ -53,7 +53,7 @@ for (let row = 0; row < 3; row++) {
     c.g.position.set(x, 0, z);
     c.g.rotation.y = Math.PI + (x > 0 ? -0.16 : 0.16);
     c.g.scale.setScalar(0.94);
-    scene.add(c.g);
+    stage.indoor.add(c.g);
     audience.push(c);
   }
 }
@@ -139,7 +139,7 @@ net.on('podium_state', (st) => {
     me.g.rotation.y = Math.PI;
     me.tassel.material = mat(C.gold);      // 금색은 단상 위 한 명에게만
     orbit.lookAt(PODIUM.x, 1.6, PODIUM.z + 1.5);
-    orbit.distWant = 9;
+    orbit.distWant = Math.min(6.4, orbit.MAX_D);
     $('picker').hidden = true;
     $('claimBtn').hidden = true;
   }
@@ -373,6 +373,7 @@ function tick() {
   }
 
   stage.trophy.rotation.y += d * 0.5;
+  if (orbit.distWant > orbit.MAX_D) orbit.distWant = orbit.MAX_D;
   orbit.update(d);
 
   acc += d; frames++;

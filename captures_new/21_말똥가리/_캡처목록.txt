@@ -1,0 +1,11 @@
+캡처된 정상 페이지 (8개)
+오류가 있거나 빈 화면인 페이지는 제외했습니다.
+
+html/buy_detaily.html  ->  html_buy_detaily.png
+html/comment_b.html  ->  html_comment_b.png
+html/comment.html  ->  html_comment.png
+html/history.html  ->  html_history.png
+html/layout_renewal copy.html  ->  html_layout_renewal copy.png
+html/list.html  ->  html_list.png
+html/main_mo.html  ->  html_main_mo.png
+html/map.html  ->  html_map.png

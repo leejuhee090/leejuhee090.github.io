@@ -1,0 +1,5 @@
+캡처된 정상 페이지 (2개)
+오류가 있거나 빈 화면인 페이지는 제외했습니다.
+
+html/list/list.html  ->  html_list_list.png
+html/main/main.html  ->  html_main_main.png

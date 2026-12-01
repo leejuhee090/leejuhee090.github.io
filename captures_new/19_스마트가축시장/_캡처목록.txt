@@ -1,0 +1,8 @@
+캡처된 정상 페이지 (5개)
+오류가 있거나 빈 화면인 페이지는 제외했습니다.
+
+html/guide/guide.html  ->  html_guide_guide.png
+html/layout/layout.html  ->  html_layout_layout.png
+html/login/login.html  ->  html_login_login.png
+html/main/main.html  ->  html_main_main.png
+html/sub/sub.html  ->  html_sub_sub.png

@@ -1,0 +1,409 @@
+import * as THREE from 'three';
+import { C } from './data/palette.js';
+import { SLOT1, SLOT2, SLOT3, compose, randomPick, TOTAL } from './data/words.js';
+import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } from './core/renderer.js';
+import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
+import { OrbitCam } from './core/camera.js';
+import { buildStage, buildProps, drawBoard, applyTheme, PODIUM } from './world/stage.js';
+import { makeCharacter, applyOutfit, clapTick, awardTick } from './world/character.js';
+import { Confetti } from './world/confetti.js';
+import { Presence, HOLD_SECONDS } from './net/presence.js';
+import { initAudio, resumeAudio, playClap, playBell, playWhoosh, setMuted, isMuted } from './audio/synth.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ── 초기화 순서 1. WebGL2 지원 확인 ──
+// 순서가 틀리면 흰 화면이 뜬다. 이게 가장 먼저다.
+if (!supportsWebGL2()) {
+  $('loading').hidden = true;
+  $('sc06').hidden = false;
+  throw new Error('WebGL2 unsupported');
+}
+
+const steps = [];
+const setProgress = (p, label) => {
+  $('bar').style.width = Math.round(p * 100) + '%';
+  $('phase').textContent = label;
+};
+
+let themeName = themeForDate();
+let theme = getTheme(themeName);
+
+const renderer = createRenderer($('cv'));
+const scene = createScene(theme);
+const orbit = new OrbitCam($('cv'));
+setProgress(0.15, '무대 세우는 중');
+
+const stage = buildStage(scene);
+setProgress(0.35, '관객 부르는 중');
+
+// ── 관객 ──
+// 관객은 개별 Group 이다. InstancedMesh 로 묶으면 각자 다른 타이밍에 박수를 못 친다.
+// 인스턴싱은 움직이지 않는 것에만 쓴다 — 의자 · 기둥 · 화분.
+const audience = [];
+const chairSpots = [];
+for (let row = 0; row < 3; row++) {
+  const n = 6 + row;
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * 1.5;
+    const z = 3.2 + row * 2.0;
+    if (Math.abs(x) < 1.1) continue;      // 중앙 통로는 비운다
+    chairSpots.push([x, z + 0.46]);
+    const c = makeCharacter(false);
+    c.g.position.set(x, 0, z);
+    c.g.rotation.y = Math.PI + (x > 0 ? -0.16 : 0.16);
+    c.g.scale.setScalar(0.94);
+    scene.add(c.g);
+    audience.push(c);
+  }
+}
+setProgress(0.6, '의자 놓는 중');
+
+buildProps(scene, chairSpots);
+setProgress(0.78, '꽃가루 푸는 중');
+
+const confetti = new Confetti(scene, 250);
+
+// ── 내 캐릭터 ──
+const me = makeCharacter(false);
+me.g.position.set(0.8, 0, 27);
+me.g.rotation.y = Math.PI;
+scene.add(me.g);
+
+// 똑같이 생긴 사람이 열일곱이라 내가 누군지 알 수 없다. 발밑에 고리를 둔다.
+const ring = new THREE.Mesh(
+  new THREE.RingGeometry(0.42, 0.52, 24),
+  new THREE.MeshBasicMaterial({ color: 0x5B6EA6, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+);
+ring.rotation.x = -Math.PI / 2;
+ring.position.y = 0.02;
+scene.add(ring);
+
+const moveTo = new THREE.Vector3(0.8, 0, 27);
+
+// 학사모 던지기 — 디자인 담당이 만드는 중이라 없으면 조용히 건너뛴다
+let capToss = null;
+try {
+  const m = await import('./world/captoss.js');
+  capToss = new m.CapToss(scene, 40);
+} catch (e) {
+  console.info('captoss.js 아직 없음 — 학사모 던지기 생략');
+}
+let onPodium = false;
+let awardClock = -1;
+
+setProgress(0.92, '상 이름 고르는 중');
+
+// ── 상 이름 고르기 ──
+let pick = randomPick();
+function fillSelect(el, arr) {
+  el.innerHTML = arr.map((w, i) => '<option value="' + i + '">' + w + '</option>').join('');
+}
+fillSelect($('s1'), SLOT1);
+fillSelect($('s2'), SLOT2);
+fillSelect($('s3'), SLOT3);
+$('total').textContent = TOTAL.toLocaleString();
+$('shuffle').title = '아무거나 고르기 — 모두 ' + TOTAL.toLocaleString() + '가지';
+
+function syncPreview() {
+  pick = [+$('s1').value, +$('s2').value, +$('s3').value];
+  $('preview').textContent = '“' + compose(pick[0], pick[1], pick[2]) + '”';
+}
+['s1', 's2', 's3'].forEach((id) => { $(id).addEventListener('change', syncPreview); });
+$('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
+syncPreview();
+
+$('shuffle').onclick = () => {
+  pick = randomPick();
+  $('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
+  syncPreview();
+};
+
+// ── 가짜 서버 ──
+const net = new Presence();
+let viewers = audience.length + 1;
+
+net.on('podium_state', (st) => {
+  const name = compose(st.award[0], st.award[1], st.award[2]);
+  drawBoard(stage.boardCanvas, stage.boardTex, SLOT1[st.award[0]], name.slice(SLOT1[st.award[0]].length + 1));
+  $('nowName').textContent = name;
+  $('nowWho').textContent = st.who;
+  $('nowBar').hidden = false;
+  $('clapBtn').disabled = false;
+  $('count').textContent = '0';
+
+  if (st.who === '나') {
+    onPodium = true;
+    awardClock = 0;
+    me.g.position.set(PODIUM.x, PODIUM.top, PODIUM.z);
+    me.g.rotation.y = Math.PI;
+    me.tassel.material = mat(C.gold);      // 금색은 단상 위 한 명에게만
+    orbit.lookAt(PODIUM.x, 1.6, PODIUM.z + 1.5);
+    orbit.distWant = 9;
+    $('picker').hidden = true;
+    $('claimBtn').hidden = true;
+  }
+  confetti.burst();
+  if (capToss) capToss.burst();
+  playBell();
+  playWhoosh();
+  audience.forEach((p) => { p.excited = 1.4; });
+});
+
+net.on('clap_count', (p) => { $('count').textContent = p.count.toLocaleString(); });
+
+net.on('podium_end', (p) => {
+  $('nowBar').hidden = true;
+  $('clapBtn').disabled = true;
+  drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
+  if (onPodium) {
+    onPodium = false;
+    awardClock = -1;
+    me.tassel.material = mat(C.black);
+    me.g.position.set(0, 0, 6.5);
+    moveTo.set(0, 0, 6.0);
+    orbit.yawWant = 0;
+    orbit.pitchWant = 0.30;
+    orbit.distWant = 4.6;
+    $('picker').hidden = false;
+    $('claimBtn').hidden = false;
+    $('toast').textContent = '박수 ' + p.count + '번 받았습니다.';
+    $('toast').hidden = false;
+    setTimeout(() => { $('toast').hidden = true; }, 4000);
+  }
+});
+
+net.on('queued', (p) => {
+  $('toast').textContent = '단상에 다른 분이 올라가 있습니다. 대기 ' + p.position + '번째.';
+  $('toast').hidden = false;
+  setTimeout(() => { $('toast').hidden = true; }, 3500);
+});
+
+// ── 조작 ──
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+
+$('cv').addEventListener('click', (e) => {
+  if (!orbit.wasClick()) return;       // 드래그였으면 무시
+  if (onPodium) return;
+  ndc.x = (e.clientX / innerWidth) * 2 - 1;
+  ndc.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(ndc, orbit.cam);
+
+  // 실외에서는 출입문만 본다. 산사처럼 밖에서 걸어 들어간다.
+  if (hasOutdoor && zone === 'out') {
+    if (stage.door) {
+      const hitD = ray.intersectObject(stage.door, true);
+      if (hitD.length) { enterHall(); return; }
+    }
+    const hitO = ray.intersectObject(stage.navOut || stage.nav, false);
+    if (hitO.length) { moveTo.copy(hitO[0].point); moveTo.y = 0; }
+    return;
+  }
+
+  // 단상을 먼저 본다
+  const hitP = ray.intersectObject(stage.podium, true);
+  if (hitP.length) { claim(); return; }
+
+  // 걷기 영역 메시로만 이동한다. 보이는 바닥으로 하면 바깥으로도 걸어간다.
+  const hit = ray.intersectObject(stage.nav, false);
+  if (hit.length) {
+    moveTo.copy(hit[0].point);
+    moveTo.y = 0;
+  }
+});
+
+// ── 실외 ↔ 실내 ──
+// stage.js 가 아직 실외를 안 만들었으면 실내에서 시작한다.
+const hasOutdoor = !!(stage.outdoor && stage.indoor);
+let zone = hasOutdoor ? 'out' : 'in';
+
+function setZone(z) {
+  zone = z;
+  if (stage.outdoor) stage.outdoor.visible = (z === 'out');
+  if (stage.indoor)  stage.indoor.visible  = (z === 'in');
+  $('exitBtn').hidden = (z === 'out') || !hasOutdoor;
+  $('picker').hidden = (z === 'out');
+  $('clapWrap').hidden = (z === 'out');
+  $('enterHint').hidden = (z === 'in') || !hasOutdoor;
+}
+setZone(zone);
+
+// 강당은 깊이가 10m 남짓이다. 실외 거리(8.2)를 그대로 쓰면
+// 카메라가 뒤쪽 벽을 뚫고 나가 벽 안쪽만 보인다. 실내는 따로 잡는다.
+function enterHall() {
+  resumeAudio();
+  setZone('in');
+  me.g.position.set(0, 0, 6.5);
+  moveTo.set(0, 0, 6.0);
+  orbit.yawWant = 0;
+  orbit.pitchWant = 0.30;
+  orbit.MAX_D = 7.0;
+  orbit.distWant = 4.6;
+  playBell();
+}
+
+function leaveHall() {
+  setZone('out');
+  me.g.position.set(0, 0, 25.5);
+  moveTo.set(0.8, 0, 24);
+  orbit.yawWant = 0;
+  orbit.pitchWant = 0.21;
+  orbit.MAX_D = 22;
+  orbit.distWant = 8.2;
+}
+$('exitBtn').onclick = leaveHall;
+
+// 테마가 바뀌면 사람들 옷을 갈아입힌다. 형상은 그대로 두고 색과 visible 만 바꾼다.
+// 새해에는 저고리 색을 번갈아 주고 몇 명에게 양머리를 씌운다 — 2026 양의 해.
+function reskin() {
+  applyOutfit(me, themeName, 0, themeName === 'newyear');
+  for (let i = 0; i < audience.length; i++) {
+    applyOutfit(audience[i], themeName, i % 2, themeName === 'newyear' && i % 3 === 0);
+  }
+}
+
+// ── 테마 ──
+$('themeSel').innerHTML = THEME_ORDER
+  .map((k) => '<option value="' + k + '">' + THEMES[k].label + '</option>').join('');
+$('themeSel').value = themeName;
+$('themeSel').onchange = () => {
+  themeName = $('themeSel').value;
+  theme = getTheme(themeName);
+  applySceneTheme(scene, theme);
+  applyTheme(themeName);
+  reskin();
+  $('greet').textContent = theme.greeting;
+};
+$('greet').textContent = theme.greeting;
+
+function claim() {
+  resumeAudio();
+  net.claimPodium('나', pick.slice());
+}
+$('claimBtn').onclick = claim;
+
+$('clapBtn').onclick = () => {
+  resumeAudio();
+  // 서버 왕복을 기다리면 누른 느낌이 늦다. 소리와 모션을 먼저 재생한다.
+  playClap(0.6);
+  audience.forEach((p) => { if (Math.random() < 0.5) p.excited = 1.2; });
+  if (!net.clap('me')) {
+    $('toast').textContent = '이미 박수를 보내셨습니다. 한 분당 한 번입니다.';
+    $('toast').hidden = false;
+    setTimeout(() => { $('toast').hidden = true; }, 2500);
+  }
+};
+
+$('muteBtn').onclick = () => {
+  setMuted(!isMuted());
+  const mi = $('muteIcon');
+  if (mi) mi.setAttribute('href', isMuted() ? '#i-sound-off' : '#i-sound-on');
+  $('muteBtn').setAttribute('aria-label', isMuted() ? '소리 켜기' : '소리 끄기');
+  $('muteBtn').title = isMuted() ? '소리 켜기' : '소리 끄기';
+};
+$('creditsBtn').onclick = () => { $('credits').hidden = false; };
+$('creditsClose').onclick = () => { $('credits').hidden = true; };
+
+addEventListener('resize', () => {
+  orbit.resize();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ── 루프 ──
+const clock = new THREE.Clock();
+let acc = 0, frames = 0, fps = 0, botTimer = 0;
+
+function tick() {
+  const d = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // 1. 내 캐릭터 이동 — 물리 엔진 없이 직접 보간
+  if (!onPodium) {
+    const dx = moveTo.x - me.g.position.x;
+    const dz = moveTo.z - me.g.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 0.05) {
+      const sp = Math.min(dist, 3.4 * d);
+      me.g.position.x += (dx / dist) * sp;
+      me.g.position.z += (dz / dist) * sp;
+      me.g.rotation.y = Math.atan2(dx, dz);
+      me.g.position.y = Math.abs(Math.sin(t * 9)) * 0.045;   // 걸을 때 살짝 들썩
+      me.armL.rotation.z =  0.18 + Math.sin(t * 9) * 0.3;
+      me.armR.rotation.z = -0.18 - Math.sin(t * 9) * 0.3;
+    } else {
+      me.g.position.y = 0;
+      me.armL.rotation.z = 0.18;
+      me.armR.rotation.z = -0.18;
+    }
+    // 산사처럼 3인칭으로 바짝 붙는다. 방 전체를 내려다보면 모형처럼 보인다.
+    orbit.lookAt(me.g.position.x, 1.05, me.g.position.z - 0.6);
+    ring.visible = true;
+    ring.position.x = me.g.position.x;
+    ring.position.z = me.g.position.z;
+  } else {
+    ring.visible = false;
+    if (awardClock >= 0) {
+      awardClock += d;
+      if (awardClock > 2.6) awardClock = -1;
+    }
+    awardTick(me, PODIUM.top, awardClock, t);
+  }
+
+  // 2. 관객 박수
+  clapTick(audience, t, d);
+
+  // 3. 꽃가루와 학사모
+  confetti.update(d, t);
+  if (capToss) capToss.update(d, t);
+
+  // 4. 가짜 접속자들이 알아서 치는 박수
+  net.tick(d);
+  if (net.state) {
+    botTimer -= d;
+    if (botTimer <= 0) {
+      botTimer = 0.35 + Math.random() * 0.9;
+      const id = (Math.random() * 40) | 0;
+      if (net.ambientClap(id)) {
+        playClap(0.22);
+        audience[(Math.random() * audience.length) | 0].excited = 1.1;
+      }
+    }
+    $('timer').textContent = Math.max(0, Math.ceil(net.state.left)) + '초';
+  }
+
+  stage.trophy.rotation.y += d * 0.5;
+  orbit.update(d);
+
+  acc += d; frames++;
+  if (acc > 0.5) {
+    fps = Math.round(frames / acc); acc = 0; frames = 0;
+    $('stat').textContent = fps + ' fps · 드로우콜 ' + renderer.info.render.calls +
+      ' · 삼각형 ' + renderer.info.render.triangles.toLocaleString() +
+      ' · 함께 있는 사람 ' + viewers + '명';
+  }
+
+  renderer.render(scene, orbit.cam);
+  requestAnimationFrame(tick);
+}
+
+drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
+initAudio();
+setProgress(1, '완료');
+setTimeout(() => {
+  $('loading').hidden = true;
+  $('app').hidden = false;
+}, 350);
+tick();
+
+window.__app = { scene, renderer, orbit, net, audience, confetti, capToss, me, claim, stage };
+
+// 폰트가 늦게 뜨면 글자 폭 측정이 어긋나 현수막이 잘린다. 로딩 후 다시 그린다.
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(function () {
+    const st = net.state;
+    if (st) { const nm = compose(st.award[0], st.award[1], st.award[2]);
+      drawBoard(stage.boardCanvas, stage.boardTex, SLOT1[st.award[0]], nm.slice(SLOT1[st.award[0]].length + 1)); }
+    else drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
+  });
+}

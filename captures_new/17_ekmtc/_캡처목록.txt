@@ -1,7 +1,0 @@
-캡처된 정상 페이지 (4개)
-오류가 있거나 빈 화면인 페이지는 제외했습니다.
-
-web/00.서브_이서비스.html  ->  web_00.서브_이서비스.png
-web/WEB-INF/jsp/intro/iso_5.html  ->  web_WEB-INF_jsp_intro_iso_5.png
-web/WEB-INF/jsp/FCKeditor/_testcases/005.html  ->  web_WEB-INF_jsp_FCKeditor__testcases_005.png
-web/editor/FCKeditor/editor/FCKeditor-2.3/docs/api/overview-tree.html  ->  web_editor_FCKeditor_editor_FCKeditor-2.3_docs_api_overview-tree.png

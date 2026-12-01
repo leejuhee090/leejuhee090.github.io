@@ -1,5 +1,0 @@
-캡처된 정상 페이지 (2개)
-오류가 있거나 빈 화면인 페이지는 제외했습니다.
-
-html/edm/confirm.html  ->  html_edm_confirm.png
-html/order/order_step1.html  ->  html_order_order_step1.png

@@ -1,6 +1,0 @@
-캡처된 정상 페이지 (3개)
-오류가 있거나 빈 화면인 페이지는 제외했습니다.
-
-nps-e/index.html  ->  nps-e_index.png
-nps-e/guide/swiper.html  ->  nps-e_guide_swiper.png
-nps-e/html/layout_temp.html  ->  nps-e_html_layout_temp.png

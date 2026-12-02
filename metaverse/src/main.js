@@ -136,9 +136,7 @@ net.on('podium_state', (st) => {
     onPodium = true;
     awardClock = 0;
     me.g.position.set(PODIUM.x, PODIUM.top, PODIUM.z);
-    me.g.rotation.y = 0;                   // 정면 = +z = 대기자 쪽
-    orbit.yawWant = 0;
-    orbit.yawLimit = [-1.2, 1.2];         // 단상 뒤 커튼벽이 시야에 걸리지 않게 관객 쪽만 본다
+    me.g.rotation.y = Math.PI;
     me.tassel.material = mat(C.gold);      // 금색은 단상 위 한 명에게만
     orbit.lookAt(PODIUM.x, 1.6, PODIUM.z + 1.5);
     orbit.distWant = Math.min(6.4, orbit.MAX_D);
@@ -160,7 +158,6 @@ net.on('podium_end', (p) => {
   drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
   if (onPodium) {
     onPodium = false;
-    orbit.yawLimit = null;
     awardClock = -1;
     me.tassel.material = mat(C.black);
     me.g.position.set(0, 0, 6.5);

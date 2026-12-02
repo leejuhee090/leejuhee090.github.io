@@ -289,29 +289,54 @@ export function applyOutfit(ch, themeName, variant, sheep) {
 
 // ── 관객 박수 ──
 // 전부 똑같이 치면 기계처럼 보인다. 위상과 속도를 어긋나게 하는 것이 핵심이다.
+//
+// 사인파로 z 만 흔들면 두 가지가 어색하다.
+//  1) 팔이 옆으로만 왕복해서 손이 몸 앞에서 만나지 않는다. 어깨를 앞으로 들어야
+//     손이 가슴 앞으로 온다
+//  2) 모을 때와 벌릴 때 속도가 같아 부딪히는 순간이 없다. 실제 박수는 빠르게 모아서
+//     멈췄다가 천천히 벌어진다
+// 그래서 한 박자를 구간으로 나눈 곡선을 쓴다.
+const CLAP_HIT = 0.4;
+const CLAP_HOLD = 0.08;
+
+// 0 = 벌림 · 1 = 붙음
+function clapCurve(c) {
+  if (c < CLAP_HIT) {
+    const k = c / CLAP_HIT;
+    return k * k;
+  }
+  if (c < CLAP_HIT + CLAP_HOLD) return 1;
+  const k = (c - CLAP_HIT - CLAP_HOLD) / (1 - CLAP_HIT - CLAP_HOLD);
+  return Math.pow(1 - k, 3);
+}
+
 export function clapTick(people, t, d) {
   for (let i = 0; i < people.length; i++) {
     const p = people[i];
-    const phase = i * 0.9 + p.phase;
-    const speed = 6.5 + (i % 3) * 0.6;
-    const s = Math.sin(t * speed + phase);
+    if (p.clapRate === undefined) {
+      p.clapRate = 1.9 + (i % 5) * 0.14;
+      p.clapAt = p.phase / 6.283;
+    }
 
-    const excited = p.excited > 0;
-    if (excited) p.excited = Math.max(0, p.excited - d);
+    const hot = p.excited > 0;
+    if (hot) p.excited = Math.max(0, p.excited - d);
 
-    // 팔을 앞으로 올린 채 좌우로 벌렸다 가슴 앞에서 맞닿는다.
-    // 어깨에서 손까지 0.42m, 어깨 간격 0.33m → 벌림 0.40rad, 맞닿음 0.90rad 에서 손끝이 정중앙에서 만난다.
-    const close = (s + 1) * 0.5;                       // 0 벌림 → 1 맞닿음
-    const open = excited ? 0.52 : 0.40;
-    const shut = excited ? 0.98 : 0.90;
-    const theta = open + (shut - open) * close;
-    const lift = -1.12 + (excited ? -0.08 : 0) * close;  // 맞닿을 때 살짝 더 앞으로
+    p.clapAt = (p.clapAt + d * p.clapRate * (hot ? 1.55 : 1)) % 1;
+    const k = clapCurve(p.clapAt);
 
-    p.armL.rotation.x = lift;
-    p.armR.rotation.x = lift;
-    p.armL.rotation.z =  theta;
-    p.armR.rotation.z = -theta;
-    p.g.position.y = excited ? Math.max(0, Math.sin(t * speed + phase)) * 0.035 : 0;
+    // 이 뼈대는 z 를 키울수록 팔이 안으로 모인다. 벌린 쪽이 작은 각이다
+    const lift = hot ? 1.5 : 1.25;
+    const apart = hot ? 0.2 : 0.34;
+    const meet = hot ? 0.635 : 0.615;
+    const swing = apart + (meet - apart) * k;
+
+    p.armL.rotation.x = -lift;
+    p.armR.rotation.x = -lift;
+    p.armL.rotation.z = swing;
+    p.armR.rotation.z = -swing;
+
+    const hit = k > 0.92 ? (k - 0.92) / 0.08 : 0;
+    p.g.position.y = hot ? hit * 0.03 : 0;
   }
 }
 

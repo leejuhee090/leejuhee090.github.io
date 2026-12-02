@@ -71,8 +71,6 @@ export class OrbitCam {
 
   update(d) {
     const k = 1 - Math.pow(0.0015, d);     // 프레임률에 영향받지 않는 보간
-    // 단상 위에서는 카메라가 뒤로 돌아가 무대 뒤 벽 사이에 끼지 않게 회전 범위를 제한한다.
-    if (this.yawLimit) this.yawWant = Math.min(this.yawLimit[1], Math.max(this.yawLimit[0], this.yawWant));
     this.yaw += (this.yawWant - this.yaw) * k;
     this.pitch += (this.pitchWant - this.pitch) * k;
     this.dist += (this.distWant - this.dist) * k;

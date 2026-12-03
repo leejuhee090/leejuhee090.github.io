@@ -32,20 +32,20 @@
 <canvas id="cv"></canvas>
 <div id="panel">
   <h1>팔 영역 잡기</h1>
-  <p class="lead">아래 버튼을 누르고 <b>모델 위를 클릭</b>해서 어깨와 손을 찍으세요. 두 점을 이은 굵은 선 안쪽이 팔로 잡힙니다.</p>
+  <p class="lead">버튼을 누르고 <b>모델 위를 클릭</b>해서 <b>팔꿈치</b>와 <b>손</b>을 찍으세요. 팔꿈치가 회전 중심이 되고, 두 점을 이은 선 안쪽만 움직입니다. 윗팔과 소매는 가만히 있습니다.</p>
   <select id="src">
     <option value="./assets/audience.glb">관객 — 박수 전 자세</option>
     <option value="./assets/winner.glb">수상자 — 서있는 자세</option>
   </select>
   <div class="pick">
-    <button data-k="La">왼팔 어깨</button>
+    <button data-k="La">왼쪽 팔꿈치</button>
     <button data-k="Lb">왼손</button>
-    <button data-k="Ra">오른팔 어깨</button>
+    <button data-k="Ra">오른쪽 팔꿈치</button>
     <button data-k="Rb">오른손</button>
   </div>
-  <label>왼팔 굵기 <b id="vrl"></b></label>
+  <label>아래팔 굵기 (왼) <b id="vrl"></b></label>
   <input id="rl" type="range" min="0.01" max="0.5" step="0.005" value="0.13">
-  <label>오른팔 굵기 <b id="vrr"></b></label>
+  <label>아래팔 굵기 (오) <b id="vrr"></b></label>
   <input id="rr" type="range" min="0.01" max="0.5" step="0.005" value="0.13">
   <div class="pick" style="grid-template-columns:1fr">
     <button data-k="Skin">살색 찍기 (소매·넥카라 빼기)</button>
@@ -245,8 +245,8 @@ function apply() {
                            +( (p.z - xform.o.z) / xform.k ).toFixed(4) ] : null;
   $('out').value = JSON.stringify({
     모델: $('src').value.split('/').pop(),
-    왼팔: { 어깨: back(P.La), 손: back(P.Lb), 굵기: +(rL / xform.k).toFixed(4) },
-    오른팔: { 어깨: back(P.Ra), 손: back(P.Rb), 굵기: +(rR / xform.k).toFixed(4) },
+    왼팔: { 팔꿈치: back(P.La), 손: back(P.Lb), 굵기: +(rL / xform.k).toFixed(4) },
+    오른팔: { 팔꿈치: back(P.Ra), 손: back(P.Rb), 굵기: +(rR / xform.k).toFixed(4) },
     살색고르기: sMode,
     기준살색: skinRef ? skinRef.map(q => +q.toFixed(3)) : null,
     색허용범위: +tol.toFixed(3),

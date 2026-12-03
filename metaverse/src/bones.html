@@ -1,38 +1,52 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>뼈대 확인</title>
+<title>팔 영역 잡기</title>
 <style>
   :root { --bg:#F2EFE7; --ink:#2E2E34; --line:#C9C3B4; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:14px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif; }
-  #cv { display:block; width:100vw; height:100vh; }
-  #panel { position:fixed; left:16px; top:16px; width:280px; padding:14px 16px;
-           background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:14px; }
-  h1 { margin:0 0 10px; font-size:15px; }
-  label { display:block; margin:10px 0 2px; font-size:12px; color:#5b5b63; }
-  input[type=range] { width:100%; }
-  select { width:100%; padding:5px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  .row { display:flex; justify-content:space-between; font-size:12px; }
-  #info { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:12px; }
-  b { color:#1f4ea8; }
-  .hint { position:fixed; right:16px; bottom:16px; font-size:12px; color:#6b6b73; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif}
+  #cv{display:block;width:100vw;height:100vh}
+  #panel{position:fixed;left:16px;top:16px;width:300px;max-height:calc(100vh - 32px);
+         overflow:auto;padding:14px 16px;background:rgba(255,255,255,.94);
+         border:1px solid var(--line);border-radius:14px}
+  h1{margin:0 0 4px;font-size:15px}
+  p.lead{margin:0 0 10px;font-size:12px;color:#6b6b73}
+  label{display:flex;justify-content:space-between;margin:10px 0 2px;font-size:12px;color:#5b5b63}
+  label b{color:#1f4ea8;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%}
+  select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;
+                  font:12px/1.5 ui-monospace,Consolas,monospace;padding:6px}
+  textarea{height:116px;resize:vertical}
+  button{margin-top:8px;width:100%;padding:8px;border:0;border-radius:9px;
+         background:#1f4ea8;color:#fff;font-weight:700;cursor:pointer}
+  .counts{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px}
+  .counts span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+  .hint{position:fixed;right:16px;bottom:16px;font-size:12px;color:#6b6b73}
 </style>
 <canvas id="cv"></canvas>
 <div id="panel">
-  <h1>뼈대 확인</h1>
-  <label>모델</label>
+  <h1>팔 영역 잡기</h1>
+  <p class="lead">빨강이 왼팔, 파랑이 오른팔로 잡힙니다. 슬라이더로 맞춘 뒤 아래 값을 복사해서 주세요.</p>
   <select id="src">
     <option value="./assets/audience.glb">관객 — 박수 전 자세</option>
     <option value="./assets/winner.glb">수상자 — 서있는 자세</option>
   </select>
-  <label>팔 앞으로 올리기 <span id="vLift"></span></label>
-  <input id="lift" type="range" min="-0.4" max="1.8" step="0.05" value="0">
-  <label>왼팔 모으기 <span id="vL"></span></label>
-  <input id="swL" type="range" min="-1.8" max="1.0" step="0.05" value="0">
-  <label>오른팔 모으기 <span id="vR"></span></label>
-  <input id="swR" type="range" min="-1.8" max="1.0" step="0.05" value="0">
-  <div id="info"></div>
+
+  <label>어깨 높이 (위 경계) <b id="vTop"></b></label>
+  <input id="top" type="range" min="0" max="1" step="0.005" value="0.62">
+  <label>팔 아래 끝 <b id="vBot"></b></label>
+  <input id="bot" type="range" min="0" max="1" step="0.005" value="0.28">
+  <label>왼팔 안쪽 경계 <b id="vXl"></b></label>
+  <input id="xl" type="range" min="0" max="1" step="0.005" value="0.5">
+  <label>오른팔 안쪽 경계 <b id="vXr"></b></label>
+  <input id="xr" type="range" min="0" max="1" step="0.005" value="0.5">
+  <label>앞으로 나온 손도 포함 <b id="vZ"></b></label>
+  <input id="z" type="range" min="0" max="1" step="0.005" value="1">
+
+  <div class="counts" id="counts"></div>
+  <textarea id="out" readonly></textarea>
+  <button id="copy">값 복사하기</button>
 </div>
 <div class="hint">끌면 돌아가고 휠로 확대됩니다</div>
 <script type="importmap">
@@ -51,83 +65,130 @@ const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xF2EFE7);
-const cam = new THREE.PerspectiveCamera(40, 1, 0.01, 50);
-cam.position.set(0, 1.0, 2.6);
+const cam = new THREE.PerspectiveCamera(38, 1, 0.01, 50);
+cam.position.set(0.2, 1.0, 2.4);
 const orbit = new OrbitControls(cam, cv);
-orbit.target.set(0, 0.8, 0);
+orbit.target.set(0, 0.75, 0);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xC8D4B0, 1.0));
-const sun = new THREE.DirectionalLight(0xFFF8E8, 1.1); sun.position.set(3, 6, 4); scene.add(sun);
+const sun = new THREE.DirectionalLight(0xFFF8E8, 1.0); sun.position.set(3, 6, 4); scene.add(sun);
 scene.add(new THREE.GridHelper(4, 16, 0xC9C3B4, 0xDDD8CB));
 
-let model = null, bones = {}, rest = {}, helper = null;
 const $ = (id) => document.getElementById(id);
+let model = null, verts = null, dots = null, info = null;
 
 function load(url) {
-  if (model) { scene.remove(model); model = null; }
-  if (helper) { scene.remove(helper); helper = null; }
-  bones = {}; rest = {};
+  if (model) scene.remove(model);
+  if (dots) scene.remove(dots);
+  model = null; verts = null; dots = null;
   new GLTFLoader().load(url, (g) => {
     model = g.scene;
-    const box = new THREE.Box3();
     model.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    const pts = [];
     model.traverse((o) => {
       if (!o.isMesh) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+      const p = o.geometry.attributes.position;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push(v.x, v.y, v.z); }
       const list = Array.isArray(o.material) ? o.material : [o.material];
       list.forEach((m) => {
         m.metalness = 0; m.roughness = 0.55;
         if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0.9; }
-        m.transparent = true; m.opacity = 0.55;   // 뼈가 비쳐 보이게
+        m.transparent = true; m.opacity = 0.35;
       });
     });
     const size = new THREE.Vector3(), center = new THREE.Vector3();
     box.getSize(size); box.getCenter(center);
     const k = 1.5 / (size.y || 1);
-    model.scale.setScalar(k);
-    model.position.set(-center.x * k, -box.min.y * k, -center.z * k);
+    const ox = -center.x * k, oy = -box.min.y * k, oz = -center.z * k;
+    model.scale.setScalar(k); model.position.set(ox, oy, oz);
     scene.add(model);
 
-    for (const n of ['body', 'armL', 'armR', 'handL', 'handR']) {
-      const b = model.getObjectByName(n);
-      if (b) { b.rotation.order = 'ZYX'; bones[n] = b; rest[n] = b.rotation.clone(); }
+    // 점들도 모델과 같은 자리로 옮겨 둔다
+    const arr = new Float32Array(pts.length);
+    for (let i = 0; i < pts.length; i += 3) {
+      arr[i] = pts[i] * k + ox; arr[i + 1] = pts[i + 1] * k + oy; arr[i + 2] = pts[i + 2] * k + oz;
     }
-    let skinned = null;
-    model.traverse((o) => { if (o.isSkinnedMesh && !skinned) skinned = o; });
-    if (skinned) { helper = new THREE.SkeletonHelper(model); helper.material.linewidth = 3; scene.add(helper); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(arr.length), 3));
+    dots = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.012, vertexColors: true }));
+    scene.add(dots);
+
+    let minX = 9, maxX = -9, minY = 9, maxY = -9, minZ = 9, maxZ = -9;
+    for (let i = 0; i < arr.length; i += 3) {
+      minX = Math.min(minX, arr[i]); maxX = Math.max(maxX, arr[i]);
+      minY = Math.min(minY, arr[i + 1]); maxY = Math.max(maxY, arr[i + 1]);
+      minZ = Math.min(minZ, arr[i + 2]); maxZ = Math.max(maxZ, arr[i + 2]);
+    }
+    verts = arr;
+    info = { minX, maxX, minY, maxY, minZ, maxZ, cx: (minX + maxX) / 2, H: maxY - minY, halfW: (maxX - minX) / 2 };
     apply();
-  }, undefined, (e) => { $('info').textContent = '모델을 못 불러왔습니다: ' + e; });
+  }, undefined, (e) => { $('counts').textContent = '모델을 못 불러왔습니다: ' + e; });
 }
 
-function tipOf(b) { return b ? b.localToWorld(new THREE.Vector3(0, -0.34, 0)) : null; }
+// 0~1 슬라이더를 실제 좌표로 바꾼다
+const lerp = (a, b, t) => a + (b - a) * t;
 
 function apply() {
-  const lift = +$('lift').value, sl = +$('swL').value, sr = +$('swR').value;
-  $('vLift').textContent = lift.toFixed(2);
-  $('vL').textContent = sl.toFixed(2);
-  $('vR').textContent = sr.toFixed(2);
-  if (bones.armL) { bones.armL.rotation.x = rest.armL.x + lift; bones.armL.rotation.z = rest.armL.z + sl; }
-  if (bones.armR) { bones.armR.rotation.x = rest.armR.x + lift; bones.armR.rotation.z = rest.armR.z - sr; }
-  if (model) model.updateMatrixWorld(true);
-  const names = Object.keys(bones);
-  let txt = '뼈 ' + (names.length ? names.join(' · ') : '없음');
-  const l = tipOf(bones.armL), r = tipOf(bones.armR);
-  if (l && r) {
-    txt += '<div class="row"><span>손 사이</span><b>' + l.distanceTo(r).toFixed(3) + '</b></div>';
-    txt += '<div class="row"><span>손 높이</span><b>' + l.y.toFixed(2) + '</b></div>';
-    txt += '<div class="row"><span>손 닿는 거리</span><span>약 0.17</span></div>';
+  if (!verts || !info) return;
+  const topT = +$('top').value, botT = +$('bot').value;
+  const xlT = +$('xl').value, xrT = +$('xr').value, zT = +$('z').value;
+  const yTop = lerp(info.minY, info.maxY, topT);
+  const yBot = lerp(info.minY, info.maxY, botT);
+  const xL = info.cx - info.halfW * xlT;      // 왼팔은 중심에서 왼쪽으로
+  const xR = info.cx + info.halfW * xrT;
+  const zF = lerp(info.maxZ, info.minZ, zT);  // 1 이면 깊이 조건 없음
+
+  $('vTop').textContent = yTop.toFixed(3);
+  $('vBot').textContent = yBot.toFixed(3);
+  $('vXl').textContent = xL.toFixed(3);
+  $('vXr').textContent = xR.toFixed(3);
+  $('vZ').textContent = zT >= 0.995 ? '안 씀' : zF.toFixed(3);
+
+  const col = dots.geometry.attributes.color;
+  let nL = 0, nR = 0, nB = 0;
+  for (let i = 0, v = 0; i < verts.length; i += 3, v++) {
+    const x = verts[i], y = verts[i + 1], z = verts[i + 2];
+    let side = 0;
+    if (y >= yBot && y <= yTop) {
+      const front = zT < 0.995 && z >= zF;
+      if (x <= xL || (front && x < info.cx)) side = -1;
+      else if (x >= xR || (front && x >= info.cx)) side = 1;
+    }
+    if (side === -1) { col.setXYZ(v, 0.90, 0.18, 0.18); nL++; }
+    else if (side === 1) { col.setXYZ(v, 0.12, 0.35, 0.92); nR++; }
+    else { col.setXYZ(v, 0.72, 0.70, 0.64); nB++; }
   }
-  $('info').innerHTML = txt;
+  col.needsUpdate = true;
+
+  $('counts').innerHTML =
+    '<div><span style="background:#e62e2e"></span>왼팔 <b>' + nL + '</b></div>' +
+    '<div><span style="background:#1f59eb"></span>오른팔 <b>' + nR + '</b></div>' +
+    '<div><span style="background:#b8b3a3"></span>몸통 <b>' + nB + '</b></div>';
+
+  $('out').value = JSON.stringify({
+    모델: $('src').value.split('/').pop(),
+    어깨높이비율: +topT.toFixed(3),
+    팔아래비율: +botT.toFixed(3),
+    왼팔안쪽비율: +xlT.toFixed(3),
+    오른팔안쪽비율: +xrT.toFixed(3),
+    앞쪽포함비율: +zT.toFixed(3),
+    잡힌정점: { 왼팔: nL, 오른팔: nR, 몸통: nB }
+  }, null, 1);
 }
 
-['lift', 'swL', 'swR'].forEach((id) => $(id).addEventListener('input', apply));
+['top', 'bot', 'xl', 'xr', 'z'].forEach((id) => $(id).addEventListener('input', apply));
 $('src').addEventListener('change', (e) => load(e.target.value));
+$('copy').addEventListener('click', () => {
+  $('out').select(); document.execCommand('copy');
+  $('copy').textContent = '복사했습니다';
+  setTimeout(() => { $('copy').textContent = '값 복사하기'; }, 1500);
+});
 
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false);
-  cam.aspect = w / h; cam.updateProjectionMatrix();
-}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 load($('src').value);
 (function loop() { requestAnimationFrame(loop); orbit.update(); renderer.render(scene, cam); })();

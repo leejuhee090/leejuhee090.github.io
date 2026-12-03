@@ -27,20 +27,28 @@
 <canvas id="cv"></canvas>
 <div id="panel">
   <h1>팔 영역 잡기</h1>
-  <p class="lead">빨강이 왼팔, 파랑이 오른팔로 잡힙니다. 슬라이더로 맞춘 뒤 아래 값을 복사해서 주세요.</p>
+  <p class="lead">빨강이 왼팔, 파랑이 오른팔입니다. 경계를 위·가운데·아래 세 점으로 꺾을 수 있어 어깨가 몸통·얼굴과 겹치지 않게 잡을 수 있습니다.</p>
   <select id="src">
     <option value="./assets/audience.glb">관객 — 박수 전 자세</option>
     <option value="./assets/winner.glb">수상자 — 서있는 자세</option>
   </select>
 
   <label>어깨 높이 (위 경계) <b id="vTop"></b></label>
-  <input id="top" type="range" min="0" max="1" step="0.005" value="0.62">
+  <input id="top" type="range" min="0" max="1" step="0.005" value="0.545">
   <label>팔 아래 끝 <b id="vBot"></b></label>
-  <input id="bot" type="range" min="0" max="1" step="0.005" value="0.28">
-  <label>왼팔 안쪽 경계 <b id="vXl"></b></label>
-  <input id="xl" type="range" min="0" max="1" step="0.005" value="0.5">
-  <label>오른팔 안쪽 경계 <b id="vXr"></b></label>
-  <input id="xr" type="range" min="0" max="1" step="0.005" value="0.5">
+  <input id="bot" type="range" min="0" max="1" step="0.005" value="0.21">
+  <label>왼팔 경계 — 위(어깨) <b id="vL2"></b></label>
+  <input id="l2" type="range" min="0" max="1" step="0.005" value="0.67">
+  <label>왼팔 경계 — 가운데 <b id="vL1"></b></label>
+  <input id="l1" type="range" min="0" max="1" step="0.005" value="0.67">
+  <label>왼팔 경계 — 아래(손) <b id="vL0"></b></label>
+  <input id="l0" type="range" min="0" max="1" step="0.005" value="0.67">
+  <label>오른팔 경계 — 위(어깨) <b id="vR2"></b></label>
+  <input id="r2" type="range" min="0" max="1" step="0.005" value="0.65">
+  <label>오른팔 경계 — 가운데 <b id="vR1"></b></label>
+  <input id="r1" type="range" min="0" max="1" step="0.005" value="0.65">
+  <label>오른팔 경계 — 아래(손) <b id="vR0"></b></label>
+  <input id="r0" type="range" min="0" max="1" step="0.005" value="0.65">
   <label>앞으로 나온 손도 포함 <b id="vZ"></b></label>
   <input id="z" type="range" min="0" max="1" step="0.005" value="1">
 
@@ -135,17 +143,22 @@ const lerp = (a, b, t) => a + (b - a) * t;
 function apply() {
   if (!verts || !info) return;
   const topT = +$('top').value, botT = +$('bot').value;
-  const xlT = +$('xl').value, xrT = +$('xr').value, zT = +$('z').value;
+  const L = [+$('l0').value, +$('l1').value, +$('l2').value];
+  const R = [+$('r0').value, +$('r1').value, +$('r2').value];
+  const zT = +$('z').value;
   const yTop = lerp(info.minY, info.maxY, topT);
   const yBot = lerp(info.minY, info.maxY, botT);
-  const xL = info.cx - info.halfW * xlT;      // 왼팔은 중심에서 왼쪽으로
-  const xR = info.cx + info.halfW * xrT;
+  // 높이에 따라 경계가 꺾인다. 아래-가운데-위 세 점을 이은 선이다.
+  const bandAt = (p, t) => (t >= 0.5 ? p[1] + (p[2] - p[1]) * (t - 0.5) * 2
+                                     : p[0] + (p[1] - p[0]) * t * 2);
+  const xLat = (t) => info.cx - info.halfW * bandAt(L, t);
+  const xRat = (t) => info.cx + info.halfW * bandAt(R, t);
   const zF = lerp(info.maxZ, info.minZ, zT);  // 1 이면 깊이 조건 없음
 
   $('vTop').textContent = yTop.toFixed(3);
   $('vBot').textContent = yBot.toFixed(3);
-  $('vXl').textContent = xL.toFixed(3);
-  $('vXr').textContent = xR.toFixed(3);
+  [['vL0',L[0]],['vL1',L[1]],['vL2',L[2]],['vR0',R[0]],['vR1',R[1]],['vR2',R[2]]]
+    .forEach(([id, v]) => { $(id).textContent = v.toFixed(3); });
   $('vZ').textContent = zT >= 0.995 ? '안 씀' : zF.toFixed(3);
 
   const col = dots.geometry.attributes.color;
@@ -154,9 +167,10 @@ function apply() {
     const x = verts[i], y = verts[i + 1], z = verts[i + 2];
     let side = 0;
     if (y >= yBot && y <= yTop) {
+      const t = (y - yBot) / Math.max(1e-6, yTop - yBot);
       const front = zT < 0.995 && z >= zF;
-      if (x <= xL || (front && x < info.cx)) side = -1;
-      else if (x >= xR || (front && x >= info.cx)) side = 1;
+      if (x <= xLat(t) || (front && x < info.cx)) side = -1;
+      else if (x >= xRat(t) || (front && x >= info.cx)) side = 1;
     }
     if (side === -1) { col.setXYZ(v, 0.90, 0.18, 0.18); nL++; }
     else if (side === 1) { col.setXYZ(v, 0.12, 0.35, 0.92); nR++; }
@@ -173,14 +187,14 @@ function apply() {
     모델: $('src').value.split('/').pop(),
     어깨높이비율: +topT.toFixed(3),
     팔아래비율: +botT.toFixed(3),
-    왼팔안쪽비율: +xlT.toFixed(3),
-    오른팔안쪽비율: +xrT.toFixed(3),
+    왼팔경계_아래가운데위: L.map(v => +v.toFixed(3)),
+    오른팔경계_아래가운데위: R.map(v => +v.toFixed(3)),
     앞쪽포함비율: +zT.toFixed(3),
     잡힌정점: { 왼팔: nL, 오른팔: nR, 몸통: nB }
   }, null, 1);
 }
 
-['top', 'bot', 'xl', 'xr', 'z'].forEach((id) => $(id).addEventListener('input', apply));
+['top', 'bot', 'l0', 'l1', 'l2', 'r0', 'r1', 'r2', 'z'].forEach((id) => $(id).addEventListener('input', apply));
 $('src').addEventListener('change', (e) => load(e.target.value));
 $('copy').addEventListener('click', () => {
   $('out').select(); document.execCommand('copy');

@@ -50,9 +50,15 @@
   <div class="pick" style="grid-template-columns:1fr">
     <button data-k="Skin">살색 찍기 (소매·넥카라 빼기)</button>
   </div>
-  <label><span><input type="checkbox" id="skinOn"> 살색만 잡기</span> <b id="vsk"></b></label>
-  <label>색 허용범위 <b id="vtol"></b></label>
-  <input id="tol" type="range" min="0.02" max="0.6" step="0.01" value="0.22">
+  <label>살색 고르는 방법</label>
+  <select id="skinMode">
+    <option value="off">안 씀 — 캡슐 안이면 전부</option>
+    <option value="auto" selected>자동 — 따뜻한 색(살)만</option>
+    <option value="pick">찍은 색 기준</option>
+  </select>
+  <label>살색 기준 세기 <b id="vtol"></b></label>
+  <input id="tol" type="range" min="0.01" max="0.4" step="0.005" value="0.07">
+  <label>찍은 색 <span id="sw" style="width:38px;height:14px;border:1px solid #999;border-radius:3px;display:inline-block"></span> <b id="vsk"></b></label>
   <button class="ghost" id="reset">찍은 점 지우기</button>
   <div class="counts" id="counts"></div>
   <textarea id="out" readonly></textarea>
@@ -160,9 +166,16 @@ function readVertexColors(mesh) {
   vcol = out;
 }
 let skinRef = null;
-function isSkin(v, tol) {
-  if (!vcol || !skinRef) return true;
-  const dr = vcol[v * 3] - skinRef[0], dg = vcol[v * 3 + 1] - skinRef[1], db = vcol[v * 3 + 2] - skinRef[2];
+function isSkin(v, tol, mode) {
+  if (!vcol) return true;
+  const r = vcol[v * 3], g = vcol[v * 3 + 1], b = vcol[v * 3 + 2];
+  if (mode === 'auto') {
+    // 구워진 텍스처가 전체적으로 어두워서 밝기로는 못 가른다.
+    // 살은 빨강 > 초록 > 파랑 순으로 따뜻하고, 가운(남색)과 모자(검정)는 그렇지 않다.
+    return r > g && g >= b && (r - b) >= tol;
+  }
+  if (!skinRef) return true;
+  const dr = r - skinRef[0], dg = g - skinRef[1], db = b - skinRef[2];
   return Math.sqrt(dr * dr + dg * dg + db * db) <= tol;
 }
 
@@ -197,9 +210,13 @@ function apply() {
   if (!verts || !dots) return;
   const rL = +$('rl').value, rR = +$('rr').value;
   const tol = +$('tol').value;
-  const skinMode = $('skinOn').checked && !!skinRef;
+  const sMode = $('skinMode').value;
   $('vtol').textContent = tol.toFixed(2);
-  $('vsk').textContent = skinRef ? ('기준색 ' + skinRef.map(q => (q * 255) | 0).join(',')) : '색을 먼저 찍으세요';
+  if (skinRef) {
+    const rgb = skinRef.map(q => (q * 255) | 0);
+    $('sw').style.background = 'rgb(' + rgb.join(',') + ')';
+    $('vsk').textContent = rgb.join(',');
+  } else { $('sw').style.background = 'transparent'; $('vsk').textContent = '아직 없음'; }
   $('vrl').textContent = rL.toFixed(3);
   $('vrr').textContent = rR.toFixed(3);
   const col = dots.geometry.attributes.color;
@@ -209,7 +226,7 @@ function apply() {
     const x = verts[i], y = verts[i + 1], z = verts[i + 2];
     const dL = hasL ? distToSeg(x, y, z, P.La, P.Lb) : 1e9;
     const dR = hasR ? distToSeg(x, y, z, P.Ra, P.Rb) : 1e9;
-    const ok = !skinMode || isSkin(v, tol);
+    const ok = sMode === 'off' || isSkin(v, tol, sMode);
     const inL = ok && dL <= rL, inR = ok && dR <= rR;
     if (inL && (!inR || dL <= dR)) { col.setXYZ(v, 0.90, 0.18, 0.18); nL++; }
     else if (inR) { col.setXYZ(v, 0.12, 0.35, 0.92); nR++; }
@@ -230,7 +247,7 @@ function apply() {
     모델: $('src').value.split('/').pop(),
     왼팔: { 어깨: back(P.La), 손: back(P.Lb), 굵기: +(rL / xform.k).toFixed(4) },
     오른팔: { 어깨: back(P.Ra), 손: back(P.Rb), 굵기: +(rR / xform.k).toFixed(4) },
-    살색만: skinMode,
+    살색고르기: sMode,
     기준살색: skinRef ? skinRef.map(q => +q.toFixed(3)) : null,
     색허용범위: +tol.toFixed(3),
     잡힌정점: { 왼팔: nL, 오른팔: nR, 몸통: nB }
@@ -261,7 +278,7 @@ cv.addEventListener('pointerup', (e) => {
       const py = Math.min(c.height - 1, ((1 - hit.uv.y) * c.height) | 0);
       const d2 = g2.getImageData(px, py, 1, 1).data;
       skinRef = [d2[0] / 255, d2[1] / 255, d2[2] / 255];
-      $('skinOn').checked = true;
+      $('skinMode').value = 'pick';
     }
     document.querySelector('.pick button[data-k="Skin"]').classList.add('done');
     setMode(null); apply(); return;
@@ -281,7 +298,7 @@ document.querySelectorAll('.pick button').forEach((b) => {
   b.addEventListener('click', () => setMode(mode === b.dataset.k ? null : b.dataset.k));
 });
 ['rl', 'rr', 'tol'].forEach((id) => $(id).addEventListener('input', apply));
-$('skinOn').addEventListener('change', apply);
+$('skinMode').addEventListener('change', apply);
 $('reset').addEventListener('click', () => {
   for (const k in P) P[k] = null;
   document.querySelectorAll('.pick button').forEach((b) => b.classList.remove('done'));

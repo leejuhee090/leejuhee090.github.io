@@ -296,6 +296,10 @@ export function applyOutfit(ch, themeName, variant, sheep) {
 //  2) 모을 때와 벌릴 때 속도가 같아 부딪히는 순간이 없다. 실제 박수는 빠르게 모아서
 //     멈췄다가 천천히 벌어진다
 // 그래서 한 박자를 구간으로 나눈 곡선을 쓴다.
+// 뼈의 회전축은 내보낸 파일마다 다르다. 실제로 재서 맞춘 값.
+export const BONE_AXIS = 'z';
+export const BONE_SIGN = 1;
+
 const CLAP_HIT = 0.4;
 const CLAP_HOLD = 0.08;
 
@@ -330,12 +334,15 @@ export function clapTick(people, t, d) {
     const meet = hot ? 0.635 : 0.615;
     const swing = apart + (meet - apart) * k;
 
-    // 모델을 쓰면 팔이 통짜라 돌릴 수 없다. 대신 아래 들썩임만 남긴다.
     if (!p.model) {
       p.armL.rotation.x = -lift;
       p.armR.rotation.x = -lift;
       p.armL.rotation.z = swing;
       p.armR.rotation.z = -swing;
+    } else if (p.boneL && p.boneR) {
+      // 뼈대가 있으면 같은 각도를 뼈에 준다. 축은 BONE_AXIS 로 맞춘다.
+      p.boneL.rotation[BONE_AXIS] = p.restL[BONE_AXIS] + swing * BONE_SIGN;
+      p.boneR.rotation[BONE_AXIS] = p.restR[BONE_AXIS] - swing * BONE_SIGN;
     }
 
     const hit = k > 0.92 ? (k - 0.92) / 0.08 : 0;
@@ -376,4 +383,9 @@ export function useModel(ch, model) {
   for (let i = 0; i < ch.g.children.length; i++) ch.g.children[i].visible = false;
   ch.g.add(model);
   ch.model = model;
+  // 뼈대가 들어 있는 모델이면 팔 뼈를 찾아 둔다. 없으면 몸 들썩임만 남는다.
+  ch.boneL = model.getObjectByName('armL') || null;
+  ch.boneR = model.getObjectByName('armR') || null;
+  if (ch.boneL) ch.restL = ch.boneL.rotation.clone();
+  if (ch.boneR) ch.restR = ch.boneR.rotation.clone();
 }

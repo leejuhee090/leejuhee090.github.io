@@ -5,6 +5,10 @@ import * as THREE from 'three';
 // 복제본은 geometry 와 material 을 공유하므로 16명을 깔아도 메모리는 한 벌이다.
 
 const pending = {};
+let cloneSkinned = null;
+import('three/addons/utils/SkeletonUtils.js')
+  .then(function (m) { cloneSkinned = m.clone; })
+  .catch(function () { /* 없으면 일반 복제로 떨어진다 */ });
 
 function load(url) {
   if (!pending[url]) {
@@ -44,7 +48,9 @@ function load(url) {
 // 모델마다 크기와 중심이 제각각이다. 숫자를 박지 말고 경계상자를 재서 맞춘다.
 export function loadFitted(url, height) {
   return load(url).then(function (src) {
-    const model = src.clone(true);
+    // 스킨드 메시는 그냥 clone 하면 뼈대를 공유해 16명이 한 몸처럼 움직인다.
+    // SkeletonUtils.clone 은 뼈대까지 복제해 각자 움직이게 한다.
+    const model = cloneSkinned ? cloneSkinned(src) : src.clone(true);
     const box = new THREE.Box3().setFromObject(model);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();

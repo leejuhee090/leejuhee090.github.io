@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { C } from './data/palette.js';
-import { MODES, slotsOf, head, composeMode, totalOf, randomPickMode } from './data/words.js';
+import { WHEN, TARGET, NONE, modsFor, modText, needsMod, isComplete, headOf, compose, total, randomPick } from './data/words.js';
 import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } from './core/renderer.js';
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
@@ -87,7 +87,9 @@ Promise.all([
 ]).then(function (mo) {
   if (mo[1] && mo[2]) useFrames(me, mo); else useModel(me, mo[0]);
 }).catch(function (e) { console.warn('수상자 모델을 못 불러왔습니다.', e); });
-me.g.position.set(0.8, 0, 27);
+// 시작 지점. 나가기 버튼도 여기로 돌아온다 — 두 곳에 따로 적으면 서로 어긋난다.
+const START = { x: 0.8, z: 27, yaw: 0.40, pitch: 0.21, dist: 8.2 };
+me.g.position.set(START.x, 0, START.z);
 me.g.rotation.y = Math.PI;
 scene.add(me.g);
 
@@ -100,7 +102,7 @@ ring.rotation.x = -Math.PI / 2;
 ring.position.y = 0.08;   // 보도 판석 윗면이 0.06 이다. 그보다 위여야 보인다
 scene.add(ring);
 
-const moveTo = new THREE.Vector3(0.8, 0, 27);
+const moveTo = new THREE.Vector3(START.x, 0, START.z);
 
 // 학사모 던지기 — 디자인 담당이 만드는 중이라 없으면 조용히 건너뛴다
 let capToss = null;
@@ -116,43 +118,49 @@ let awardClock = -1;
 setProgress(0.92, '상 이름 고르는 중');
 
 // ── 상 이름 고르기 ──
-let mode = 0;
-let pick = randomPickMode(mode);
+let pick = randomPick();
 function fillSelect(el, arr) {
   el.innerHTML = arr.map((w, i) => '<option value="' + i + '">' + w + '</option>').join('');
 }
-fillSelect($('mode'), MODES.map((x) => x.label));
-function fillSlots() {
-  const s = slotsOf(mode);
-  fillSelect($('s1'), s[0]);
-  fillSelect($('s2'), s[1]);
-  fillSelect($('s3'), s[2]);
-  MODES[mode].labels.forEach((t, i) => { $('lab' + (i + 1)).textContent = t; });
-  const n = totalOf(mode).toLocaleString();
+fillSelect($('s1'), WHEN.map(function (x) { return x.t; }));
+fillSelect($('s3'), TARGET.map(function (x) { return x.t; }));
+
+// 수식어는 대상에 따라 모양이 다르다(사람=야무진 / 행위=야무지게).
+// 대상을 바꾸면 목록을 새로 만들고, 쓰던 말이 그 모양으로 없으면 '선택 안 함'으로 돌린다.
+function fillMods() {
+  const t = +$('s3').value;
+  const keep = +$('s2').value;
+  const list = modsFor(t);
+  const opts = ['<option value="' + NONE + '">선택 안 함</option>'];
+  for (let i = 0; i < list.length; i++) {
+    opts.push('<option value="' + list[i].i + '">' + list[i].t + '</option>');
+  }
+  $('s2').innerHTML = opts.join('');
+  $('s2').value = list.some(function (x) { return x.i === keep; }) ? keep : NONE;
+}
+function refreshTotal() {
+  const n = total().toLocaleString();
   $('total').textContent = n;
   $('shuffle').title = '아무거나 고르기 — 모두 ' + n + '가지';
 }
-fillSlots();
+fillMods();
+refreshTotal();
 
 function syncPreview() {
-  pick = [+$('s1').value, +$('s2').value, +$('s3').value, mode];
-  $('preview').textContent = '“' + composeMode(mode, pick[0], pick[1], pick[2]) + '”';
+  pick = [+$('s1').value, +$('s2').value, +$('s3').value];
+  const ok = isComplete(pick[0], pick[1], pick[2]);
+  $('preview').textContent = ok ? '“' + compose(pick[0], pick[1], pick[2]) + '”' : '수식어를 골라 주세요';
+  $('claimBtn').disabled = !ok;
 }
-['s1', 's2', 's3'].forEach((id) => { $(id).addEventListener('change', syncPreview); });
-$('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
+// 대상이 바뀌면 수식어 모양이 달라지므로 목록을 다시 만든다
+$('s3').addEventListener('change', function () { fillMods(); syncPreview(); });
+['s1', 's2'].forEach(function (id) { $(id).addEventListener('change', syncPreview); });
+$('s1').value = pick[0]; $('s3').value = pick[2]; fillMods(); $('s2').value = pick[1];
 syncPreview();
 
-$('mode').onchange = () => {
-  mode = +$('mode').value;
-  fillSlots();
-  pick = randomPickMode(mode);
-  $('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
-  syncPreview();
-};
-
 $('shuffle').onclick = () => {
-  pick = randomPickMode(mode);
-  $('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
+  pick = randomPick();
+  $('s1').value = pick[0]; $('s3').value = pick[2]; fillMods(); $('s2').value = pick[1];
   syncPreview();
 };
 
@@ -161,9 +169,8 @@ const net = new Presence();
 let viewers = audience.length + 1;
 
 net.on('podium_state', (st) => {
-  const am = st.award[3] || 0;
-  const name = composeMode(am, st.award[0], st.award[1], st.award[2]);
-  const h1 = head(am, st.award[0]);
+  const name = compose(st.award[0], st.award[1], st.award[2]);
+  const h1 = headOf(st.award[0]);
   drawBoard(stage.boardCanvas, stage.boardTex, h1, name.slice(h1.length + 1));
   $('nowName').textContent = name;
   $('nowWho').textContent = st.who;
@@ -286,12 +293,16 @@ function enterHall() {
 
 function leaveHall() {
   setZone('out');
-  me.g.position.set(0, 0, 25.5);
-  moveTo.set(0.8, 0, 24);
-  orbit.yawWant = 0;
-  orbit.pitchWant = 0.21;
+  // 처음 들어왔을 때와 똑같은 자리·시선으로 돌려놓는다.
+  // 목적지도 제자리로 맞춰야 나오자마자 혼자 걸어가지 않는다.
+  me.g.position.set(START.x, 0, START.z);
+  me.g.rotation.y = 0;
+  moveTo.set(START.x, 0, START.z);
+  orbit.yawWant = START.yaw;
+  orbit.pitchWant = START.pitch;
   orbit.MAX_D = 22;
-  orbit.distWant = 8.2;
+  orbit.distWant = START.dist;
+  orbit.yawMin = null; orbit.yawMax = null;
 }
 $('exitBtn').onclick = leaveHall;
 
@@ -447,9 +458,8 @@ window.__app = { scene, renderer, orbit, net, audience, confetti, capToss, me, c
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(function () {
     const st = net.state;
-    if (st) { const am = st.award[3] || 0;
-      const nm = composeMode(am, st.award[0], st.award[1], st.award[2]);
-      const h1 = head(am, st.award[0]);
+    if (st) { const nm = compose(st.award[0], st.award[1], st.award[2]);
+      const h1 = headOf(st.award[0]);
       drawBoard(stage.boardCanvas, stage.boardTex, h1, nm.slice(h1.length + 1)); }
     else drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
   });

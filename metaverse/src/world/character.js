@@ -297,11 +297,16 @@ export function applyOutfit(ch, themeName, variant, sheep) {
 //     멈췄다가 천천히 벌어진다
 // 그래서 한 박자를 구간으로 나눈 곡선을 쓴다.
 // 뼈 각도 — 손 사이 거리를 재서 맞춘 값이다. 모델을 바꾸면 다시 재야 한다.
-const BONE_LIFT = 0.6;
-const BONE_LIFT_HOT = 0.74;
-const BONE_APART = 0.12;
-const BONE_MEET = 0.34;
-const BONE_MEET_HOT = 0.37;
+// 팔을 먼저 앞으로 올리고(x), 얼굴 앞에서 좌우로 부채꼴로 모은다(z).
+// 손 사이 거리를 재서 맞춘 값이다. 손 지름이 0.17 이라 모음 -1.5 에서 맞닿는다.
+//   올림 1.25 → 손이 얼굴 높이(0.98), 몸 앞 0.5
+//   벌림 -0.3 → 간격 0.40 · 모음 -1.5 → 간격 0.18
+const BONE_LIFT = 1.25;
+const BONE_LIFT_HOT = 1.35;
+const BONE_APART = -0.3;
+const BONE_APART_HOT = -0.15;
+const BONE_MEET = -1.5;
+const BONE_MEET_HOT = -1.6;
 
 const CLAP_HIT = 0.4;
 const CLAP_HOLD = 0.08;
@@ -343,11 +348,10 @@ export function clapTick(people, t, d) {
       p.armL.rotation.z = swing;
       p.armR.rotation.z = -swing;
     } else if (p.boneL && p.boneR) {
-      // 뼈는 코드 캐릭터와 각도 체계가 다르다. 손 사이 거리를 실제로 재서 맞춘 값이다.
-      //   z 0.12 → 손 간격 0.36(벌림) · z 0.34 → 0.19(맞닿음, 손 지름이 0.17)
-      //   x 0.6  → 손이 몸 앞 0.25 지점 가슴 높이로 나온다
+      // 각도는 위 상수에 적어 뒀다. 회전 순서가 ZYX 라 앞으로 올린 뒤 좌우로 움직인다.
       const bLift = hot ? BONE_LIFT_HOT : BONE_LIFT;
-      const bs = BONE_APART + ((hot ? BONE_MEET_HOT : BONE_MEET) - BONE_APART) * k;
+      const bApart = hot ? BONE_APART_HOT : BONE_APART;
+      const bs = bApart + ((hot ? BONE_MEET_HOT : BONE_MEET) - bApart) * k;
       p.boneL.rotation.x = p.restL.x + bLift;
       p.boneR.rotation.x = p.restR.x + bLift;
       p.boneL.rotation.z = p.restL.z + bs;
@@ -395,6 +399,10 @@ export function useModel(ch, model) {
   // 뼈대가 들어 있는 모델이면 팔 뼈를 찾아 둔다. 없으면 몸 들썩임만 남는다.
   ch.boneL = model.getObjectByName('armL') || null;
   ch.boneR = model.getObjectByName('armR') || null;
+  // three.js 기본 순서(XYZ)는 좌우(z)를 먼저 적용해서 팔이 옆으로 벌어진 뒤 앞으로 올라간다.
+  // ZYX 로 두면 앞으로 먼저 올린(x) 다음 얼굴 앞에서 좌우로 부채꼴로 움직인다(z).
+  if (ch.boneL) ch.boneL.rotation.order = 'ZYX';
+  if (ch.boneR) ch.boneR.rotation.order = 'ZYX';
   if (ch.boneL) ch.restL = ch.boneL.rotation.clone();
   if (ch.boneR) ch.restR = ch.boneR.rotation.clone();
 }

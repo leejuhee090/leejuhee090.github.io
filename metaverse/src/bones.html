@@ -1,0 +1,134 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>뼈대 확인</title>
+<style>
+  :root { --bg:#F2EFE7; --ink:#2E2E34; --line:#C9C3B4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif; }
+  #cv { display:block; width:100vw; height:100vh; }
+  #panel { position:fixed; left:16px; top:16px; width:280px; padding:14px 16px;
+           background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:14px; }
+  h1 { margin:0 0 10px; font-size:15px; }
+  label { display:block; margin:10px 0 2px; font-size:12px; color:#5b5b63; }
+  input[type=range] { width:100%; }
+  select { width:100%; padding:5px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .row { display:flex; justify-content:space-between; font-size:12px; }
+  #info { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:12px; }
+  b { color:#1f4ea8; }
+  .hint { position:fixed; right:16px; bottom:16px; font-size:12px; color:#6b6b73; }
+</style>
+<canvas id="cv"></canvas>
+<div id="panel">
+  <h1>뼈대 확인</h1>
+  <label>모델</label>
+  <select id="src">
+    <option value="./assets/person.glb">팔 내린 자세 (지금 쓰는 것)</option>
+    <option value="./assets/clap.glb">박수 전 자세</option>
+  </select>
+  <label>팔 앞으로 올리기 <span id="vLift"></span></label>
+  <input id="lift" type="range" min="-0.4" max="1.8" step="0.05" value="0">
+  <label>왼팔 모으기 <span id="vL"></span></label>
+  <input id="swL" type="range" min="-1.8" max="1.0" step="0.05" value="0">
+  <label>오른팔 모으기 <span id="vR"></span></label>
+  <input id="swR" type="range" min="-1.8" max="1.0" step="0.05" value="0">
+  <div id="info"></div>
+</div>
+<div class="hint">끌면 돌아가고 휠로 확대됩니다</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xF2EFE7);
+const cam = new THREE.PerspectiveCamera(40, 1, 0.01, 50);
+cam.position.set(0, 1.0, 2.6);
+const orbit = new OrbitControls(cam, cv);
+orbit.target.set(0, 0.8, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xC8D4B0, 1.0));
+const sun = new THREE.DirectionalLight(0xFFF8E8, 1.1); sun.position.set(3, 6, 4); scene.add(sun);
+scene.add(new THREE.GridHelper(4, 16, 0xC9C3B4, 0xDDD8CB));
+
+let model = null, bones = {}, rest = {}, helper = null;
+const $ = (id) => document.getElementById(id);
+
+function load(url) {
+  if (model) { scene.remove(model); model = null; }
+  if (helper) { scene.remove(helper); helper = null; }
+  bones = {}; rest = {};
+  new GLTFLoader().load(url, (g) => {
+    model = g.scene;
+    const box = new THREE.Box3();
+    model.updateMatrixWorld(true);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      list.forEach((m) => {
+        m.metalness = 0; m.roughness = 0.55;
+        if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0.9; }
+        m.transparent = true; m.opacity = 0.55;   // 뼈가 비쳐 보이게
+      });
+    });
+    const size = new THREE.Vector3(), center = new THREE.Vector3();
+    box.getSize(size); box.getCenter(center);
+    const k = 1.5 / (size.y || 1);
+    model.scale.setScalar(k);
+    model.position.set(-center.x * k, -box.min.y * k, -center.z * k);
+    scene.add(model);
+
+    for (const n of ['body', 'armL', 'armR', 'handL', 'handR']) {
+      const b = model.getObjectByName(n);
+      if (b) { b.rotation.order = 'ZYX'; bones[n] = b; rest[n] = b.rotation.clone(); }
+    }
+    let skinned = null;
+    model.traverse((o) => { if (o.isSkinnedMesh && !skinned) skinned = o; });
+    if (skinned) { helper = new THREE.SkeletonHelper(model); helper.material.linewidth = 3; scene.add(helper); }
+    apply();
+  }, undefined, (e) => { $('info').textContent = '모델을 못 불러왔습니다: ' + e; });
+}
+
+function tipOf(b) { return b ? b.localToWorld(new THREE.Vector3(0, -0.34, 0)) : null; }
+
+function apply() {
+  const lift = +$('lift').value, sl = +$('swL').value, sr = +$('swR').value;
+  $('vLift').textContent = lift.toFixed(2);
+  $('vL').textContent = sl.toFixed(2);
+  $('vR').textContent = sr.toFixed(2);
+  if (bones.armL) { bones.armL.rotation.x = rest.armL.x + lift; bones.armL.rotation.z = rest.armL.z + sl; }
+  if (bones.armR) { bones.armR.rotation.x = rest.armR.x + lift; bones.armR.rotation.z = rest.armR.z - sr; }
+  if (model) model.updateMatrixWorld(true);
+  const names = Object.keys(bones);
+  let txt = '뼈 ' + (names.length ? names.join(' · ') : '없음');
+  const l = tipOf(bones.armL), r = tipOf(bones.armR);
+  if (l && r) {
+    txt += '<div class="row"><span>손 사이</span><b>' + l.distanceTo(r).toFixed(3) + '</b></div>';
+    txt += '<div class="row"><span>손 높이</span><b>' + l.y.toFixed(2) + '</b></div>';
+    txt += '<div class="row"><span>손 닿는 거리</span><span>약 0.17</span></div>';
+  }
+  $('info').innerHTML = txt;
+}
+
+['lift', 'swL', 'swR'].forEach((id) => $(id).addEventListener('input', apply));
+$('src').addEventListener('change', (e) => load(e.target.value));
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+load($('src').value);
+(function loop() { requestAnimationFrame(loop); orbit.update(); renderer.render(scene, cam); })();
+</script>

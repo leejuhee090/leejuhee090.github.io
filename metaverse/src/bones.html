@@ -47,6 +47,12 @@
   <input id="rl" type="range" min="0.01" max="0.5" step="0.005" value="0.13">
   <label>오른팔 굵기 <b id="vrr"></b></label>
   <input id="rr" type="range" min="0.01" max="0.5" step="0.005" value="0.13">
+  <div class="pick" style="grid-template-columns:1fr">
+    <button data-k="Skin">살색 찍기 (소매·넥카라 빼기)</button>
+  </div>
+  <label><span><input type="checkbox" id="skinOn"> 살색만 잡기</span> <b id="vsk"></b></label>
+  <label>색 허용범위 <b id="vtol"></b></label>
+  <input id="tol" type="range" min="0.02" max="0.6" step="0.01" value="0.22">
   <button class="ghost" id="reset">찍은 점 지우기</button>
   <div class="counts" id="counts"></div>
   <textarea id="out" readonly></textarea>
@@ -105,7 +111,7 @@ function load(url) {
         if (m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 0.9; }
         m.transparent = true; m.opacity = 0.3; m.depthWrite = false;
       });
-      if (!picker) picker = o;
+      if (!picker) { picker = o; readVertexColors(o); }
     });
     const size = new THREE.Vector3(), center = new THREE.Vector3();
     box.getSize(size); box.getCenter(center);
@@ -127,6 +133,37 @@ function load(url) {
     scene.add(dots);
     apply();
   }, undefined, (e) => { $('counts').textContent = '모델을 못 불러왔습니다: ' + e; });
+}
+
+// 정점마다 텍스처 색을 읽어 둔다. 소매(천)와 손(살)을 색으로 가르기 위해서다.
+let vcol = null;
+function readVertexColors(mesh) {
+  vcol = null;
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  const img = mat && mat.map && mat.map.image;
+  const uv = mesh.geometry.attributes.uv;
+  if (!img || !uv) return;
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  const out = new Float32Array(uv.count * 3);
+  for (let i = 0; i < uv.count; i++) {
+    let u = uv.getX(i), v = uv.getY(i);
+    u = u - Math.floor(u); v = v - Math.floor(v);
+    const px = Math.min(c.width - 1, (u * c.width) | 0);
+    const py = Math.min(c.height - 1, ((1 - v) * c.height) | 0);
+    const j = (py * c.width + px) * 4;
+    out[i * 3] = d[j] / 255; out[i * 3 + 1] = d[j + 1] / 255; out[i * 3 + 2] = d[j + 2] / 255;
+  }
+  vcol = out;
+}
+let skinRef = null;
+function isSkin(v, tol) {
+  if (!vcol || !skinRef) return true;
+  const dr = vcol[v * 3] - skinRef[0], dg = vcol[v * 3 + 1] - skinRef[1], db = vcol[v * 3 + 2] - skinRef[2];
+  return Math.sqrt(dr * dr + dg * dg + db * db) <= tol;
 }
 
 // 점에서 선분까지의 거리
@@ -159,6 +196,10 @@ function drawMarks() {
 function apply() {
   if (!verts || !dots) return;
   const rL = +$('rl').value, rR = +$('rr').value;
+  const tol = +$('tol').value;
+  const skinMode = $('skinOn').checked && !!skinRef;
+  $('vtol').textContent = tol.toFixed(2);
+  $('vsk').textContent = skinRef ? ('기준색 ' + skinRef.map(q => (q * 255) | 0).join(',')) : '색을 먼저 찍으세요';
   $('vrl').textContent = rL.toFixed(3);
   $('vrr').textContent = rR.toFixed(3);
   const col = dots.geometry.attributes.color;
@@ -168,7 +209,8 @@ function apply() {
     const x = verts[i], y = verts[i + 1], z = verts[i + 2];
     const dL = hasL ? distToSeg(x, y, z, P.La, P.Lb) : 1e9;
     const dR = hasR ? distToSeg(x, y, z, P.Ra, P.Rb) : 1e9;
-    const inL = dL <= rL, inR = dR <= rR;
+    const ok = !skinMode || isSkin(v, tol);
+    const inL = ok && dL <= rL, inR = ok && dR <= rR;
     if (inL && (!inR || dL <= dR)) { col.setXYZ(v, 0.90, 0.18, 0.18); nL++; }
     else if (inR) { col.setXYZ(v, 0.12, 0.35, 0.92); nR++; }
     else { col.setXYZ(v, 0.74, 0.72, 0.66); nB++; }
@@ -188,6 +230,9 @@ function apply() {
     모델: $('src').value.split('/').pop(),
     왼팔: { 어깨: back(P.La), 손: back(P.Lb), 굵기: +(rL / xform.k).toFixed(4) },
     오른팔: { 어깨: back(P.Ra), 손: back(P.Rb), 굵기: +(rR / xform.k).toFixed(4) },
+    살색만: skinMode,
+    기준살색: skinRef ? skinRef.map(q => +q.toFixed(3)) : null,
+    색허용범위: +tol.toFixed(3),
     잡힌정점: { 왼팔: nL, 오른팔: nR, 몸통: nB }
   }, null, 1);
 }
@@ -204,6 +249,23 @@ cv.addEventListener('pointerup', (e) => {
   ray.setFromCamera(ndc, cam);
   const hit = ray.intersectObject(model, true)[0];
   if (!hit) return;
+  if (mode === 'Skin') {
+    if (hit.uv && vcol) {
+      const c = document.createElement('canvas');
+      const mat = Array.isArray(picker.material) ? picker.material[0] : picker.material;
+      const img = mat.map.image;
+      c.width = img.width; c.height = img.height;
+      const g2 = c.getContext('2d', { willReadFrequently: true });
+      g2.drawImage(img, 0, 0);
+      const px = Math.min(c.width - 1, (hit.uv.x * c.width) | 0);
+      const py = Math.min(c.height - 1, ((1 - hit.uv.y) * c.height) | 0);
+      const d2 = g2.getImageData(px, py, 1, 1).data;
+      skinRef = [d2[0] / 255, d2[1] / 255, d2[2] / 255];
+      $('skinOn').checked = true;
+    }
+    document.querySelector('.pick button[data-k="Skin"]').classList.add('done');
+    setMode(null); apply(); return;
+  }
   P[mode] = hit.point.clone();
   document.querySelector('.pick button[data-k="' + mode + '"]').classList.add('done');
   setMode(null);
@@ -218,7 +280,8 @@ function setMode(k) {
 document.querySelectorAll('.pick button').forEach((b) => {
   b.addEventListener('click', () => setMode(mode === b.dataset.k ? null : b.dataset.k));
 });
-['rl', 'rr'].forEach((id) => $(id).addEventListener('input', apply));
+['rl', 'rr', 'tol'].forEach((id) => $(id).addEventListener('input', apply));
+$('skinOn').addEventListener('change', apply);
 $('reset').addEventListener('click', () => {
   for (const k in P) P[k] = null;
   document.querySelectorAll('.pick button').forEach((b) => b.classList.remove('done'));

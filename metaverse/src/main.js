@@ -113,6 +113,7 @@ try {
   console.info('captoss.js 아직 없음 — 학사모 던지기 생략');
 }
 let onPodium = false;
+let pendingFace = null;   // 다 걸어간 뒤에 돌려세울 방향
 let awardClock = -1;
 
 setProgress(0.92, '상 이름 고르는 중');
@@ -207,7 +208,7 @@ net.on('podium_end', (p) => {
     orbit.yawMin = null; orbit.yawMax = null;
     awardClock = -1;
     me.tassel.material = mat(C.black);
-    me.g.position.set(0, 0, 6.5);
+    me.g.position.set(0, 0, 7.4);
     moveTo.set(0, 0, 6.0);
     orbit.yawWant = 0;
     orbit.pitchWant = 0.30;
@@ -281,8 +282,10 @@ setZone(zone);
 function enterHall() {
   resumeAudio();
   setZone('in');
-  me.g.position.set(0, 0, 6.5);
+  // 순간이동하지 않는다. 문 안쪽에 세우고 자리까지 걸어가게 한다.
+  me.g.position.set(0, 0, 9.2);
   moveTo.set(0, 0, 6.0);
+  pendingFace = null;
   orbit.yawWant = 0;
   orbit.pitchWant = 0.30;
   orbit.MAX_D = 7.0;
@@ -301,9 +304,10 @@ function leaveHall() {
   }
   setZone('out');
   // 처음 들어왔을 때와 똑같은 자리·방향·시선으로 돌려놓는다.
-  me.g.position.set(START.x, 0, START.z);
-  me.g.rotation.y = START.face;
+  // 처음 자리로 순간이동하지 않는다. 정문 밖에 세우고 걸어서 돌아가게 한다.
+  me.g.position.set(START.x, 0, START.z - 3.4);
   moveTo.set(START.x, 0, START.z);
+  pendingFace = START.face;   // 다 걸은 뒤에 정문 쪽으로 돌아선다
   orbit.yawWant = START.yaw;
   orbit.pitchWant = START.pitch;
   orbit.MAX_D = 22;
@@ -392,6 +396,7 @@ function tick() {
       // 걷기 자세가 있으면 걸음 박자에 맞춰 두 장을 번갈아 보여 준다
       showFrame(me, Math.sin(t * 9) > 0 ? 1 : 2);
     } else {
+      if (pendingFace !== null) { me.g.rotation.y = pendingFace; pendingFace = null; }
       me.g.position.y = 0;
       me.armL.rotation.z = 0.18;
       me.armR.rotation.z = -0.18;

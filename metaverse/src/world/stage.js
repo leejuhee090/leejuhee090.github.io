@@ -320,6 +320,9 @@ function buildIndoor(g, boardMat) {
   cyl(0.065, 0.065, 0.3, 12, mat(C.gold), 0, 0.29, 0, trophy);
   cyl(0.25, 0.12, 0.34, 14, mat(C.gold), 0, 0.61, 0, trophy);
 
+  // 만든 모델을 얹는다. 받아오기 전이나 실패하면 위의 막대기 트로피가 그대로 보인다.
+  loadTrophyModel(trophy);
+
   // ── 무대 앞 화단 ── 상판 앞 테두리. 계단 폭(±2.4)은 비운다.
   const planters = [];
   const blooms = [];
@@ -807,4 +810,51 @@ export function applyTheme(name) {
     for (let i = 0; i < list.length; i++) list[i].visible = key === want;
   }
   return want;
+}
+
+
+// ── 만든 트로피 모델 ──
+// 크기와 높이는 모델마다 다르므로 실제 경계상자를 재서 맞춘다. 숫자를 박아두면
+// 모델을 바꿀 때마다 어긋난다.
+const TROPHY_HEIGHT = 0.72;
+
+function loadTrophyModel(group) {
+  import('three/addons/loaders/GLTFLoader.js')
+    .then(function (m) {
+      return new Promise(function (res, rej) {
+        new m.GLTFLoader().load('./src/assets/trophy.glb', res, undefined, rej);
+      });
+    })
+    .then(function (gltf) {
+      const model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const k = TROPHY_HEIGHT / (size.y || 1);
+      model.scale.setScalar(k);
+      // 바닥이 group 의 0 에 닿게, 가로는 가운데로
+      model.position.set(-center.x * k, -box.min.y * k, -center.z * k);
+      model.traverse(function (o) {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.receiveShadow = true;
+        // glTF 는 금속도 기본값이 1 이다. 이 장면엔 환경맵이 없어서 금속은 까맣게 나온다.
+        // 팔레트 규격(metalness 0, roughness 0.8대)에 맞춘다.
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        list.forEach(function (mm) {
+          mm.metalness = 0;
+          mm.roughness = 0.78;
+          if (mm.map) mm.map.colorSpace = THREE.SRGBColorSpace;
+          mm.needsUpdate = true;
+        });
+      });
+      // 다 받고 나서 막대기 트로피를 치운다. 중간에 비는 순간이 없다.
+      for (let i = group.children.length - 1; i >= 0; i--) group.remove(group.children[i]);
+      group.add(model);
+    })
+    .catch(function (e) {
+      console.warn('트로피 모델을 못 불러왔습니다. 기본 모양을 씁니다.', e);
+    });
 }

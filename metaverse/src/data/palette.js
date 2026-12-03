@@ -35,9 +35,9 @@ export const ENV = {
 // 캐릭터는 1종이다. 아래 색만 갈아끼운다.
 export const OUTFIT = {
 
-  // 기본 — 유치원 졸업식. 검정 가운에 노란 스톨.
+  // 기본 — 유치원 졸업식. 남색 가운에 노란 스톨. 가운색은 피그마 캐릭터에서 뽑았다.
   default: {
-    gown:   0x34343A,
+    gown:   0x3B435D,
     stole:  0xE8C85A,   // 어깨에 두르는 띠
     cap:    0x2E2E34,
     tassel: 0xE8C85A,

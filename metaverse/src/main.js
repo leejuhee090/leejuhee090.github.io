@@ -88,7 +88,7 @@ Promise.all([
   if (mo[1] && mo[2]) useFrames(me, mo); else useModel(me, mo[0]);
 }).catch(function (e) { console.warn('수상자 모델을 못 불러왔습니다.', e); });
 // 시작 지점. 나가기 버튼도 여기로 돌아온다 — 두 곳에 따로 적으면 서로 어긋난다.
-const START = { x: 0.8, z: 27, yaw: 0.40, pitch: 0.21, dist: 8.2 };
+const START = { x: 0.8, z: 27, yaw: 0.40, pitch: 0.21, dist: 8.2, face: Math.PI };
 me.g.position.set(START.x, 0, START.z);
 me.g.rotation.y = Math.PI;
 scene.add(me.g);
@@ -291,11 +291,18 @@ function enterHall() {
 }
 
 function leaveHall() {
+  // 단상 위에서 눌러도 똑같이 처음으로 돌아가야 한다. 단상 상태부터 푼다.
+  if (onPodium) {
+    onPodium = false;
+    awardClock = -1;
+    me.tassel.material = mat(C.black);
+    $('nowBar').hidden = true;
+    $('picker').hidden = false;
+  }
   setZone('out');
-  // 처음 들어왔을 때와 똑같은 자리·시선으로 돌려놓는다.
-  // 목적지도 제자리로 맞춰야 나오자마자 혼자 걸어가지 않는다.
+  // 처음 들어왔을 때와 똑같은 자리·방향·시선으로 돌려놓는다.
   me.g.position.set(START.x, 0, START.z);
-  me.g.rotation.y = 0;
+  me.g.rotation.y = START.face;
   moveTo.set(START.x, 0, START.z);
   orbit.yawWant = START.yaw;
   orbit.pitchWant = START.pitch;

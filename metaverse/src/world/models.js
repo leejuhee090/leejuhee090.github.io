@@ -51,7 +51,15 @@ export function loadFitted(url, height) {
     // 스킨드 메시는 그냥 clone 하면 뼈대를 공유해 16명이 한 몸처럼 움직인다.
     // SkeletonUtils.clone 은 뼈대까지 복제해 각자 움직이게 한다.
     const model = cloneSkinned ? cloneSkinned(src) : src.clone(true);
-    const box = new THREE.Box3().setFromObject(model);
+    // 스킨드 메시는 setFromObject 가 엉뚱한 상자를 준다(실제로 0.73 만큼 땅에 묻혔다).
+    // 지오메트리 상자를 직접 모아서 잰다.
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    model.traverse(function (o) {
+      if (!o.isMesh) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+    });
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);

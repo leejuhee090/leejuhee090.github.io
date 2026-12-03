@@ -296,9 +296,12 @@ export function applyOutfit(ch, themeName, variant, sheep) {
 //  2) 모을 때와 벌릴 때 속도가 같아 부딪히는 순간이 없다. 실제 박수는 빠르게 모아서
 //     멈췄다가 천천히 벌어진다
 // 그래서 한 박자를 구간으로 나눈 곡선을 쓴다.
-// 뼈의 회전축은 내보낸 파일마다 다르다. 실제로 재서 맞춘 값.
-export const BONE_AXIS = 'z';
-export const BONE_SIGN = 1;
+// 뼈 각도 — 손 사이 거리를 재서 맞춘 값이다. 모델을 바꾸면 다시 재야 한다.
+const BONE_LIFT = 0.6;
+const BONE_LIFT_HOT = 0.74;
+const BONE_APART = 0.12;
+const BONE_MEET = 0.34;
+const BONE_MEET_HOT = 0.37;
 
 const CLAP_HIT = 0.4;
 const CLAP_HOLD = 0.08;
@@ -340,9 +343,15 @@ export function clapTick(people, t, d) {
       p.armL.rotation.z = swing;
       p.armR.rotation.z = -swing;
     } else if (p.boneL && p.boneR) {
-      // 뼈대가 있으면 같은 각도를 뼈에 준다. 축은 BONE_AXIS 로 맞춘다.
-      p.boneL.rotation[BONE_AXIS] = p.restL[BONE_AXIS] + swing * BONE_SIGN;
-      p.boneR.rotation[BONE_AXIS] = p.restR[BONE_AXIS] - swing * BONE_SIGN;
+      // 뼈는 코드 캐릭터와 각도 체계가 다르다. 손 사이 거리를 실제로 재서 맞춘 값이다.
+      //   z 0.12 → 손 간격 0.36(벌림) · z 0.34 → 0.19(맞닿음, 손 지름이 0.17)
+      //   x 0.6  → 손이 몸 앞 0.25 지점 가슴 높이로 나온다
+      const bLift = hot ? BONE_LIFT_HOT : BONE_LIFT;
+      const bs = BONE_APART + ((hot ? BONE_MEET_HOT : BONE_MEET) - BONE_APART) * k;
+      p.boneL.rotation.x = p.restL.x + bLift;
+      p.boneR.rotation.x = p.restR.x + bLift;
+      p.boneL.rotation.z = p.restL.z + bs;
+      p.boneR.rotation.z = p.restR.z - bs;
     }
 
     const hit = k > 0.92 ? (k - 0.92) / 0.08 : 0;

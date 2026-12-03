@@ -61,7 +61,7 @@ for (let row = 0; row < 3; row++) {
 // 만든 모델로 갈아끼운다. 못 받으면 코드로 만든 몸이 그대로 보인다.
 const MODEL_H = 1.42;
 audience.forEach(function (p) {
-  loadFitted('./src/assets/person.glb', MODEL_H)
+  loadFitted('./src/assets/audience.glb', MODEL_H)
     .then(function (mo) { useModel(p, mo); })
     .catch(function (e) { console.warn('관객 모델을 못 불러왔습니다.', e); });
 });
@@ -75,7 +75,7 @@ const confetti = new Confetti(scene, 250);
 
 // ── 내 캐릭터 ──
 const me = makeCharacter(false);
-loadFitted('./src/assets/person.glb', 1.42)
+loadFitted('./src/assets/winner.glb', 1.42)
   .then(function (mo) { useModel(me, mo); })
   .catch(function (e) { console.warn('수상자 모델을 못 불러왔습니다.', e); });
 me.g.position.set(0.8, 0, 27);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { C } from './data/palette.js';
-import { SLOT1, SLOT2, SLOT3, compose, randomPick, TOTAL } from './data/words.js';
+import { MODES, slotsOf, head, composeMode, totalOf, randomPickMode } from './data/words.js';
 import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } from './core/renderer.js';
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
@@ -95,26 +95,42 @@ let awardClock = -1;
 setProgress(0.92, '상 이름 고르는 중');
 
 // ── 상 이름 고르기 ──
-let pick = randomPick();
+let mode = 0;
+let pick = randomPickMode(mode);
 function fillSelect(el, arr) {
   el.innerHTML = arr.map((w, i) => '<option value="' + i + '">' + w + '</option>').join('');
 }
-fillSelect($('s1'), SLOT1);
-fillSelect($('s2'), SLOT2);
-fillSelect($('s3'), SLOT3);
-$('total').textContent = TOTAL.toLocaleString();
-$('shuffle').title = '아무거나 고르기 — 모두 ' + TOTAL.toLocaleString() + '가지';
+fillSelect($('mode'), MODES.map((x) => x.label));
+function fillSlots() {
+  const s = slotsOf(mode);
+  fillSelect($('s1'), s[0]);
+  fillSelect($('s2'), s[1]);
+  fillSelect($('s3'), s[2]);
+  MODES[mode].labels.forEach((t, i) => { $('lab' + (i + 1)).textContent = t; });
+  const n = totalOf(mode).toLocaleString();
+  $('total').textContent = n;
+  $('shuffle').title = '아무거나 고르기 — 모두 ' + n + '가지';
+}
+fillSlots();
 
 function syncPreview() {
-  pick = [+$('s1').value, +$('s2').value, +$('s3').value];
-  $('preview').textContent = '“' + compose(pick[0], pick[1], pick[2]) + '”';
+  pick = [+$('s1').value, +$('s2').value, +$('s3').value, mode];
+  $('preview').textContent = '“' + composeMode(mode, pick[0], pick[1], pick[2]) + '”';
 }
 ['s1', 's2', 's3'].forEach((id) => { $(id).addEventListener('change', syncPreview); });
 $('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
 syncPreview();
 
+$('mode').onchange = () => {
+  mode = +$('mode').value;
+  fillSlots();
+  pick = randomPickMode(mode);
+  $('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
+  syncPreview();
+};
+
 $('shuffle').onclick = () => {
-  pick = randomPick();
+  pick = randomPickMode(mode);
   $('s1').value = pick[0]; $('s2').value = pick[1]; $('s3').value = pick[2];
   syncPreview();
 };
@@ -124,8 +140,10 @@ const net = new Presence();
 let viewers = audience.length + 1;
 
 net.on('podium_state', (st) => {
-  const name = compose(st.award[0], st.award[1], st.award[2]);
-  drawBoard(stage.boardCanvas, stage.boardTex, SLOT1[st.award[0]], name.slice(SLOT1[st.award[0]].length + 1));
+  const am = st.award[3] || 0;
+  const name = composeMode(am, st.award[0], st.award[1], st.award[2]);
+  const h1 = head(am, st.award[0]);
+  drawBoard(stage.boardCanvas, stage.boardTex, h1, name.slice(h1.length + 1));
   $('nowName').textContent = name;
   $('nowWho').textContent = st.who;
   $('nowBar').hidden = false;
@@ -403,8 +421,10 @@ window.__app = { scene, renderer, orbit, net, audience, confetti, capToss, me, c
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(function () {
     const st = net.state;
-    if (st) { const nm = compose(st.award[0], st.award[1], st.award[2]);
-      drawBoard(stage.boardCanvas, stage.boardTex, SLOT1[st.award[0]], nm.slice(SLOT1[st.award[0]].length + 1)); }
+    if (st) { const am = st.award[3] || 0;
+      const nm = composeMode(am, st.award[0], st.award[1], st.award[2]);
+      const h1 = head(am, st.award[0]);
+      drawBoard(stage.boardCanvas, stage.boardTex, h1, nm.slice(h1.length + 1)); }
     else drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
   });
 }

@@ -43,3 +43,50 @@ export function randomPick() {
     (Math.random() * SLOT3.length) | 0
   ];
 }
+
+// ── 사람 대상 상 ──
+// 기획서 08장은 "평가어·사람 대상"을 뺐지만, 사용자 요청으로 모드를 하나 더 둔다.
+// 기본은 위의 행동상이고 이쪽은 골라야 나온다.
+// 범위 8 × 수식어 16 × 사람 20 = 2,560 조합
+
+export const WHEN2 = [
+  '오늘의', '이달의', '올해의', '우리 집에서 제일',
+  '세상에서 제일', '지구에서 제일', '우주에서 가장', '은하계에서 제일'
+];
+
+export const ADJ2 = [
+  '멋진', '아름다운', '다정한', '씩씩한', '귀여운', '따뜻한',
+  '든든한', '부지런한', '상냥한', '엉뚱한', '사랑스러운', '용감한',
+  '웃기는', '최고인', '못 말리는', '세상에 하나뿐인'
+];
+
+export const WHO2 = [
+  '엄마', '아빠', '딸', '아들', '언니', '오빠', '누나', '형', '동생', '할머니',
+  '할아버지', '이모', '고모', '삼촌', '친구', '짝꿍', '선생님', '나', '우리 강아지', '우리 고양이'
+];
+
+// 행동상은 "… 한 상"처럼 띄우고, 사람상은 "엄마상"처럼 붙인다
+export const MODES = [
+  { key: 'action', label: '행동', labels: ['기간', '수식어', '행위'], slots: [SLOT1, SLOT2, SLOT3], tail: ' 상' },
+  { key: 'person', label: '사람', labels: ['범위', '수식어', '사람'], slots: [WHEN2, ADJ2, WHO2], tail: '상' }
+];
+
+export function slotsOf(m) { return MODES[m] ? MODES[m].slots : MODES[0].slots; }
+
+// 무대 보드는 첫 줄과 둘째 줄을 나눠 그린다. 그 첫 줄에 해당하는 말.
+export function head(m, i) { return slotsOf(m)[0][i]; }
+
+export function composeMode(m, i1, i2, i3) {
+  const M = MODES[m] || MODES[0];
+  return M.slots[0][i1] + ' ' + M.slots[1][i2] + ' ' + M.slots[2][i3] + M.tail;
+}
+
+export function totalOf(m) {
+  const s = slotsOf(m);
+  return s[0].length * s[1].length * s[2].length;
+}
+
+export function randomPickMode(m) {
+  const s = slotsOf(m);
+  return [(Math.random() * s[0].length) | 0, (Math.random() * s[1].length) | 0, (Math.random() * s[2].length) | 0, m];
+}

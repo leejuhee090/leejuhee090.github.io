@@ -15,11 +15,11 @@ export const WHEN = [
   { t: '이달의', sup: false },
   { t: '올해의', sup: false },
   { t: '태어나서 처음', sup: false },
-  { t: '우리 집에서 제일', sup: true },
-  { t: '세상에서 제일', sup: true },
-  { t: '지구에서 제일', sup: true },
-  { t: '우주에서 가장', sup: true },
-  { t: '은하계에서 제일', sup: true }
+  { t: '우리 집에서 제일', sup: true, short: '우리 집에서' },
+  { t: '세상에서 제일', sup: true, short: '세상에서' },
+  { t: '지구에서 제일', sup: true, short: '지구에서' },
+  { t: '우주에서 가장', sup: true, short: '우주에서' },
+  { t: '은하계에서 제일', sup: true, short: '은하계에서' }
 ];
 
 // adj = 사람 앞에 붙는 꼴, adv = 행위 앞에 붙는 꼴. 한쪽만 있는 말도 많다.
@@ -90,7 +90,9 @@ export const TARGET = [
   { t: '책 한 장 읽은', kind: 'a' }, { t: '편식 안 한', kind: 'a' }
 ];
 
-export const NONE = -1;
+// 고르지 않은 상태는 빈 값이다. '선택 안 함' 은 화면에 보여 주는 글자일 뿐이다.
+export const NONE = '';
+function hasMod(m) { return m !== NONE && m !== null && m !== undefined && MOD[m]; }
 
 // 대상에 맞는 수식어만 추린다. [{ i, t }] 꼴로 돌려준다.
 export function modsFor(targetIdx) {
@@ -104,48 +106,40 @@ export function modsFor(targetIdx) {
 }
 
 export function modText(modIdx, targetIdx) {
-  if (modIdx === NONE || !MOD[modIdx]) return '';
+  if (!hasMod(modIdx)) return '';
   const kind = (TARGET[targetIdx] || TARGET[0]).kind;
   return MOD[modIdx][kind === 'p' ? 'adj' : 'adv'] || '';
 }
 
 // 최상급 기간은 꾸밀 말이 없으면 문장이 안 선다
-export function needsMod(whenIdx) {
-  return !!(WHEN[whenIdx] && WHEN[whenIdx].sup);
-}
+// 수식어가 없으면 최상급은 짧은 꼴로 바꾼다. 그래서 못 고르는 조합이 없다.
+export function needsMod() { return false; }
 
 export function isComplete(w, m, t) {
-  if (!WHEN[w] || !TARGET[t]) return false;
-  if (needsMod(w) && (m === NONE || !modText(m, t))) return false;
-  return true;
+  return !!(WHEN[w] && TARGET[t]);
 }
 
-export function headOf(w) {
-  return (WHEN[w] || WHEN[0]).t;
+export function headOf(w, m) {
+  const x = WHEN[w] || WHEN[0];
+  return (!hasMod(m) && x.short) ? x.short : x.t;
 }
 
 export function compose(w, m, t) {
-  const when = headOf(w);
   const tgt = TARGET[t] || TARGET[0];
   const mod = modText(m, t);
-  const mid = mod ? ' ' + mod : '';
-  return when + mid + ' ' + tgt.t + (tgt.kind === 'p' ? '상' : ' 상');
+  return headOf(w, m) + (mod ? ' ' + mod : '') + ' ' + tgt.t + (tgt.kind === 'p' ? '상' : ' 상');
 }
 
 export function total() {
   let n = 0;
-  for (let w = 0; w < WHEN.length; w++) {
-    for (let t = 0; t < TARGET.length; t++) {
-      n += modsFor(t).length + (needsMod(w) ? 0 : 1);
-    }
-  }
-  return n;
+  for (let t = 0; t < TARGET.length; t++) n += modsFor(t).length + 1;
+  return n * WHEN.length;
 }
 
 export function randomPick() {
   const w = (Math.random() * WHEN.length) | 0;
   const t = (Math.random() * TARGET.length) | 0;
+  if (Math.random() < 0.15) return [w, NONE, t];
   const list = modsFor(t);
-  if (!needsMod(w) && Math.random() < 0.18) return [w, NONE, t];
   return [w, list[(Math.random() * list.length) | 0].i, t];
 }

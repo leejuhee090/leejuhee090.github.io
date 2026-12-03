@@ -129,14 +129,14 @@ fillSelect($('s3'), TARGET.map(function (x) { return x.t; }));
 // 대상을 바꾸면 목록을 새로 만들고, 쓰던 말이 그 모양으로 없으면 '선택 안 함'으로 돌린다.
 function fillMods() {
   const t = +$('s3').value;
-  const keep = +$('s2').value;
+  const keep = $('s2').value;
   const list = modsFor(t);
-  const opts = ['<option value="' + NONE + '">선택 안 함</option>'];
+  const opts = ['<option value="">선택 안 함</option>'];
   for (let i = 0; i < list.length; i++) {
     opts.push('<option value="' + list[i].i + '">' + list[i].t + '</option>');
   }
   $('s2').innerHTML = opts.join('');
-  $('s2').value = list.some(function (x) { return x.i === keep; }) ? keep : NONE;
+  $('s2').value = list.some(function (x) { return String(x.i) === keep; }) ? keep : '';
 }
 function refreshTotal() {
   const n = total().toLocaleString();
@@ -147,10 +147,9 @@ fillMods();
 refreshTotal();
 
 function syncPreview() {
-  pick = [+$('s1').value, +$('s2').value, +$('s3').value];
-  const ok = isComplete(pick[0], pick[1], pick[2]);
-  $('preview').textContent = ok ? '“' + compose(pick[0], pick[1], pick[2]) + '”' : '수식어를 골라 주세요';
-  $('claimBtn').disabled = !ok;
+  const mv = $('s2').value;
+  pick = [+$('s1').value, mv === '' ? NONE : +mv, +$('s3').value];
+  $('preview').textContent = '“' + compose(pick[0], pick[1], pick[2]) + '”';
 }
 // 대상이 바뀌면 수식어 모양이 달라지므로 목록을 다시 만든다
 $('s3').addEventListener('change', function () { fillMods(); syncPreview(); });
@@ -170,7 +169,7 @@ let viewers = audience.length + 1;
 
 net.on('podium_state', (st) => {
   const name = compose(st.award[0], st.award[1], st.award[2]);
-  const h1 = headOf(st.award[0]);
+  const h1 = headOf(st.award[0], st.award[1]);
   drawBoard(stage.boardCanvas, stage.boardTex, h1, name.slice(h1.length + 1));
   $('nowName').textContent = name;
   $('nowWho').textContent = st.who;
@@ -459,7 +458,7 @@ if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(function () {
     const st = net.state;
     if (st) { const nm = compose(st.award[0], st.award[1], st.award[2]);
-      const h1 = headOf(st.award[0]);
+      const h1 = headOf(st.award[0], st.award[1]);
       drawBoard(stage.boardCanvas, stage.boardTex, h1, nm.slice(h1.length + 1)); }
     else drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
   });

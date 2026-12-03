@@ -97,7 +97,7 @@ const ring = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ color: 0x5B6EA6, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
 );
 ring.rotation.x = -Math.PI / 2;
-ring.position.y = 0.02;
+ring.position.y = 0.08;   // 보도 판석 윗면이 0.06 이다. 그보다 위여야 보인다
 scene.add(ring);
 
 const moveTo = new THREE.Vector3(0.8, 0, 27);
@@ -175,10 +175,11 @@ net.on('podium_state', (st) => {
     onPodium = true;
     awardClock = 0;
     me.g.position.set(PODIUM.x, PODIUM.top, PODIUM.z);
-    me.g.rotation.y = Math.PI;
+    me.g.rotation.y = 0;   // 관객 쪽을 본다
     me.tassel.material = mat(C.gold);      // 금색은 단상 위 한 명에게만
     orbit.lookAt(PODIUM.x, 1.6, PODIUM.z + 1.5);
     orbit.distWant = Math.min(6.4, orbit.MAX_D);
+    orbit.yawMin = -1.2; orbit.yawMax = 1.2;
     $('picker').hidden = true;
     $('claimBtn').hidden = true;
   }
@@ -197,6 +198,7 @@ net.on('podium_end', (p) => {
   drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
   if (onPodium) {
     onPodium = false;
+    orbit.yawMin = null; orbit.yawMax = null;
     awardClock = -1;
     me.tassel.material = mat(C.black);
     me.g.position.set(0, 0, 6.5);

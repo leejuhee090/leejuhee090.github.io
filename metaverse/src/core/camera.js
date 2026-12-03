@@ -15,6 +15,8 @@ export class OrbitCam {
     this.dist = 8.2;
 
     this.yawWant = this.yaw;
+    this.yawMin = null;   // 단상 위처럼 돌리면 안 되는 상황에 쓴다
+    this.yawMax = null;
     this.pitchWant = this.pitch;
     this.distWant = this.dist;
 
@@ -71,6 +73,9 @@ export class OrbitCam {
 
   update(d) {
     const k = 1 - Math.pow(0.0015, d);     // 프레임률에 영향받지 않는 보간
+    if (this.yawMin !== null) {
+      this.yawWant = Math.min(this.yawMax, Math.max(this.yawMin, this.yawWant));
+    }
     this.yaw += (this.yawWant - this.yaw) * k;
     this.pitch += (this.pitchWant - this.pitch) * k;
     this.dist += (this.distWant - this.dist) * k;

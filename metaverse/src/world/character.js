@@ -284,6 +284,7 @@ export function applyOutfit(ch, themeName, variant, sheep) {
   ch.theme = OUTFIT[themeName] ? themeName : 'default';
   ch.variant = v;
   ch.sheep = hooded;
+  hideCodeBody(ch);
   return ch;
 }
 
@@ -398,12 +399,23 @@ export function awardTick(ch, baseY, aw, t) {
 // 여러 자세를 다 넣어 두고 한 번에 하나만 보여 준다.
 // 박수 박자나 걸음 박자에 맞춰 바꾸면 움직이는 것처럼 보인다.
 // 뼈대가 없어도 되고, 자세가 통짜로 바뀌어 찢어질 일이 없다.
+// 모델을 쓰는 캐릭터는 코드로 만든 몸이 보이면 안 된다.
+// applyOutfit 이 visible 을 다시 켜므로 옷을 갈아입힐 때마다 다시 숨겨야 한다.
+function hideCodeBody(ch) {
+  if (!ch.model && !ch.frames) return;
+  const keep = ch.frames || [ch.model];
+  for (let i = 0; i < ch.g.children.length; i++) {
+    const kid = ch.g.children[i];
+    if (keep.indexOf(kid) === -1) kid.visible = false;
+  }
+}
+
 export function useFrames(ch, list) {
   const models = list.filter(Boolean);
   if (!models.length) return;
-  for (let i = 0; i < ch.g.children.length; i++) ch.g.children[i].visible = false;
   models.forEach(function (m, i) { m.visible = (i === 0); ch.g.add(m); });
   ch.frames = models;
+  hideCodeBody(ch);
   ch.frame = 0;
   ch.model = models[0];
 }
@@ -419,9 +431,9 @@ export function showFrame(ch, i) {
 }
 
 export function useModel(ch, model) {
-  for (let i = 0; i < ch.g.children.length; i++) ch.g.children[i].visible = false;
   ch.g.add(model);
   ch.model = model;
+  hideCodeBody(ch);
   // 뼈대가 들어 있는 모델이면 팔 뼈를 찾아 둔다. 없으면 몸 들썩임만 남는다.
   ch.boneL = model.getObjectByName('armL') || null;
   ch.boneR = model.getObjectByName('armR') || null;

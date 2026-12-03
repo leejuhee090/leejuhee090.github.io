@@ -840,12 +840,19 @@ function loadTrophyModel(group) {
         if (!o.isMesh) return;
         o.castShadow = true;
         o.receiveShadow = true;
-        // glTF 는 금속도 기본값이 1 이다. 이 장면엔 환경맵이 없어서 금속은 까맣게 나온다.
-        // 팔레트 규격(metalness 0, roughness 0.8대)에 맞춘다.
+
         const list = Array.isArray(o.material) ? o.material : [o.material];
         list.forEach(function (mm) {
+          // 반사할 환경이 없으므로 금속으로 두면 까매진다. 빛을 직접 받는 재질로 두고
+          // 거칠기를 낮춰 하이라이트를 만들고, 자체발광으로 노란 금색을 끌어올린다.
           mm.metalness = 0;
-          mm.roughness = 0.78;
+          mm.roughness = 0.24;
+          if (mm.map) {
+            mm.emissiveMap = mm.map;
+            mm.emissive = new THREE.Color(0xF0CC4E);
+            mm.color.setHex(0xFFE9A0);
+            mm.emissiveIntensity = 0.5;
+          }
           if (mm.map) mm.map.colorSpace = THREE.SRGBColorSpace;
           mm.needsUpdate = true;
         });

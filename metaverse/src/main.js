@@ -5,7 +5,8 @@ import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } fro
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
 import { buildStage, buildProps, drawBoard, applyTheme, PODIUM } from './world/stage.js';
-import { makeCharacter, applyOutfit, clapTick, awardTick } from './world/character.js';
+import { makeCharacter, applyOutfit, clapTick, awardTick, useModel } from './world/character.js';
+import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
 import { Presence, HOLD_SECONDS } from './net/presence.js';
 import { initAudio, resumeAudio, playClap, playBell, playWhoosh, setMuted, isMuted } from './audio/synth.js';
@@ -57,6 +58,14 @@ for (let row = 0; row < 3; row++) {
     audience.push(c);
   }
 }
+// 만든 모델로 갈아끼운다. 못 받으면 코드로 만든 몸이 그대로 보인다.
+const MODEL_H = 1.42;
+audience.forEach(function (p) {
+  loadFitted('./src/assets/clapper.glb', MODEL_H)
+    .then(function (mo) { useModel(p, mo); })
+    .catch(function (e) { console.warn('관객 모델을 못 불러왔습니다.', e); });
+});
+
 setProgress(0.6, '의자 놓는 중');
 
 buildProps(scene, chairSpots);
@@ -66,6 +75,9 @@ const confetti = new Confetti(scene, 250);
 
 // ── 내 캐릭터 ──
 const me = makeCharacter(false);
+loadFitted('./src/assets/winner.glb', 1.42)
+  .then(function (mo) { useModel(me, mo); })
+  .catch(function (e) { console.warn('수상자 모델을 못 불러왔습니다.', e); });
 me.g.position.set(0.8, 0, 27);
 me.g.rotation.y = Math.PI;
 scene.add(me.g);

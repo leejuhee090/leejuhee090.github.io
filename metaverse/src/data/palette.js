@@ -80,4 +80,5 @@ export const FLOOR = ENV.grass;
 export const NAVY_LIT = 0x7389C0;
 
 // 머티리얼 규격 — metallic 0, roughness 0.80~0.86 고정
-export const MAT_SPEC = { roughness: 0.84, metalness: 0 };
+// envMapIntensity 0 — 하늘 환경맵은 불러온 모델에만 쓴다. 기존 색감은 그대로 둔다.
+export const MAT_SPEC = { roughness: 0.84, metalness: 0, envMapIntensity: 0 };

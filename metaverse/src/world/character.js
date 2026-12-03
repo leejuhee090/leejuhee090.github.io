@@ -330,13 +330,17 @@ export function clapTick(people, t, d) {
     const meet = hot ? 0.635 : 0.615;
     const swing = apart + (meet - apart) * k;
 
-    p.armL.rotation.x = -lift;
-    p.armR.rotation.x = -lift;
-    p.armL.rotation.z = swing;
-    p.armR.rotation.z = -swing;
+    // 모델을 쓰면 팔이 통짜라 돌릴 수 없다. 대신 아래 들썩임만 남긴다.
+    if (!p.model) {
+      p.armL.rotation.x = -lift;
+      p.armR.rotation.x = -lift;
+      p.armL.rotation.z = swing;
+      p.armR.rotation.z = -swing;
+    }
 
     const hit = k > 0.92 ? (k - 0.92) / 0.08 : 0;
-    p.g.position.y = hot ? hit * 0.03 : 0;
+    const bob = p.model ? (hot ? 0.045 : 0.022) : (hot ? 0.03 : 0);
+    p.g.position.y = hit * bob;
   }
 }
 
@@ -362,4 +366,14 @@ export function awardTick(ch, baseY, aw, t) {
   ch.armR.rotation.z = -armR;
   ch.armL.rotation.z = 0.2;
   ch.tassel.rotation.z = Math.sin(t * 2.1) * 0.12;
+}
+
+
+// ── 만든 모델로 갈아끼우기 ──
+// 모델은 통짜 메시라 팔만 따로 돌릴 수 없다. 코드로 만든 몸은 숨기고 모델을 얹되,
+// 어깨 피벗은 그대로 둔다(숨겨진 채 돌아가도 화면에는 영향이 없다).
+export function useModel(ch, model) {
+  for (let i = 0; i < ch.g.children.length; i++) ch.g.children[i].visible = false;
+  ch.g.add(model);
+  ch.model = model;
 }

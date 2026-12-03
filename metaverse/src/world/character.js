@@ -300,14 +300,14 @@ export function applyOutfit(ch, themeName, variant, sheep) {
 // 뼈 각도 — 손 사이 거리를 재서 맞춘 값이다. 모델을 바꾸면 다시 재야 한다.
 // 손을 얼굴 앞에서 좌우로 부채질한다. 월드 수직축 기준 각도이고
 // 손 사이 거리를 재서 맞춘 값이다(손 지름 0.17 에서 맞닿는다).
-// 팔꿈치를 축으로 좌우로만 부채질한다. 윗팔과 소매는 가만히 있는다.
-// 많이 모으면 손이 턱 밑으로 들어온다. 닿기 직전까지만 모은다.
-//   각 0    → 손 사이 0.332, 몸 앞 0.36
-//   각 0.26 → 손 사이 0.20,  몸 앞 0.31
+// 어깨를 축으로 좌우로만 부채질한다(넥카라·소매가 같이 움직이는 쪽).
+// 손 사이 거리를 재서 맞춘 값이고 손 높이는 0.77 로 고정된다.
+//   각 0    → 손 사이 0.341
+//   각 0.42 → 손 사이 0.10 (손이 맞닿음)
 const BONE_OPEN = 0;
-const BONE_OPEN_HOT = -0.1;
-const BONE_CLOSE = 0.26;
-const BONE_CLOSE_HOT = 0.32;
+const BONE_OPEN_HOT = -0.12;
+const BONE_CLOSE = 0.42;
+const BONE_CLOSE_HOT = 0.5;
 const _dq = new THREE.Quaternion();
 
 const CLAP_HIT = 0.4;

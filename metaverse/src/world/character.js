@@ -343,7 +343,10 @@ export function clapTick(people, t, d) {
     const meet = hot ? 0.635 : 0.615;
     const swing = apart + (meet - apart) * k;
 
-    if (!p.model) {
+    if (p.frames) {
+      // 손 모은 자세는 박자의 뒤쪽 절반에서 보여 준다
+      showFrame(p, k >= 0.5 ? 1 : 0);
+    } else if (!p.model) {
       p.armL.rotation.x = -lift;
       p.armR.rotation.x = -lift;
       p.armL.rotation.z = swing;
@@ -392,6 +395,29 @@ export function awardTick(ch, baseY, aw, t) {
 // ── 만든 모델로 갈아끼우기 ──
 // 모델은 통짜 메시라 팔만 따로 돌릴 수 없다. 코드로 만든 몸은 숨기고 모델을 얹되,
 // 어깨 피벗은 그대로 둔다(숨겨진 채 돌아가도 화면에는 영향이 없다).
+// 여러 자세를 다 넣어 두고 한 번에 하나만 보여 준다.
+// 박수 박자나 걸음 박자에 맞춰 바꾸면 움직이는 것처럼 보인다.
+// 뼈대가 없어도 되고, 자세가 통짜로 바뀌어 찢어질 일이 없다.
+export function useFrames(ch, list) {
+  const models = list.filter(Boolean);
+  if (!models.length) return;
+  for (let i = 0; i < ch.g.children.length; i++) ch.g.children[i].visible = false;
+  models.forEach(function (m, i) { m.visible = (i === 0); ch.g.add(m); });
+  ch.frames = models;
+  ch.frame = 0;
+  ch.model = models[0];
+}
+
+export function showFrame(ch, i) {
+  if (!ch.frames || ch.frames.length < 2) return;
+  const n = i < 0 ? 0 : (i >= ch.frames.length ? ch.frames.length - 1 : i | 0);
+  if (n === ch.frame) return;
+  ch.frames[ch.frame].visible = false;
+  ch.frames[n].visible = true;
+  ch.frame = n;
+  ch.model = ch.frames[n];
+}
+
 export function useModel(ch, model) {
   for (let i = 0; i < ch.g.children.length; i++) ch.g.children[i].visible = false;
   ch.g.add(model);

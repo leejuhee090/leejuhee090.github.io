@@ -5,7 +5,7 @@ import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } fro
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
 import { buildStage, buildProps, drawBoard, applyTheme, PODIUM } from './world/stage.js';
-import { makeCharacter, applyOutfit, clapTick, awardTick, useModel } from './world/character.js';
+import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame } from './world/character.js';
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
 import { Presence, HOLD_SECONDS } from './net/presence.js';
@@ -61,9 +61,13 @@ for (let row = 0; row < 3; row++) {
 // 만든 모델로 갈아끼운다. 못 받으면 코드로 만든 몸이 그대로 보인다.
 const MODEL_H = 1.42;
 audience.forEach(function (p) {
-  loadFitted('./src/assets/audience.glb', MODEL_H)
-    .then(function (mo) { useModel(p, mo); })
-    .catch(function (e) { console.warn('관객 모델을 못 불러왔습니다.', e); });
+  // 손 모은 자세 파일이 있으면 두 자세를 번갈아 쓰고, 없으면 지금처럼 뼈로 움직인다.
+  Promise.all([
+    loadFitted('./src/assets/audience.glb', MODEL_H),
+    loadFitted('./src/assets/audience_clap.glb', MODEL_H).catch(function () { return null; })
+  ]).then(function (mo) {
+    if (mo[1]) useFrames(p, mo); else useModel(p, mo[0]);
+  }).catch(function (e) { console.warn('관객 모델을 못 불러왔습니다.', e); });
 });
 
 setProgress(0.6, '의자 놓는 중');
@@ -75,9 +79,14 @@ const confetti = new Confetti(scene, 250);
 
 // ── 내 캐릭터 ──
 const me = makeCharacter(false);
-loadFitted('./src/assets/winner.glb', 1.42)
-  .then(function (mo) { useModel(me, mo); })
-  .catch(function (e) { console.warn('수상자 모델을 못 불러왔습니다.', e); });
+// 서있음 · 걷기A · 걷기B 순서다. 걷기 파일이 없으면 서있는 자세만 쓴다.
+Promise.all([
+  loadFitted('./src/assets/winner.glb', 1.42),
+  loadFitted('./src/assets/winner_walkA.glb', 1.42).catch(function () { return null; }),
+  loadFitted('./src/assets/winner_walkB.glb', 1.42).catch(function () { return null; })
+]).then(function (mo) {
+  if (mo[1] && mo[2]) useFrames(me, mo); else useModel(me, mo[0]);
+}).catch(function (e) { console.warn('수상자 모델을 못 불러왔습니다.', e); });
 me.g.position.set(0.8, 0, 27);
 me.g.rotation.y = Math.PI;
 scene.add(me.g);
@@ -361,10 +370,13 @@ function tick() {
       me.g.position.y = Math.abs(Math.sin(t * 9)) * 0.045;   // 걸을 때 살짝 들썩
       me.armL.rotation.z =  0.18 + Math.sin(t * 9) * 0.3;
       me.armR.rotation.z = -0.18 - Math.sin(t * 9) * 0.3;
+      // 걷기 자세가 있으면 걸음 박자에 맞춰 두 장을 번갈아 보여 준다
+      showFrame(me, Math.sin(t * 9) > 0 ? 1 : 2);
     } else {
       me.g.position.y = 0;
       me.armL.rotation.z = 0.18;
       me.armR.rotation.z = -0.18;
+      showFrame(me, 0);
     }
     // 산사처럼 3인칭으로 바짝 붙는다. 방 전체를 내려다보면 모형처럼 보인다.
     orbit.lookAt(me.g.position.x, 1.05, me.g.position.z - 0.6);

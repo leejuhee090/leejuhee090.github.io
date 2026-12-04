@@ -144,6 +144,7 @@ function bake(angle) {
 // 그래서 굽기는 한 번만 하고, 각도는 모프 영향값으로만 조절한다(영향값은 음수도 된다).
 const REF = 0.6;
 let open = 0.12, close = 0.34;
+bake(0);   // 이 모델은 normal 이 없다. 굽기를 한 번 돌려 법선부터 만든다
 const rest = meshes.map((m) => m.geometry.userData.base.slice());
 const restN = meshes.map((m) => m.geometry.attributes.normal.array.slice());
 bake(REF);

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>박수 소리 시험판</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100%;background:#EEE5CD;color:#2B2B2F;
+    font-family:"Noto Sans KR","Malgun Gothic",sans-serif;padding:24px 16px;
+    display:flex;justify-content:center}
+  .wrap{width:100%;max-width:420px;background:rgba(255,255,255,.92);
+    border:1px solid rgba(43,43,47,.14);border-radius:14px;padding:20px 22px;
+    box-shadow:0 6px 20px rgba(43,43,47,.12)}
+  h1{font-size:17px;margin:0 0 6px}
+  p{font-size:12.5px;margin:0 0 16px;color:#6b6b72;line-height:1.6}
+  h2{font-size:13px;margin:18px 0 8px;color:#4F6196}
+  label{display:block;font-size:12px;margin:12px 0 3px}
+  input[type=range]{width:100%}
+  .v{float:right;font-variant-numeric:tabular-nums;color:#4F6196;font-weight:700}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  button{flex:1 1 44%;font:inherit;font-size:12.5px;padding:10px 0;border-radius:8px;
+    cursor:pointer;border:1px solid #4F6196;background:#fff;color:#4F6196}
+  button.fill{background:#4F6196;color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>박수 소리 시험판</h1>
+  <p>예전 소리와 새 소리를 바로 번갈아 들어보세요. 소리가 안 나면 아무 버튼이나 한 번 더 누르면 됩니다.</p>
+
+  <h2>들어보기</h2>
+  <div class="row">
+    <button id="bOld">예전 — 혼자</button>
+    <button id="bNew" class="fill">새 — 혼자</button>
+    <button id="bOldC">예전 — 관객</button>
+    <button id="bNewC" class="fill">새 — 관객</button>
+  </div>
+
+  <h2>새 소리 다듬기</h2>
+  <label>몸통 높이 <span class="v" id="vB">800</span> Hz</label>
+  <input type="range" id="sB" min="300" max="1600" step="20" value="800">
+  <label>알맹이 높이 <span class="v" id="vS">2600</span> Hz</label>
+  <input type="range" id="sS" min="1200" max="5000" step="50" value="2600">
+  <label>알맹이 세기 <span class="v" id="vK">0.55</span></label>
+  <input type="range" id="sK" min="0" max="1.2" step="0.05" value="0.55">
+  <label>강당 울림 <span class="v" id="vR">0.30</span></label>
+  <input type="range" id="sR" min="0" max="0.8" step="0.02" value="0.30">
+</div>
+<script>
+let ctx = null, master = null, verb = null, wet = null;
+function start() {
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+  const len = Math.floor(ctx.sampleRate * 0.85);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
+  }
+  verb = ctx.createConvolver();
+  verb.buffer = buf;
+  wet = ctx.createGain();
+  wet.gain.value = +sR.value;
+  verb.connect(wet); wet.connect(master);
+}
+
+function oldClap(gain) {
+  start();
+  const n = 0.055, len = Math.floor(ctx.sampleRate * n);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 5);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random() * 900; bp.Q.value = 0.9;
+  const g = ctx.createGain();
+  g.gain.value = gain * (0.7 + Math.random() * 0.5);
+  src.connect(bp); bp.connect(g); g.connect(master);
+  src.start();
+}
+
+function newClap(gain) {
+  start();
+  const n = 0.16, len = Math.floor(ctx.sampleRate * n);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  const hit = Math.floor(ctx.sampleRate * 0.004);
+  for (let i = 0; i < len; i++) {
+    const k = i / len;
+    const env = i < hit ? 1 : Math.pow(1 - k, 11) + Math.pow(1 - k, 2.4) * 0.2;
+    d[i] = (Math.random() * 2 - 1) * env;
+  }
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const body = ctx.createBiquadFilter();
+  body.type = 'bandpass';
+  body.frequency.value = (+sB.value) * (0.8 + Math.random() * 0.45);
+  body.Q.value = 1.1;
+  const bodyG = ctx.createGain(); bodyG.gain.value = 1;
+  const snap = ctx.createBiquadFilter();
+  snap.type = 'bandpass';
+  snap.frequency.value = (+sS.value) * (0.82 + Math.random() * 0.42);
+  snap.Q.value = 0.8;
+  const snapG = ctx.createGain(); snapG.gain.value = +sK.value;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 6500;
+  const g = ctx.createGain();
+  g.gain.value = gain * (0.72 + Math.random() * 0.5);
+  src.connect(body); body.connect(bodyG); bodyG.connect(lp);
+  src.connect(snap); snap.connect(snapG); snapG.connect(lp);
+  lp.connect(g); g.connect(master); g.connect(verb);
+  src.start();
+}
+
+function crowd(fn) {
+  start();
+  for (let i = 0; i < 46; i++) {
+    setTimeout(function () { fn(0.22); }, i * 95 + Math.random() * 70);
+  }
+}
+
+const $ = (id) => document.getElementById(id);
+$('bOld').onclick = () => oldClap(0.7);
+$('bNew').onclick = () => newClap(0.7);
+$('bOldC').onclick = () => crowd(oldClap);
+$('bNewC').onclick = () => crowd(newClap);
+$('sB').oninput = (e) => { $('vB').textContent = e.target.value; };
+$('sS').oninput = (e) => { $('vS').textContent = e.target.value; };
+$('sK').oninput = (e) => { $('vK').textContent = (+e.target.value).toFixed(2); };
+$('sR').oninput = (e) => { $('vR').textContent = (+e.target.value).toFixed(2); if (wet) wet.gain.value = +e.target.value; };
+</script>
+</body>
+</html>

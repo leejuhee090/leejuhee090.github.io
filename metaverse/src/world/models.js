@@ -46,8 +46,12 @@ function load(url) {
 }
 
 // 모델마다 크기와 중심이 제각각이다. 숫자를 박지 말고 경계상자를 재서 맞춘다.
-export function loadFitted(url, height) {
+// prep 은 복제하기 전에 공유 원본을 한 번만 손보는 자리다(모프 굽기 등).
+// 복제본은 지오메트리를 공유하므로 여기서 구워 두면 전원이 같이 쓴다.
+const prepped = {};
+export function loadFitted(url, height, prep) {
   return load(url).then(function (src) {
+    if (prep && !prepped[url]) { prepped[url] = true; prep(src); }
     // 스킨드 메시는 그냥 clone 하면 뼈대를 공유해 16명이 한 몸처럼 움직인다.
     // SkeletonUtils.clone 은 뼈대까지 복제해 각자 움직이게 한다.
     const model = cloneSkinned ? cloneSkinned(src) : src.clone(true);

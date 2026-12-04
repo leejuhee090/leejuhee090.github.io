@@ -217,7 +217,6 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 
-window.__dbg = { people, meshes, src, scene, THREE };
 const $ = (id) => document.getElementById(id);
 $('sA').oninput = (e) => { close = +e.target.value; $('vA').textContent = close.toFixed(2); };
 $('sB').oninput = (e) => { open = +e.target.value; $('vB').textContent = open.toFixed(2); };

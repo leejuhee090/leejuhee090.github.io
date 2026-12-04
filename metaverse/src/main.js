@@ -5,7 +5,7 @@ import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } fro
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
 import { buildStage, buildProps, drawBoard, applyTheme, PODIUM } from './world/stage.js';
-import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame } from './world/character.js';
+import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, awaitModel, cancelModel } from './world/character.js';
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
 import { Presence, HOLD_SECONDS } from './net/presence.js';
@@ -60,16 +60,31 @@ for (let row = 0; row < 3; row++) {
 }
 // 만든 모델로 갈아끼운다. 못 받으면 코드로 만든 몸이 그대로 보인다.
 const MODEL_H = 1.42;
+// 관객 박수는 두 가지를 모두 두고 이 한 줄로 고른다.
+//   'hands'  모델 한 장에서 손만 돌린다. 몸·모자가 고정이라 흔들림이 없다
+//   'frames' 자세 세 장을 바꿔 끼운다. 어깨까지 움직이지만 추출 차이로 몸이 흔들린다
+const CLAP_STYLE = 'hands';
+
+// 이게 다 끝난 다음에 가린 막을 치운다. 먼저 치우면 캐릭터가 깜빡인다.
+const modelsReady = [];
+
 audience.forEach(function (p) {
+  awaitModel(p);
+  if (CLAP_STYLE === 'hands') {
+    modelsReady.push(loadFitted('./src/assets/audience_clap1.glb', MODEL_H, bakeHandClap)
+      .then(function (m) { useHandsClap(p, m); })
+      .catch(function (e) { cancelModel(p); console.warn('관객 모델을 못 불러왔습니다.', e); }));
+    return;
+  }
   // 박수 전 · 박수 후 · 손 붙음 순서다. 자세 파일이 없으면 지금처럼 뼈로 움직인다.
-  Promise.all([
+  modelsReady.push(Promise.all([
     loadFitted('./src/assets/audience.glb', MODEL_H),
     loadFitted('./src/assets/audience_clap1.glb', MODEL_H).catch(function () { return null; }),
     loadFitted('./src/assets/audience_clap2.glb', MODEL_H).catch(function () { return null; })
   ]).then(function (mo) {
     const f = mo.filter(function (m) { return m; });
     if (f.length > 1) useFrames(p, f); else useModel(p, mo[0]);
-  }).catch(function (e) { console.warn('관객 모델을 못 불러왔습니다.', e); });
+  }).catch(function (e) { cancelModel(p); console.warn('관객 모델을 못 불러왔습니다.', e); }));
 });
 
 setProgress(0.6, '의자 놓는 중');
@@ -81,14 +96,15 @@ const confetti = new Confetti(scene, 250);
 
 // ── 내 캐릭터 ──
 const me = makeCharacter(false);
+awaitModel(me);
 // 서있음 · 걷기A · 걷기B 순서다. 걷기 파일이 없으면 서있는 자세만 쓴다.
-Promise.all([
+modelsReady.push(Promise.all([
   loadFitted('./src/assets/winner.glb', 1.42),
   loadFitted('./src/assets/winner_walkA.glb', 1.42).catch(function () { return null; }),
   loadFitted('./src/assets/winner_walkB.glb', 1.42).catch(function () { return null; })
 ]).then(function (mo) {
   if (mo[1] && mo[2]) useFrames(me, mo); else useModel(me, mo[0]);
-}).catch(function (e) { console.warn('수상자 모델을 못 불러왔습니다.', e); });
+}).catch(function (e) { cancelModel(me); console.warn('수상자 모델을 못 불러왔습니다.', e); }));
 // 시작 지점. 나가기 버튼도 여기로 돌아온다 — 두 곳에 따로 적으면 서로 어긋난다.
 const START = { x: 0.8, z: 27, yaw: 0.40, pitch: 0.21, dist: 8.2, face: Math.PI };
 me.g.position.set(START.x, 0, START.z);
@@ -460,10 +476,18 @@ function tick() {
 drawBoard(stage.boardCanvas, stage.boardTex, '다음 수상자를', '기다리는 중');
 initAudio();
 setProgress(1, '완료');
-setTimeout(() => {
-  $('loading').hidden = true;
-  $('app').hidden = false;
-}, 350);
+// 캐릭터 모델이 다 올라온 뒤에 막을 치운다. 오래 걸리면 그냥 들어간다.
+let entered = false;
+const enter = () => {
+  if (entered) return;
+  entered = true;
+  setTimeout(() => {
+    $('loading').hidden = true;
+    $('app').hidden = false;
+  }, 200);
+};
+Promise.all(modelsReady).then(enter, enter);
+setTimeout(enter, 6000);
 tick();
 
 

@@ -310,6 +310,122 @@ const BONE_CLOSE = 0.42;
 const BONE_CLOSE_HOT = 0.5;
 const _dq = new THREE.Quaternion();
 
+// ── 손만 돌리는 박수 ──
+// 자세 파일을 바꿔 끼우면 추출마다 몸·모자 크기가 달라 장이 바뀔 때 몸이 흔들린다.
+// 그래서 한 장만 쓰고 손목에서 손끝까지만 돌린다. 몸·모자는 손대지 않는다.
+// 기준 각도를 한 번만 구워 모프로 얹고, 각도는 영향값으로만 조절한다.
+// 다시 구우면 three 가 처음 구운 것을 계속 쓰므로 굽기는 한 번뿐이다.
+const HAND_Z0 = 0.13, HAND_Z1 = 0.24, HAND_YLO = 0.42, HAND_YHI = 0.63;
+const HAND_XR = 0.17, HAND_YMID = 0.515;
+const HAND_REF = 0.6;
+const HAND_OPEN = 0.12, HAND_CLOSE = 0.34;
+const HAND_OPEN_HOT = 0.17, HAND_CLOSE_HOT = 0.44;
+
+function sstep(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+export function bakeHandClap(src) {
+  src.updateMatrixWorld(true);
+  const meshes = [];
+  src.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+  if (!meshes.length) return;
+
+  // 키 1 로 맞춘 좌표계 — 기준값을 모델 크기와 상관없이 쓴다
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  meshes.forEach(function (m) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+    }
+  });
+  const size = new THREE.Vector3();
+  const ctr = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(ctr);
+  const S = 1 / (size.y || 1);
+  const toN = function (p) { p.set((p.x - ctr.x) * S, (p.y - box.min.y) * S, (p.z - ctr.z) * S); return p; };
+  const fromN = function (p) { p.set(p.x / S + ctr.x, p.y / S + box.min.y, p.z / S + ctr.z); return p; };
+
+  // 손 좌우 중심 — 맨 앞으로 나온 정점들을 둘로 가른다
+  const front = [];
+  meshes.forEach(function (m) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      toN(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+      if (v.z > HAND_Z1 - 0.02 && v.y > HAND_YLO && v.y < HAND_YHI) front.push(v.x);
+    }
+  });
+  if (!front.length) return;
+  const mid = (Math.min.apply(null, front) + Math.max.apply(null, front)) / 2;
+  let sl = 0, nl = 0, sr = 0, nr = 0;
+  front.forEach(function (x) { if (x < mid) { sl += x; nl++; } else { sr += x; nr++; } });
+  const cxL = nl ? sl / nl : mid;
+  const cxR = nr ? sr / nr : mid;
+
+  // 손목에서 손끝으로 갈수록 1 에 가까워지는 가중치. 경계가 없어 찢어지지 않는다
+  meshes.forEach(function (m) {
+    const p = m.geometry.attributes.position;
+    m.geometry.userData.handBase = p.array.slice();
+    const w = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) {
+      toN(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+      if (v.y < HAND_YLO || v.y > HAND_YHI) continue;
+      const cx = v.x < mid ? cxL : cxR;
+      const ww = sstep(HAND_Z0, HAND_Z1, v.z)
+        * (1 - sstep(HAND_XR * 0.6, HAND_XR, Math.abs(v.x - cx)))
+        * (1 - sstep(0.07, 0.11, Math.abs(v.y - HAND_YMID)));
+      if (ww > 0.001) w[i] = ww;
+    }
+    m.userData.handW = w;
+  });
+
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const pv = new THREE.Vector3();
+  function bake(angle) {
+    meshes.forEach(function (m) {
+      const pos = m.geometry.attributes.position;
+      const base = m.geometry.userData.handBase;
+      const w = m.userData.handW;
+      const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+      for (let i = 0; i < pos.count; i++) {
+        if (!w[i]) { pos.setXYZ(i, base[i * 3], base[i * 3 + 1], base[i * 3 + 2]); continue; }
+        toN(v.set(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]).applyMatrix4(m.matrixWorld));
+        const left = v.x < mid;
+        pv.set(left ? cxL : cxR, v.y, HAND_Z0);
+        q.setFromAxisAngle(up, (left ? 1 : -1) * angle * w[i]);
+        v.sub(pv).applyQuaternion(q).add(pv);
+        fromN(v).applyMatrix4(inv);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      pos.needsUpdate = true;
+      m.geometry.computeVertexNormals();
+    });
+  }
+
+  bake(0);   // 이 모델은 법선이 없다. 한 번 돌려 법선부터 만든다
+  const rest = meshes.map(function (m) { return m.geometry.userData.handBase.slice(); });
+  const restN = meshes.map(function (m) { return m.geometry.attributes.normal.array.slice(); });
+  bake(HAND_REF);
+  meshes.forEach(function (m, k) {
+    const pp = m.geometry.attributes.position.array;
+    const nn = m.geometry.attributes.normal.array;
+    const dp = new Float32Array(pp.length);
+    const dn = new Float32Array(nn.length);
+    for (let i = 0; i < pp.length; i++) dp[i] = pp[i] - rest[k][i];
+    for (let i = 0; i < nn.length; i++) dn[i] = nn[i] - restN[k][i];
+    m.geometry.setAttribute('position', new THREE.BufferAttribute(rest[k], 3));
+    m.geometry.setAttribute('normal', new THREE.BufferAttribute(restN[k], 3));
+    m.geometry.morphAttributes.position = [new THREE.BufferAttribute(dp, 3)];
+    m.geometry.morphAttributes.normal = [new THREE.BufferAttribute(dn, 3)];
+    m.geometry.morphTargetsRelative = true;
+    m.updateMorphTargets();
+  });
+}
+
 const CLAP_HIT = 0.4;
 const CLAP_HOLD = 0.08;
 
@@ -344,7 +460,15 @@ export function clapTick(people, t, d) {
     const meet = hot ? 0.635 : 0.615;
     const swing = apart + (meet - apart) * k;
 
-    if (p.frames) {
+    if (p.handMeshes) {
+      // 손만 돌리는 방식. 각도를 모프 영향값으로 바꾼다(음수면 벌어진다).
+      const o = hot ? HAND_OPEN_HOT : HAND_OPEN;
+      const c = hot ? HAND_CLOSE_HOT : HAND_CLOSE;
+      const inf = (-o + (c + o) * k) / HAND_REF;
+      for (let j = 0; j < p.handMeshes.length; j++) {
+        p.handMeshes[j].morphTargetInfluences[0] = inf;
+      }
+    } else if (p.frames) {
       // 박자(0 벌림 ~ 1 붙음)를 자세 수로 나눈다. 두 장이든 세 장이든 그대로 돈다.
       const n = p.frames.length;
       showFrame(p, Math.min(n - 1, (k * n) | 0));
@@ -411,12 +535,28 @@ function hideCodeBody(ch) {
   }
 }
 
+export function awaitModel(ch) {
+  ch.pendingModel = true;
+  ch.g.visible = false;
+}
+
+export function cancelModel(ch) {
+  ch.pendingModel = false;
+  ch.g.visible = true;
+}
+
+function modelArrived(ch) {
+  ch.pendingModel = false;
+  ch.g.visible = true;
+}
+
 export function useFrames(ch, list) {
   const models = list.filter(Boolean);
   if (!models.length) return;
   models.forEach(function (m, i) { m.visible = (i === 0); ch.g.add(m); });
   ch.frames = models;
   hideCodeBody(ch);
+  modelArrived(ch);
   ch.frame = 0;
   ch.model = models[0];
 }
@@ -431,10 +571,18 @@ export function showFrame(ch, i) {
   ch.model = ch.frames[n];
 }
 
+export function useHandsClap(ch, model) {
+  useModel(ch, model);
+  const ms = [];
+  model.traverse(function (o) { if (o.isMesh && o.morphTargetInfluences) ms.push(o); });
+  ch.handMeshes = ms.length ? ms : null;
+}
+
 export function useModel(ch, model) {
   ch.g.add(model);
   ch.model = model;
   hideCodeBody(ch);
+  modelArrived(ch);
   // 뼈대가 들어 있는 모델이면 팔 뼈를 찾아 둔다. 없으면 몸 들썩임만 남는다.
   ch.boneL = model.getObjectByName('armL') || null;
   ch.boneR = model.getObjectByName('armR') || null;

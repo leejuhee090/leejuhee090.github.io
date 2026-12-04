@@ -3,134 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>박수 소리 시험판</title>
+<title>소리 시험판</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;min-height:100%;background:#EEE5CD;color:#2B2B2F;
-    font-family:"Noto Sans KR","Malgun Gothic",sans-serif;padding:24px 16px;
+  body{margin:0;background:#EEE5CD;color:#2B2B2F;
+    font-family:"Noto Sans KR","Malgun Gothic",sans-serif;padding:22px 14px 60px;
     display:flex;justify-content:center}
-  .wrap{width:100%;max-width:420px;background:rgba(255,255,255,.92);
-    border:1px solid rgba(43,43,47,.14);border-radius:14px;padding:20px 22px;
-    box-shadow:0 6px 20px rgba(43,43,47,.12)}
-  h1{font-size:17px;margin:0 0 6px}
-  p{font-size:12.5px;margin:0 0 16px;color:#6b6b72;line-height:1.6}
-  h2{font-size:13px;margin:18px 0 8px;color:#4F6196}
-  label{display:block;font-size:12px;margin:12px 0 3px}
-  input[type=range]{width:100%}
-  .v{float:right;font-variant-numeric:tabular-nums;color:#4F6196;font-weight:700}
-  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  button{flex:1 1 44%;font:inherit;font-size:12.5px;padding:10px 0;border-radius:8px;
-    cursor:pointer;border:1px solid #4F6196;background:#fff;color:#4F6196}
-  button.fill{background:#4F6196;color:#fff}
+  .wrap{width:100%;max-width:440px}
+  .card{background:rgba(255,255,255,.93);border:1px solid rgba(43,43,47,.14);
+    border-radius:14px;padding:18px 18px 20px;box-shadow:0 6px 20px rgba(43,43,47,.1);
+    margin-bottom:16px}
+  h1{font-size:18px;margin:0 0 6px}
+  h2{font-size:14px;margin:0 0 4px;color:#4F6196}
+  p{font-size:12.5px;margin:0 0 14px;color:#6b6b72;line-height:1.65}
+  .item{display:flex;align-items:center;gap:8px;padding:9px 0;
+    border-top:1px solid rgba(43,43,47,.09)}
+  .item:first-of-type{border-top:0}
+  .nm{flex:1;min-width:0;font-size:13px;font-weight:700;word-break:keep-all}
+  .nm small{display:block;font-size:11px;font-weight:400;color:#8a8a90;margin-top:2px}
+  button{font:inherit;font-size:12px;padding:7px 11px;border-radius:7px;cursor:pointer;
+    border:1px solid #4F6196;background:#fff;color:#4F6196;white-space:nowrap}
+  button:hover{background:#eef1f8}
+  button.on{background:#4F6196;color:#fff}
+  .pick{width:38px;flex:none}
+  .pick.on{background:#4F6196;color:#fff;border-color:#4F6196}
+  .out{margin-top:14px;padding:11px 13px;border-radius:9px;background:#F2EFE5;
+    font-size:12px;line-height:1.7;color:#4a4a50}
+  .out b{color:#2B2B2F}
+  .note{font-size:11.5px;color:#8a8a90;line-height:1.6;margin-top:10px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>박수 소리 시험판</h1>
-  <p>예전 소리와 새 소리를 바로 번갈아 들어보세요. 소리가 안 나면 아무 버튼이나 한 번 더 누르면 됩니다.</p>
 
-  <h2>들어보기</h2>
-  <div class="row">
-    <button id="bOld">예전 — 혼자</button>
-    <button id="bNew" class="fill">새 — 혼자</button>
-    <button id="bOldC">예전 — 관객</button>
-    <button id="bNewC" class="fill">새 — 관객</button>
+  <div class="card">
+    <h1>소리 시험판</h1>
+    <p>박수 소리와 배경음 후보를 들어보고 고르는 곳입니다. 소리가 안 나면 아무 버튼이나 한 번 더 눌러주세요.</p>
   </div>
 
-  <h2>새 소리 다듬기</h2>
-  <label>몸통 높이 <span class="v" id="vB">800</span> Hz</label>
-  <input type="range" id="sB" min="300" max="1600" step="20" value="800">
-  <label>알맹이 높이 <span class="v" id="vS">2600</span> Hz</label>
-  <input type="range" id="sS" min="1200" max="5000" step="50" value="2600">
-  <label>알맹이 세기 <span class="v" id="vK">0.55</span></label>
-  <input type="range" id="sK" min="0" max="1.2" step="0.05" value="0.55">
-  <label>강당 울림 <span class="v" id="vR">0.30</span></label>
-  <input type="range" id="sR" min="0" max="0.8" step="0.02" value="0.30">
+  <div class="card">
+    <h2>박수 소리</h2>
+    <p>혼자는 내가 박수 버튼을 눌렀을 때, 관객은 열여섯 명이 칠 때 들리는 소리입니다.</p>
+    <div id="claps"></div>
+    <div class="out" id="clapOut">고른 것 — <b>아직 없음</b></div>
+  </div>
+
+  <div class="card">
+    <h2>배경음</h2>
+    <p>동물의숲 느낌으로 네 가지를 만들었습니다. 전부 코드로 만든 소리라 받아올 음원 파일이 없습니다.</p>
+    <div id="bgms"></div>
+    <div class="out" id="bgmOut">고른 것 — <b>아직 없음</b></div>
+    <div class="note">마음에 드는 게 없으면 Pixabay 같은 곳에서 실제 연주 음원을 받아 넣을 수도 있습니다. 대신 1~3MB 짜리 파일이 하나 붙습니다.</div>
+  </div>
+
 </div>
 <script>
-let ctx = null, master = null, verb = null, wet = null;
+/* ── 공통 ── */
+var ctx = null, master = null, clapVerb = null, clapWet = null, musicVerb = null, musicBus = null;
 function start() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   master = ctx.createGain();
   master.gain.value = 0.5;
   master.connect(ctx.destination);
-  const len = Math.floor(ctx.sampleRate * 0.85);
-  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const d = buf.getChannelData(c);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8);
-  }
-  verb = ctx.createConvolver();
-  verb.buffer = buf;
-  wet = ctx.createGain();
-  wet.gain.value = +sR.value;
-  verb.connect(wet); wet.connect(master);
+  clapVerb = makeVerb(0.85, 2.8);
+  clapWet = ctx.createGain(); clapWet.gain.value = 0.3;
+  clapVerb.connect(clapWet); clapWet.connect(master);
+  musicVerb = makeVerb(1.8, 2.0);
+  var mw = ctx.createGain(); mw.gain.value = 0.3;
+  musicVerb.connect(mw); mw.connect(master);
 }
-
-function oldClap(gain) {
-  start();
-  const n = 0.055, len = Math.floor(ctx.sampleRate * n);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 5);
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  const bp = ctx.createBiquadFilter();
-  bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random() * 900; bp.Q.value = 0.9;
-  const g = ctx.createGain();
-  g.gain.value = gain * (0.7 + Math.random() * 0.5);
-  src.connect(bp); bp.connect(g); g.connect(master);
-  src.start();
-}
-
-function newClap(gain) {
-  start();
-  const n = 0.16, len = Math.floor(ctx.sampleRate * n);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  const hit = Math.floor(ctx.sampleRate * 0.004);
-  for (let i = 0; i < len; i++) {
-    const k = i / len;
-    const env = i < hit ? 1 : Math.pow(1 - k, 11) + Math.pow(1 - k, 2.4) * 0.2;
-    d[i] = (Math.random() * 2 - 1) * env;
+function makeVerb(sec, fall) {
+  var len = Math.floor(ctx.sampleRate * sec);
+  var buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (var c = 0; c < 2; c++) {
+    var d = buf.getChannelData(c);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, fall);
   }
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  const body = ctx.createBiquadFilter();
-  body.type = 'bandpass';
-  body.frequency.value = (+sB.value) * (0.8 + Math.random() * 0.45);
-  body.Q.value = 1.1;
-  const bodyG = ctx.createGain(); bodyG.gain.value = 1;
-  const snap = ctx.createBiquadFilter();
-  snap.type = 'bandpass';
-  snap.frequency.value = (+sS.value) * (0.82 + Math.random() * 0.42);
-  snap.Q.value = 0.8;
-  const snapG = ctx.createGain(); snapG.gain.value = +sK.value;
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 6500;
-  const g = ctx.createGain();
-  g.gain.value = gain * (0.72 + Math.random() * 0.5);
-  src.connect(body); body.connect(bodyG); bodyG.connect(lp);
+  var cv = ctx.createConvolver(); cv.buffer = buf; return cv;
+}
+function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function seeded(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0;
+  var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ── 박수 ── */
+var CLAPS = [
+  { nm: '지금 쓰는 소리', sub: '몸통 800 · 알맹이 2600 · 세기 0.55 · 울림 0.30', body: 800, snap: 2600, k: 0.55, rv: 0.30 },
+  { nm: '또렷한 박수',   sub: '높고 딱딱 끊긴다. 작은 화면에서 잘 들린다',       body: 950, snap: 3200, k: 0.85, rv: 0.18 },
+  { nm: '두툼한 박수',   sub: '낮고 묵직하다. 손이 큰 사람들 같다',             body: 520, snap: 1800, k: 0.32, rv: 0.34 },
+  { nm: '큰 강당',       sub: '울림이 길다. 넓은 공간처럼 들린다',             body: 760, snap: 2400, k: 0.50, rv: 0.62 },
+  { nm: '작은 방',       sub: '울림이 거의 없다. 바로 앞에서 치는 느낌',        body: 820, snap: 2800, k: 0.62, rv: 0.06 },
+  { nm: '예전 소리',     sub: '한 겹짜리. 비교용으로 남겨둔 것',               old: true }
+];
+
+function clapOnce(p, gain) {
+  start();
+  if (p.old) {
+    var oLen = Math.floor(ctx.sampleRate * 0.055);
+    var oBuf = ctx.createBuffer(1, oLen, ctx.sampleRate);
+    var od = oBuf.getChannelData(0);
+    for (var j = 0; j < oLen; j++) od[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / oLen, 5);
+    var oSrc = ctx.createBufferSource(); oSrc.buffer = oBuf;
+    var obp = ctx.createBiquadFilter();
+    obp.type = 'bandpass'; obp.frequency.value = 1400 + Math.random() * 900; obp.Q.value = 0.9;
+    var og = ctx.createGain(); og.gain.value = gain * (0.7 + Math.random() * 0.5);
+    oSrc.connect(obp); obp.connect(og); og.connect(master); oSrc.start();
+    return;
+  }
+  var len = Math.floor(ctx.sampleRate * 0.16);
+  var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  var d = buf.getChannelData(0);
+  var hit = Math.floor(ctx.sampleRate * 0.004);
+  for (var i = 0; i < len; i++) {
+    var k = i / len;
+    d[i] = (Math.random() * 2 - 1) * (i < hit ? 1 : Math.pow(1 - k, 11) + Math.pow(1 - k, 2.4) * 0.2);
+  }
+  var src = ctx.createBufferSource(); src.buffer = buf;
+  var body = ctx.createBiquadFilter();
+  body.type = 'bandpass'; body.frequency.value = p.body * (0.8 + Math.random() * 0.45); body.Q.value = 1.1;
+  var snap = ctx.createBiquadFilter();
+  snap.type = 'bandpass'; snap.frequency.value = p.snap * (0.82 + Math.random() * 0.42); snap.Q.value = 0.8;
+  var snapG = ctx.createGain(); snapG.gain.value = p.k;
+  var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500;
+  var g = ctx.createGain(); g.gain.value = gain * (0.72 + Math.random() * 0.5);
+  src.connect(body); body.connect(lp);
   src.connect(snap); snap.connect(snapG); snapG.connect(lp);
-  lp.connect(g); g.connect(master); g.connect(verb);
+  lp.connect(g); g.connect(master);
+  var rw = ctx.createGain(); rw.gain.value = p.rv / 0.3;
+  g.connect(rw); rw.connect(clapVerb);
   src.start();
 }
-
-function crowd(fn) {
-  start();
-  for (let i = 0; i < 46; i++) {
-    setTimeout(function () { fn(0.22); }, i * 95 + Math.random() * 70);
+function clapCrowd(p) {
+  for (var i = 0; i < 46; i++) {
+    (function (n) { setTimeout(function () { clapOnce(p, 0.22); }, n * 95 + Math.random() * 70); })(i);
   }
 }
 
-const $ = (id) => document.getElementById(id);
-$('bOld').onclick = () => oldClap(0.7);
-$('bNew').onclick = () => newClap(0.7);
-$('bOldC').onclick = () => crowd(oldClap);
-$('bNewC').onclick = () => crowd(newClap);
-$('sB').oninput = (e) => { $('vB').textContent = e.target.value; };
-$('sS').oninput = (e) => { $('vS').textContent = e.target.value; };
-$('sK').oninput = (e) => { $('vK').textContent = (+e.target.value).toFixed(2); };
-$('sR').oninput = (e) => { $('vR').textContent = (+e.target.value).toFixed(2); if (wet) wet.gain.value = +e.target.value; };
+/* ── 배경음 ── */
+/* 마디 8분음표 8칸. 코드는 마디마다 바뀌고 멜로디는 5음계에서 고른다. */
+var BGMS = [
+  { nm: '느긋한 오후', sub: '마림바 · 84박 · 살짝 스윙', bpm: 84, swing: 0.15, seed: 7,
+    lead: 'marimba', chordStyle: 'arp', perc: false, verb: 0.22,
+    chords: [[60,64,67,71],[57,60,64,67],[62,65,69,72],[55,59,62,65]],
+    scale: [60,62,64,67,69,72,74], melody: 0.55 },
+  { nm: '우쿨렐레 산책', sub: '뜯는 코드 · 96박 · 셰이커', bpm: 96, swing: 0.17, seed: 21,
+    lead: 'uke', chordStyle: 'strum', perc: true, verb: 0.16,
+    chords: [[60,64,67],[57,60,64],[53,57,60],[55,59,62]],
+    scale: [60,62,64,67,69,72], melody: 0.42 },
+  { nm: '별 보는 밤', sub: '비브라폰 · 68박 · 울림 많음', bpm: 68, swing: 0, seed: 33,
+    lead: 'vibe', chordStyle: 'arp', perc: false, verb: 0.46,
+    chords: [[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]],
+    scale: [57,60,62,64,67,69,72], melody: 0.38 },
+  { nm: '대기실 보사', sub: '우쿨렐레 · 92박 · 안 흔들림', bpm: 92, swing: 0, seed: 52,
+    lead: 'uke', chordStyle: 'bossa', perc: true, verb: 0.2,
+    chords: [[62,65,69,72],[55,59,62,65],[60,64,67,71],[57,61,64,67]],
+    scale: [62,64,65,67,69,72,74], melody: 0.45 }
+];
+
+function tone(kind, t, m, dur, gain, bus) {
+  var f = hz(m);
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + (kind === 'uke' ? 0.004 : 0.008));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(bus);
+  var o = ctx.createOscillator();
+  o.type = kind === 'uke' ? 'triangle' : 'sine';
+  o.frequency.value = f;
+  o.connect(g); o.start(t); o.stop(t + dur + 0.05);
+  // 마림바·비브라폰은 높은 배음이 먼저 사라진다. 그게 나무·쇠 느낌을 만든다.
+  var hm = kind === 'marimba' ? 4 : (kind === 'vibe' ? 4 : 2);
+  var o2 = ctx.createOscillator();
+  o2.type = 'sine'; o2.frequency.value = f * hm;
+  var g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(gain * (kind === 'uke' ? 0.22 : 0.4), t + 0.006);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * (kind === 'vibe' ? 0.5 : 0.28));
+  o2.connect(g2); g2.connect(bus);
+  o2.start(t); o2.stop(t + dur + 0.05);
+}
+function bassNote(t, m, dur, gain, bus) {
+  var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = hz(m);
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+}
+function shaker(t, gain, bus) {
+  var len = Math.floor(ctx.sampleRate * 0.05);
+  var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  var s = ctx.createBufferSource(); s.buffer = buf;
+  var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6200;
+  var g = ctx.createGain(); g.gain.value = gain;
+  s.connect(hp); hp.connect(g); g.connect(bus); s.start(t);
+}
+
+var music = { id: -1, timer: null, bus: null, wet: null };
+function stopMusic() {
+  if (music.timer) clearTimeout(music.timer);
+  music.timer = null;
+  if (music.bus) {
+    var b = music.bus, w = music.wet, t = ctx.currentTime;
+    b.gain.setValueAtTime(b.gain.value, t);
+    b.gain.linearRampToValueAtTime(0.0001, t + 0.25);
+    if (w) { w.gain.setValueAtTime(w.gain.value, t); w.gain.linearRampToValueAtTime(0.0001, t + 0.25); }
+    setTimeout(function () { b.disconnect(); if (w) w.disconnect(); }, 600);
+  }
+  music.bus = null; music.wet = null; music.id = -1;
+  paint();
+}
+function startMusic(i) {
+  var was = music.id;
+  stopMusic();
+  if (was === i) return;
+  start();
+  var P = BGMS[i];
+  var bus = ctx.createGain(); bus.gain.value = 0.34; bus.connect(master);
+  var wet = ctx.createGain(); wet.gain.value = P.verb; bus.connect(wet); wet.connect(musicVerb);
+  music.bus = bus; music.wet = wet; music.id = i;
+
+  var spb = 60 / P.bpm, step = spb / 2;
+  var bars = P.chords.length * 2;
+  var loopSec = bars * 4 * spb;
+  var at = ctx.currentTime + 0.2;
+  var alive = true;
+
+  function layBar(t0, bar) {
+    var rnd = seeded(P.seed + bar * 101);
+    var ch = P.chords[bar % P.chords.length];
+    bassNote(t0, ch[0] - 24, spb * 1.6, 0.26, bus);
+    bassNote(t0 + spb * 2, ch[0] - 24 + (rnd() < 0.35 ? 7 : 0), spb * 1.4, 0.2, bus);
+    for (var s = 0; s < 8; s++) {
+      var t = t0 + s * step + (s % 2 ? step * P.swing : 0);
+      if (P.perc) shaker(t, s % 2 ? 0.035 : 0.06, bus);
+      if (P.chordStyle === 'arp') {
+        tone(P.lead, t, ch[s % ch.length], spb * 1.1, 0.12, bus);
+      } else if (P.chordStyle === 'strum' && (s === 0 || s === 3 || s === 4 || s === 7)) {
+        for (var c = 0; c < ch.length; c++) tone('uke', t + c * 0.012, ch[c], spb * 0.9, 0.1, bus);
+      } else if (P.chordStyle === 'bossa' && (s === 0 || s === 3 || s === 6)) {
+        for (var c2 = 0; c2 < ch.length; c2++) tone('uke', t + c2 * 0.01, ch[c2], spb * 0.8, 0.095, bus);
+      }
+      if (rnd() < P.melody) {
+        var m = P.scale[(rnd() * P.scale.length) | 0] + 12;
+        tone(P.lead, t, m, spb * (rnd() < 0.3 ? 1.6 : 0.9), 0.17, bus);
+      }
+    }
+  }
+  function round() {
+    if (!alive) return;
+    for (var b = 0; b < bars; b++) layBar(at + b * 4 * spb, b);
+    at += loopSec;
+    music.timer = setTimeout(round, Math.max(200, (at - ctx.currentTime - 0.4) * 1000));
+  }
+  round();
+  music.kill = function () { alive = false; };
+  paint();
+}
+
+/* ── 화면 ── */
+var pickedClap = -1, pickedBgm = -1;
+function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
+
+var cl = document.getElementById('claps');
+CLAPS.forEach(function (p, i) {
+  var row = el('<div class="item"><div class="nm">' + p.nm + '<small>' + p.sub + '</small></div>' +
+    '<button data-a="one">혼자</button><button data-a="all">관객</button>' +
+    '<button class="pick" data-a="pick">✓</button></div>');
+  row.querySelector('[data-a=one]').onclick = function () { clapOnce(p, 0.7); };
+  row.querySelector('[data-a=all]').onclick = function () { clapCrowd(p); };
+  row.querySelector('[data-a=pick]').onclick = function () { pickedClap = i; paint(); };
+  cl.appendChild(row);
+});
+
+var bg = document.getElementById('bgms');
+BGMS.forEach(function (p, i) {
+  var row = el('<div class="item"><div class="nm">' + p.nm + '<small>' + p.sub + '</small></div>' +
+    '<button data-a="play">들어보기</button>' +
+    '<button class="pick" data-a="pick">✓</button></div>');
+  row.querySelector('[data-a=play]').onclick = function () {
+    if (music.id === i) { if (music.kill) music.kill(); stopMusic(); }
+    else { if (music.kill) music.kill(); startMusic(i); }
+  };
+  row.querySelector('[data-a=pick]').onclick = function () { pickedBgm = i; paint(); };
+  bg.appendChild(row);
+});
+
+function paint() {
+  var rows = bg.querySelectorAll('.item');
+  for (var i = 0; i < rows.length; i++) {
+    var b = rows[i].querySelector('[data-a=play]');
+    b.textContent = music.id === i ? '멈춤' : '들어보기';
+    b.classList.toggle('on', music.id === i);
+    rows[i].querySelector('[data-a=pick]').classList.toggle('on', pickedBgm === i);
+  }
+  var cr = cl.querySelectorAll('.item');
+  for (var j = 0; j < cr.length; j++) cr[j].querySelector('[data-a=pick]').classList.toggle('on', pickedClap === j);
+  document.getElementById('clapOut').innerHTML = '고른 것 — <b>' +
+    (pickedClap < 0 ? '아직 없음' : CLAPS[pickedClap].nm) + '</b>';
+  document.getElementById('bgmOut').innerHTML = '고른 것 — <b>' +
+    (pickedBgm < 0 ? '아직 없음' : BGMS[pickedBgm].nm) + '</b>';
+}
+paint();
 </script>
 </body>
 </html>

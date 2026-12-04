@@ -345,8 +345,9 @@ export function clapTick(people, t, d) {
     const swing = apart + (meet - apart) * k;
 
     if (p.frames) {
-      // 손 모은 자세는 박자의 뒤쪽 절반에서 보여 준다
-      showFrame(p, k >= 0.5 ? 1 : 0);
+      // 박자(0 벌림 ~ 1 붙음)를 자세 수로 나눈다. 두 장이든 세 장이든 그대로 돈다.
+      const n = p.frames.length;
+      showFrame(p, Math.min(n - 1, (k * n) | 0));
     } else if (!p.model) {
       p.armL.rotation.x = -lift;
       p.armR.rotation.x = -lift;

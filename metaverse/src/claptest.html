@@ -217,6 +217,7 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 
+window.__dbg = { people, meshes, src, scene, THREE };
 const $ = (id) => document.getElementById(id);
 function rebuild() {
   // 원본 기하를 다시 굽고 복제본에 반영한다

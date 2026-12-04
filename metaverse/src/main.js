@@ -61,12 +61,14 @@ for (let row = 0; row < 3; row++) {
 // 만든 모델로 갈아끼운다. 못 받으면 코드로 만든 몸이 그대로 보인다.
 const MODEL_H = 1.42;
 audience.forEach(function (p) {
-  // 손 모은 자세 파일이 있으면 두 자세를 번갈아 쓰고, 없으면 지금처럼 뼈로 움직인다.
+  // 박수 전 · 박수 후 · 손 붙음 순서다. 자세 파일이 없으면 지금처럼 뼈로 움직인다.
   Promise.all([
     loadFitted('./src/assets/audience.glb', MODEL_H),
-    loadFitted('./src/assets/audience_clap.glb', MODEL_H).catch(function () { return null; })
+    loadFitted('./src/assets/audience_clap1.glb', MODEL_H).catch(function () { return null; }),
+    loadFitted('./src/assets/audience_clap2.glb', MODEL_H).catch(function () { return null; })
   ]).then(function (mo) {
-    if (mo[1]) useFrames(p, mo); else useModel(p, mo[0]);
+    const f = mo.filter(function (m) { return m; });
+    if (f.length > 1) useFrames(p, f); else useModel(p, mo[0]);
   }).catch(function (e) { console.warn('관객 모델을 못 불러왔습니다.', e); });
 });
 

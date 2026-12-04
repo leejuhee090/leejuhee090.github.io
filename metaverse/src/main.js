@@ -474,7 +474,9 @@ function buildLink(from, to, p) {
   if (from) q.set('f', from);
   if (to) q.set('t', to);
   q.set('a', w.join('|'));
-  return location.origin + location.pathname + '?' + q.toString();
+  // 카톡 미리보기에 받는 사람 이름을 띄우려면 주소마다 og 태그가 달라야 한다.
+  // GitHub Pages 는 그걸 못 하니 작은 중계(Cloudflare Worker)를 거친다. 사람은 바로 여기로 되돌아온다.
+  return 'https://sisang.leejuhee090.workers.dev/?' + q.toString();
 }
 
 function readLink() {

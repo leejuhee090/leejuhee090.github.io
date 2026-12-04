@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>박수 시험판</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#EEE5CD;color:#2B2B2F;
+    font-family:"Noto Sans KR","Malgun Gothic",sans-serif}
+  #cv{display:block;width:100%;height:100%}
+  #panel{position:fixed;left:16px;top:16px;background:rgba(255,255,255,.92);
+    border:1px solid rgba(43,43,47,.14);border-radius:10px;padding:14px 16px;
+    box-shadow:0 6px 20px rgba(43,43,47,.12);width:290px}
+  h1{font-size:15px;margin:0 0 4px}
+  p{font-size:12px;margin:0 0 12px;color:#6b6b72;line-height:1.5}
+  label{display:block;font-size:12px;margin:10px 0 3px}
+  input[type=range]{width:100%}
+  .v{float:right;font-variant-numeric:tabular-nums;color:#4F6196;font-weight:700}
+  .row{display:flex;gap:8px;margin-top:12px}
+  button{flex:1;font:inherit;font-size:12px;padding:7px 0;border-radius:7px;cursor:pointer;
+    border:1px solid #4F6196;background:#fff;color:#4F6196}
+  button.on{background:#4F6196;color:#fff}
+</style>
+<script type="importmap">{"imports":{
+"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="panel">
+  <h1>박수 시험판 — 모델 한 장</h1>
+  <p>자세 세 장을 바꿔 끼우지 않고, 박수 후 모델 하나에서 손만 움직입니다. 몸·모자는 고정입니다.</p>
+  <label>맞닿을 때 각도 <span class="v" id="vA">0.34</span></label>
+  <input type="range" id="sA" min="0.10" max="0.70" step="0.01" value="0.34">
+  <label>벌릴 때 각도 <span class="v" id="vB">0.12</span></label>
+  <input type="range" id="sB" min="0" max="0.40" step="0.01" value="0.12">
+  <label>빠르기 <span class="v" id="vS">1.0</span></label>
+  <input type="range" id="sS" min="0.4" max="2.5" step="0.1" value="1.0">
+  <div class="row">
+    <button id="bMark">움직이는 곳 보기</button>
+    <button id="bStop">멈춤</button>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xEEE5CD);
+scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(2, 4, 3); scene.add(dl);
+const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+
+const Z0 = 0.13, Z1 = 0.24, YLO = 0.42, YHI = 0.63, XR = 0.17, YMID = 0.515;
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+const g = await new GLTFLoader().loadAsync('./assets/audience_clap1.glb');
+const src = g.scene;
+src.updateMatrixWorld(true);
+const meshes = [];
+src.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+for (const m of meshes) {
+  const mm = m.material;
+  mm.metalness = 0; mm.roughness = 0.55;
+  if (mm.map) {
+    mm.map.colorSpace = THREE.SRGBColorSpace;
+    mm.emissiveMap = mm.map; mm.emissive = new THREE.Color(0xFFFFFF); mm.emissiveIntensity = 0.9;
+  }
+}
+
+// 키 1 로 맞춘 좌표계 — 기준값을 모델 크기와 상관없이 쓰기 위해서다
+const pts = [];
+for (const m of meshes) {
+  const p = m.geometry.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); pts.push(v.clone()); }
+}
+const bb = new THREE.Box3().setFromPoints(pts);
+const sz = new THREE.Vector3(); bb.getSize(sz);
+const ctr = new THREE.Vector3(); bb.getCenter(ctr);
+const S = 1 / sz.y;
+const toN = (v) => new THREE.Vector3((v.x - ctr.x) * S, (v.y - bb.min.y) * S, (v.z - ctr.z) * S);
+
+// 손 좌우 중심 — 맨 앞으로 나온 정점들을 둘로 가른다
+const front = [];
+for (const m of meshes) {
+  const p = m.geometry.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+    const n = toN(v);
+    if (n.z > Z1 - 0.02 && n.y > YLO && n.y < YHI) front.push(n);
+  }
+}
+const fx = front.map((n) => n.x);
+const mid = (Math.min(...fx) + Math.max(...fx)) / 2;
+const avg = (a) => a.reduce((s, n) => s + n.x, 0) / Math.max(1, a.length);
+const cxL = avg(front.filter((n) => n.x < mid)), cxR = avg(front.filter((n) => n.x >= mid));
+
+// 손목에서 손끝으로 갈수록 1 에 가까워지는 가중치. 경계가 없어 찢어지지 않는다
+for (const m of meshes) {
+  const p = m.geometry.attributes.position;
+  m.geometry.userData.base = p.array.slice();
+  const w = new Float32Array(p.count), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+    const n = toN(v);
+    if (n.y < YLO || n.y > YHI) continue;
+    const cx = n.x < mid ? cxL : cxR;
+    const ww = sstep(Z0, Z1, n.z)
+      * (1 - sstep(XR * 0.6, XR, Math.abs(n.x - cx)))
+      * (1 - sstep(0.07, 0.11, Math.abs(n.y - YMID)));
+    if (ww > 0.001) w[i] = ww;
+  }
+  m.userData.w = w;
+}
+
+const _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _v = new THREE.Vector3();
+function bake(angle) {
+  for (const m of meshes) {
+    const pos = m.geometry.attributes.position, base = m.geometry.userData.base, w = m.userData.w;
+    const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+    for (let i = 0; i < pos.count; i++) {
+      if (!w[i]) { pos.setXYZ(i, base[i*3], base[i*3+1], base[i*3+2]); continue; }
+      _v.set(base[i*3], base[i*3+1], base[i*3+2]).applyMatrix4(m.matrixWorld);
+      const n = toN(_v);
+      const left = n.x < mid;
+      const pv = new THREE.Vector3(left ? cxL : cxR, n.y, Z0);
+      _q.setFromAxisAngle(_up, (left ? 1 : -1) * angle * w[i]);
+      n.sub(pv).applyQuaternion(_q).add(pv);
+      _v.set(n.x / S + ctr.x, n.y / S + bb.min.y, n.z / S + ctr.z).applyMatrix4(inv);
+      pos.setXYZ(i, _v.x, _v.y, _v.z);
+    }
+    pos.needsUpdate = true;
+    m.geometry.computeVertexNormals();
+  }
+}
+
+// 벌린 자세를 기본으로 굽고, 맞닿은 자세를 모프로 얹는다.
+// 이렇게 하면 캐릭터가 몇이든 GPU 가 섞어주므로 매 프레임 정점을 만지지 않는다.
+let open = 0.12, close = 0.34;
+function buildMorph() {
+  bake(-open);
+  const rest = meshes.map((m) => m.geometry.attributes.position.array.slice());
+  const restN = meshes.map((m) => m.geometry.attributes.normal.array.slice());
+  bake(close);
+  meshes.forEach((m, k) => {
+    const p = m.geometry.attributes.position.array, nr = m.geometry.attributes.normal.array;
+    const dp = new Float32Array(p.length), dn = new Float32Array(nr.length);
+    for (let i = 0; i < p.length; i++) dp[i] = p[i] - rest[k][i];
+    for (let i = 0; i < nr.length; i++) dn[i] = nr[i] - restN[k][i];
+    m.geometry.setAttribute('position', new THREE.BufferAttribute(rest[k], 3));
+    m.geometry.setAttribute('normal', new THREE.BufferAttribute(restN[k], 3));
+    m.geometry.morphAttributes.position = [new THREE.BufferAttribute(dp, 3)];
+    m.geometry.morphAttributes.normal = [new THREE.BufferAttribute(dn, 3)];
+    m.geometry.morphTargetsRelative = true;
+    m.updateMorphTargets();
+  });
+}
+buildMorph();
+
+// 캐릭터 세 명을 서로 다른 박자로 세운다
+const people = [];
+for (let i = 0; i < 3; i++) {
+  const o = cloneSkinned(src);
+  o.position.set((i - 1) * sz.y * 0.85, 0, 0);
+  o.rotation.y = (i - 1) * 0.18;
+  scene.add(o);
+  const ms = [];
+  o.traverse(function (x) { if (x.isMesh) ms.push(x); });
+  people.push({ ms, phase: i * 0.37 });
+}
+
+let mark = false, running = true;
+function setMark() {
+  for (const p of people) for (const m of p.ms) {
+    if (mark && !m.geometry.getAttribute('color')) {
+      const n = m.geometry.attributes.position.count;
+      const a = new Float32Array(n * 3);
+      const w = meshes[0].userData.w;
+      for (let i = 0; i < n; i++) { a[i*3] = 1; a[i*3+1] = 1 - (w[i] || 0); a[i*3+2] = 1 - (w[i] || 0); }
+      m.geometry.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    }
+    m.material = m.material.clone();
+    m.material.vertexColors = mark;
+    m.material.needsUpdate = true;
+  }
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+  const f = new THREE.Vector3(0, bb.min.y + sz.y * 0.55, 0);
+  const d = sz.y * (w < 760 ? 3.4 : 2.3);
+  cam.position.set(0, f.y + sz.y * 0.12, d);
+  cam.lookAt(f);
+}
+addEventListener('resize', resize);
+resize();
+
+let speed = 1, t0 = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (running) {
+    const t = (now - t0) / 1000;
+    for (const p of people) {
+      const c = (Math.sin((t * 2.6 * speed) + p.phase * 6.28) + 1) / 2;
+      const k = c * c * (3 - 2 * c);
+      for (const m of p.ms) if (m.morphTargetInfluences) m.morphTargetInfluences[0] = k;
+    }
+  }
+  renderer.render(scene, cam);
+}
+requestAnimationFrame(tick);
+
+const $ = (id) => document.getElementById(id);
+function rebuild() {
+  // 원본 기하를 다시 굽고 복제본에 반영한다
+  buildMorph();
+  for (const p of people) {
+    p.ms.forEach(function (m, k) {
+      m.geometry.morphAttributes.position = meshes[k].geometry.morphAttributes.position;
+      m.geometry.morphAttributes.normal = meshes[k].geometry.morphAttributes.normal;
+      m.geometry.setAttribute('position', meshes[k].geometry.attributes.position);
+      m.geometry.setAttribute('normal', meshes[k].geometry.attributes.normal);
+      m.updateMorphTargets();
+    });
+  }
+}
+$('sA').oninput = (e) => { close = +e.target.value; $('vA').textContent = close.toFixed(2); rebuild(); };
+$('sB').oninput = (e) => { open = +e.target.value; $('vB').textContent = open.toFixed(2); rebuild(); };
+$('sS').oninput = (e) => { speed = +e.target.value; $('vS').textContent = speed.toFixed(1); };
+$('bMark').onclick = (e) => { mark = !mark; e.target.classList.toggle('on', mark); setMark(); };
+$('bStop').onclick = (e) => { running = !running; e.target.classList.toggle('on', !running); e.target.textContent = running ? '멈춤' : '다시'; };
+</script>
+</body>
+</html>

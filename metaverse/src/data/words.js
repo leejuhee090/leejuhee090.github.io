@@ -143,3 +143,25 @@ export function randomPick() {
   const list = modsFor(t);
   return [w, list[(Math.random() * list.length) | 0].i, t];
 }
+
+
+// ── 링크용 ──
+// 번호로 담으면 단어 목록이 바뀔 때 이미 보낸 링크가 엉뚱한 상으로 변한다.
+// 그래서 링크에는 단어 자체를 담고, 열 때 번호로 되돌린다.
+export function wordsOf(w, m, t) {
+  return [headOf(w, m), modText(m, t), (TARGET[t] || TARGET[0]).t];
+}
+
+export function indicesOf(whenT, modT, targetT) {
+  let wi = WHEN.findIndex(function (x) { return x.t === whenT || x.short === whenT; });
+  if (wi < 0) wi = 0;
+  let ti = TARGET.findIndex(function (x) { return x.t === targetT; });
+  if (ti < 0) ti = 0;
+  let mi = NONE;
+  if (modT) {
+    const key = TARGET[ti].kind === 'p' ? 'adj' : 'adv';
+    const f = MOD.findIndex(function (x) { return x[key] === modT; });
+    if (f >= 0) mi = f;
+  }
+  return [wi, mi, ti];
+}

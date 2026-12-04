@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { C } from './data/palette.js';
-import { WHEN, TARGET, NONE, modsFor, modText, needsMod, isComplete, headOf, compose, total, randomPick } from './data/words.js';
+import { WHEN, TARGET, NONE, modsFor, modText, needsMod, isComplete, headOf, compose, total, randomPick, wordsOf, indicesOf } from './data/words.js';
 import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } from './core/renderer.js';
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
@@ -113,6 +113,7 @@ try {
   console.info('captoss.js 아직 없음 — 학사모 던지기 생략');
 }
 let onPodium = false;
+let myName = '나';        // 초대 링크로 열면 받는 사람 이름으로 바뀐다
 let pendingFace = null;   // 다 걸어간 뒤에 돌려세울 방향
 let awardClock = -1;
 
@@ -178,7 +179,7 @@ net.on('podium_state', (st) => {
   $('clapBtn').disabled = false;
   $('count').textContent = '0';
 
-  if (st.who === '나') {
+  if (st.who === myName) {
     onPodium = true;
     awardClock = 0;
     me.g.position.set(PODIUM.x, PODIUM.top, PODIUM.z);
@@ -341,7 +342,7 @@ $('greet').textContent = theme.greeting;
 
 function claim() {
   resumeAudio();
-  net.claimPodium('나', pick.slice());
+  net.claimPodium(myName, pick.slice());
 }
 $('claimBtn').onclick = claim;
 
@@ -462,6 +463,70 @@ setTimeout(() => {
   $('app').hidden = false;
 }, 350);
 tick();
+
+
+// ── 초대 링크 ──
+// 서버가 없으므로 주소에 전부 담는다. 상 이름은 번호가 아니라 단어로 담는다.
+// 번호로 담으면 단어 목록이 바뀔 때 이미 보낸 링크가 다른 상으로 변한다.
+function buildLink(from, to, p) {
+  const w = wordsOf(p[0], p[1], p[2]);
+  const q = new URLSearchParams();
+  if (from) q.set('f', from);
+  if (to) q.set('t', to);
+  q.set('a', w.join('|'));
+  return location.origin + location.pathname + '?' + q.toString();
+}
+
+function readLink() {
+  const q = new URLSearchParams(location.search);
+  const a = q.get('a');
+  if (!a) return null;
+  const part = a.split('|');
+  if (part.length < 3) return null;
+  return {
+    from: (q.get('f') || '').slice(0, 12),
+    to: (q.get('t') || '').slice(0, 12),
+    award: indicesOf(part[0], part[1], part[2])
+  };
+}
+
+// 링크 만들기 패널
+$('shareBtn').onclick = () => {
+  $('shAward').textContent = '“' + compose(pick[0], pick[1], pick[2]) + '”';
+  $('share').hidden = false;
+  updateLink();
+};
+$('shClose').onclick = () => { $('share').hidden = true; };
+function updateLink() {
+  $('shUrl').value = buildLink($('shFrom').value.trim(), $('shTo').value.trim(), pick);
+}
+['shFrom', 'shTo'].forEach((id) => $(id).addEventListener('input', updateLink));
+$('shCopy').onclick = () => {
+  $('shUrl').select();
+  document.execCommand('copy');
+  $('shCopy').textContent = '복사했습니다';
+  setTimeout(() => { $('shCopy').textContent = '링크 복사'; }, 1500);
+};
+
+// 초대받아 들어온 경우
+const invited = readLink();
+if (invited) {
+  const who = invited.to || '당신';
+  const by = invited.from ? invited.from + '님이 ' : '';
+  $('inviteLine').textContent = by + who + '님을 시상식에 초대했어요';
+  $('inviteAward').textContent = '“' + compose(invited.award[0], invited.award[1], invited.award[2]) + '”';
+  $('invite').hidden = false;
+  $('inviteGo').onclick = () => {
+    $('invite').hidden = true;
+    myName = who;
+    pick = invited.award.slice();
+    $('s1').value = pick[0]; $('s3').value = pick[2]; fillMods(); $('s2').value = pick[1] === NONE ? '' : pick[1];
+    syncPreview();
+    enterHall();
+    // 들어가서 자리를 잡은 뒤에 단상에 올린다. 바로 올리면 걸어가는 모습이 안 보인다.
+    setTimeout(claim, 2600);
+  };
+}
 
 window.__app = { scene, renderer, orbit, net, audience, confetti, capToss, me, claim, stage };
 

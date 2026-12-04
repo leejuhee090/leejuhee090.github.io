@@ -15,7 +15,7 @@ export const THEMES = {
     confetti: ['#D9B96A', '#EEE5CD', '#4F6196'],
     ground: 0x93B36A,
     banner: '시상식장',
-    greeting: '오늘도 별것 아닌 일로 상을 받는 자리입니다'
+    greeting: '오늘도 칭찬받는 자리입니다'
   },
 
   christmas: {
@@ -35,7 +35,7 @@ export const THEMES = {
     confetti: ['#D9B96A', '#D9B96A', '#EEE5CD'],   // 금색을 늘린다
     ground: 0x93B36A,
     banner: '새해 첫 시상식',
-    greeting: '양의 해입니다. 올해는 더 사소한 일로 상을 받으시길'
+    greeting: '양의 해입니다. 올해는 더 자주 칭찬받으시길'
   }
 };
 

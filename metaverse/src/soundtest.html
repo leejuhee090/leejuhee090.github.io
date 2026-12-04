@@ -7,30 +7,33 @@
 <style>
   *{box-sizing:border-box}
   body{margin:0;background:#EEE5CD;color:#2B2B2F;
-    font-family:"Noto Sans KR","Malgun Gothic",sans-serif;padding:22px 14px 60px;
+    font-family:"Noto Sans KR","Malgun Gothic",sans-serif;padding:22px 14px 70px;
     display:flex;justify-content:center}
-  .wrap{width:100%;max-width:440px}
+  .wrap{width:100%;max-width:460px}
   .card{background:rgba(255,255,255,.93);border:1px solid rgba(43,43,47,.14);
     border-radius:14px;padding:18px 18px 20px;box-shadow:0 6px 20px rgba(43,43,47,.1);
     margin-bottom:16px}
   h1{font-size:18px;margin:0 0 6px}
   h2{font-size:14px;margin:0 0 4px;color:#4F6196}
   p{font-size:12.5px;margin:0 0 14px;color:#6b6b72;line-height:1.65}
-  .item{display:flex;align-items:center;gap:8px;padding:9px 0;
+  .item{display:flex;align-items:center;gap:7px;padding:9px 0;
     border-top:1px solid rgba(43,43,47,.09)}
   .item:first-of-type{border-top:0}
-  .nm{flex:1;min-width:0;font-size:13px;font-weight:700;word-break:keep-all}
-  .nm small{display:block;font-size:11px;font-weight:400;color:#8a8a90;margin-top:2px}
-  button{font:inherit;font-size:12px;padding:7px 11px;border-radius:7px;cursor:pointer;
+  .nm{flex:1;min-width:0;font-size:13px;font-weight:700;word-break:keep-all;line-height:1.4}
+  .nm a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(79,97,150,.4)}
+  .nm small{display:block;font-size:11px;font-weight:400;color:#8a8a90;margin-top:3px}
+  button{font:inherit;font-size:12px;padding:7px 10px;border-radius:7px;cursor:pointer;
     border:1px solid #4F6196;background:#fff;color:#4F6196;white-space:nowrap}
   button:hover{background:#eef1f8}
   button.on{background:#4F6196;color:#fff}
-  .pick{width:38px;flex:none}
-  .pick.on{background:#4F6196;color:#fff;border-color:#4F6196}
+  .pick{width:36px;flex:none;padding:7px 0}
+  .pick.on{background:#4F6196;color:#fff}
   .out{margin-top:14px;padding:11px 13px;border-radius:9px;background:#F2EFE5;
     font-size:12px;line-height:1.7;color:#4a4a50}
   .out b{color:#2B2B2F}
-  .note{font-size:11.5px;color:#8a8a90;line-height:1.6;margin-top:10px}
+  .note{font-size:11.5px;color:#8a8a90;line-height:1.65;margin-top:10px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#4F6196;color:#fff;
+    padding:11px 14px;font-size:12px;line-height:1.6;text-align:center}
 </style>
 </head>
 <body>
@@ -38,28 +41,51 @@
 
   <div class="card">
     <h1>소리 시험판</h1>
-    <p>박수 소리와 배경음 후보를 들어보고 고르는 곳입니다. 소리가 안 나면 아무 버튼이나 한 번 더 눌러주세요.</p>
+    <p>박수 · 환호 · 배경음 후보를 들어보고 고르는 곳입니다. 소리가 안 나면 아무 버튼이나 한 번 더 눌러주세요.</p>
+    <p style="margin:0">아래 <b>Pixabay</b> 가 붙은 것은 전부 무료이고 상업적으로 쓸 수 있으며 출처 표기 의무가 없습니다. 제목을 누르면 원래 페이지가 열립니다.</p>
   </div>
 
   <div class="card">
-    <h2>박수 소리</h2>
-    <p>혼자는 내가 박수 버튼을 눌렀을 때, 관객은 열여섯 명이 칠 때 들리는 소리입니다.</p>
+    <h2>박수 — Pixabay 실제 녹음</h2>
+    <p>사람이 실제로 친 소리입니다. 지금처럼 한 명씩 치는 게 아니라 통째로 한 번 깔리는 방식이 됩니다.</p>
+    <div id="pClap"></div>
+    <div class="out" id="oClap">고른 것 — <b>아직 없음</b></div>
+  </div>
+
+  <div class="card">
+    <h2>와아~ 환호</h2>
+    <p>수상자가 단상에 오를 때 한 번 깔 소리입니다.</p>
+    <div id="pCheer"></div>
+    <div class="out" id="oCheer">고른 것 — <b>아직 없음</b></div>
+  </div>
+
+  <div class="card">
+    <h2>배경음 — Pixabay</h2>
+    <p>동물의숲 느낌에 가까운 순서로 놓았습니다. 맨 위가 가장 가깝습니다.</p>
+    <div id="pBgm"></div>
+    <div class="out" id="oBgm">고른 것 — <b>아직 없음</b></div>
+    <div class="note">고르시면 그 파일을 받아 화면에 넣겠습니다. 1~3MB 짜리 파일이 하나 붙습니다.</div>
+  </div>
+
+  <div class="card">
+    <h2>박수 — 코드로 만든 것</h2>
+    <p>지금 화면이 쓰고 있는 방식입니다. 음원 파일이 없어 용량이 0바이트입니다. 혼자는 내가 쳤을 때, 관객은 열여섯 명이 칠 때입니다.</p>
     <div id="claps"></div>
     <div class="out" id="clapOut">고른 것 — <b>아직 없음</b></div>
   </div>
 
   <div class="card">
-    <h2>배경음</h2>
-    <p>동물의숲 느낌으로 네 가지를 만들었습니다. 전부 코드로 만든 소리라 받아올 음원 파일이 없습니다.</p>
+    <h2>배경음 — 코드로 만든 것</h2>
+    <p>이것도 파일 없이 코드로만 만든 소리입니다. 실제 연주보다는 단순합니다.</p>
     <div id="bgms"></div>
     <div class="out" id="bgmOut">고른 것 — <b>아직 없음</b></div>
-    <div class="note">마음에 드는 게 없으면 Pixabay 같은 곳에서 실제 연주 음원을 받아 넣을 수도 있습니다. 대신 1~3MB 짜리 파일이 하나 붙습니다.</div>
   </div>
 
 </div>
+<div class="bar" id="statusBar">고른 것을 알려주시면 본 화면에 넣겠습니다</div>
 <script>
 /* ── 공통 ── */
-var ctx = null, master = null, clapVerb = null, clapWet = null, musicVerb = null, musicBus = null;
+var ctx = null, master = null, clapVerb = null, musicVerb = null;
 function start() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -67,8 +93,8 @@ function start() {
   master.gain.value = 0.5;
   master.connect(ctx.destination);
   clapVerb = makeVerb(0.85, 2.8);
-  clapWet = ctx.createGain(); clapWet.gain.value = 0.3;
-  clapVerb.connect(clapWet); clapWet.connect(master);
+  var cw = ctx.createGain(); cw.gain.value = 0.3;
+  clapVerb.connect(cw); cw.connect(master);
   musicVerb = makeVerb(1.8, 2.0);
   var mw = ctx.createGain(); mw.gain.value = 0.3;
   musicVerb.connect(mw); mw.connect(master);
@@ -86,17 +112,108 @@ function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 function seeded(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0;
   var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
   return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function say(m) { document.getElementById('statusBar').textContent = m; }
 
-/* ── 박수 ── */
+/* ── Pixabay 음원 ── */
+/* Pixabay 검색에서 위에 올라오는 것과, 오래전부터 여러 작업에 쓰여온 */
+/* freesound_community 공유음원을 섞어 골랐다. */
+var PIX = {
+  pClap: [
+    { nm: 'Applause 2', by: 'freesound_community', dur: '0:18', mood: '강당에서 다 같이. 오래전부터 많이 쓰이는 소리',
+      url: 'https://cdn.pixabay.com/audio/2022/03/10/audio_2b085da6f4.mp3',
+      page: 'https://pixabay.com/sound-effects/people-applause-2-31567/' },
+    { nm: 'Applause', by: 'freesound_community', dur: '0:12', mood: '사람이 적당히 많다. 무난하다',
+      url: 'https://cdn.pixabay.com/audio/2022/03/24/audio_1fc24998ad.mp3',
+      page: 'https://pixabay.com/sound-effects/people-applause-105579/' },
+    { nm: 'Applause', by: 'vvqne', dur: '0:26', mood: '길게 이어진다. 시상식에 맞다',
+      url: 'https://cdn.pixabay.com/audio/2025/08/02/audio_2020d6ceff.mp3',
+      page: 'https://pixabay.com/sound-effects/people-applause-383901/' },
+    { nm: 'Applause, cheer', by: 'Driken5482', dur: '0:08', mood: '박수에 환호가 섞여 있다',
+      url: 'https://cdn.pixabay.com/audio/2024/08/31/audio_aa510c96aa.mp3',
+      page: 'https://pixabay.com/sound-effects/people-applause-cheer-236786/' },
+    { nm: 'Crowd Applause', by: 'u_1s41v2luip', dur: '0:05', mood: '짧다. 반복해 쓰기 좋다',
+      url: 'https://cdn.pixabay.com/audio/2022/06/22/audio_8afbda9cac.mp3',
+      page: 'https://pixabay.com/sound-effects/people-crowd-applause-113728/' },
+    { nm: 'Applause - sound effect', by: 'PWLPL', dur: '0:05', mood: '또렷하고 깔끔하다',
+      url: 'https://cdn.pixabay.com/audio/2026/04/24/audio_adc50d5be0.mp3',
+      page: 'https://pixabay.com/sound-effects/film-special-effects-applause-sound-effect-521104/' }
+  ],
+  pCheer: [
+    { nm: 'Crowd Cheer and Applause', by: 'DRAGON-STUDIO', dur: '0:04', mood: '와아~ 하고 박수까지. 수상 순간에 딱',
+      url: 'https://cdn.pixabay.com/audio/2025/09/18/audio_5c9b7f494e.mp3',
+      page: 'https://pixabay.com/sound-effects/people-crowd-cheer-and-applause-406644/' },
+    { nm: 'Short crowd cheer', by: 'Driken5482', dur: '0:02', mood: '아주 짧다. 가볍게 한 번',
+      url: 'https://cdn.pixabay.com/audio/2024/08/31/audio_c9a9ea3d0f.mp3',
+      page: 'https://pixabay.com/sound-effects/people-short-crowd-cheer-236776/' },
+    { nm: 'Crowd cheer in school auditorium', by: 'Driken5482', dur: '0:17', mood: '학교 강당. 이 화면과 가장 비슷한 공간',
+      url: 'https://cdn.pixabay.com/audio/2024/08/30/audio_138837314c.mp3',
+      page: 'https://pixabay.com/sound-effects/people-crowd-cheer-in-school-auditorium-236699/' },
+    { nm: 'Crowd Cheering', by: 'freesound_community', dur: '0:12', mood: '오래전부터 많이 쓰이는 공유음원',
+      url: 'https://cdn.pixabay.com/audio/2021/08/04/audio_5d40a70029.mp3',
+      page: 'https://pixabay.com/sound-effects/people-crowd-cheering-6229/' },
+    { nm: 'Crowd Cheer', by: 'DRAGON-STUDIO', dur: '0:04', mood: '환호만. 박수는 따로 깔 때',
+      url: 'https://cdn.pixabay.com/audio/2025/09/18/audio_94652bbdb5.mp3',
+      page: 'https://pixabay.com/sound-effects/people-crowd-cheer-406646/' }
+  ],
+  pBgm: [
+    { nm: 'Kanto Daydream', by: 'Turning_Pages', dur: '2:10', mood: '느긋한 게임 마을. 동물의숲에 가장 가깝다',
+      url: 'https://cdn.pixabay.com/audio/2026/07/19/audio_16a15c5dff.mp3',
+      page: 'https://pixabay.com/music/video-games-kanto-daydream-569855/' },
+    { nm: 'Cute Music', by: 'danyvin', dur: '1:36', mood: '우쿨렐레에 통통 튀는 마림바',
+      url: 'https://cdn.pixabay.com/audio/2026/11/11/audio_66f97824cf.mp3',
+      page: 'https://pixabay.com/music/happy-childrens-tunes-cute-music-635209/' },
+    { nm: 'A Small Miracle', by: 'Romarecord1973', dur: '1:16', mood: '작고 포근하다. 짧아서 반복에 좋다',
+      url: 'https://cdn.pixabay.com/audio/2023/01/06/audio_d74b2d0ff4.mp3',
+      page: 'https://pixabay.com/music/acoustic-group-a-small-miracle-132333/' },
+    { nm: 'Tall Grass Embers', by: 'Turning_Pages', dur: '2:16', mood: '잔잔한 게임 배경음. 튀지 않는다',
+      url: 'https://cdn.pixabay.com/audio/2026/07/19/audio_4c1a93dc8c.mp3',
+      page: 'https://pixabay.com/music/beats-tall-grass-embers-569861/' },
+    { nm: 'Treehouse Lullaby', by: 'Nomagician', dur: '0:59', mood: '아주 조용하다. 말소리를 안 가린다',
+      url: 'https://cdn.pixabay.com/audio/2026/02/28/audio_e67408ab12.mp3',
+      page: 'https://pixabay.com/music/lullabies-treehouse-lullaby-short-version-by-nomagician-music-493229/' },
+    { nm: 'Upbeat Ukulele', by: 'The_Mountain', dur: '1:47', mood: '밝고 활기차다. 조금 빠르다',
+      url: 'https://cdn.pixabay.com/audio/2026/11/22/audio_016cf59ae0.mp3',
+      page: 'https://pixabay.com/music/instrumental-upbeat-ukulele-640686/' },
+    { nm: 'Children Ukulele Upbeat', by: 'ikoliks', dur: '1:46', mood: '어린이 프로그램 느낌. 가장 들뜬 쪽',
+      url: 'https://cdn.pixabay.com/audio/2026/10/17/audio_4745e3d274.mp3',
+      page: 'https://pixabay.com/music/upbeat-children-ukulele-upbeat-positive-pop-rock-622115/' },
+    { nm: 'Cozy Soulful Music', by: 'andriih', dur: '2:28', mood: '카페 재즈 쪽. 차분하고 어른스럽다',
+      url: 'https://cdn.pixabay.com/audio/2026/09/07/audio_dee63bb366.mp3',
+      page: 'https://pixabay.com/music/cafe-cozy-soulful-music-599220/' }
+  ]
+};
+
+var ext = { au: null, key: '', i: -1 };
+function stopExt() {
+  if (ext.au) { ext.au.pause(); ext.au = null; }
+  ext.key = ''; ext.i = -1;
+}
+function playExt(key, i) {
+  if (music.kill) music.kill();
+  stopMusic();
+  var same = (ext.key === key && ext.i === i);
+  stopExt();
+  if (same) { paint(); return; }
+  var p = PIX[key][i];
+  var au = new Audio(p.url);
+  au.loop = (key === 'pBgm');
+  au.volume = 0.6;
+  au.play().then(function () { say('재생 중 — ' + p.nm); })
+    .catch(function () { say(p.nm + ' 은 여기서 막혔습니다. 제목 링크로 들어주세요.'); });
+  au.onended = function () { if (ext.au === au) { stopExt(); paint(); } };
+  ext.au = au; ext.key = key; ext.i = i;
+  paint();
+}
+
+/* ── 코드로 만든 박수 ── */
 var CLAPS = [
-  { nm: '지금 쓰는 소리', sub: '몸통 800 · 알맹이 2600 · 세기 0.55 · 울림 0.30', body: 800, snap: 2600, k: 0.55, rv: 0.30 },
-  { nm: '또렷한 박수',   sub: '높고 딱딱 끊긴다. 작은 화면에서 잘 들린다',       body: 950, snap: 3200, k: 0.85, rv: 0.18 },
-  { nm: '두툼한 박수',   sub: '낮고 묵직하다. 손이 큰 사람들 같다',             body: 520, snap: 1800, k: 0.32, rv: 0.34 },
-  { nm: '큰 강당',       sub: '울림이 길다. 넓은 공간처럼 들린다',             body: 760, snap: 2400, k: 0.50, rv: 0.62 },
-  { nm: '작은 방',       sub: '울림이 거의 없다. 바로 앞에서 치는 느낌',        body: 820, snap: 2800, k: 0.62, rv: 0.06 },
-  { nm: '예전 소리',     sub: '한 겹짜리. 비교용으로 남겨둔 것',               old: true }
+  { nm: '지금 쓰는 소리', sub: '몸통 800 · 알맹이 2600 · 울림 0.30', body: 800, snap: 2600, k: 0.55, rv: 0.30 },
+  { nm: '또렷한 박수',   sub: '높고 딱딱 끊긴다. 작은 화면에서 잘 들린다', body: 950, snap: 3200, k: 0.85, rv: 0.18 },
+  { nm: '두툼한 박수',   sub: '낮고 묵직하다. 손이 큰 사람들 같다',       body: 520, snap: 1800, k: 0.32, rv: 0.34 },
+  { nm: '큰 강당',       sub: '울림이 길다. 넓은 공간처럼 들린다',       body: 760, snap: 2400, k: 0.50, rv: 0.62 },
+  { nm: '작은 방',       sub: '울림이 거의 없다. 바로 앞에서 치는 느낌',  body: 820, snap: 2800, k: 0.62, rv: 0.06 },
+  { nm: '예전 소리',     sub: '한 겹짜리. 비교용으로 남겨둔 것',         old: true }
 ];
-
 function clapOnce(p, gain) {
   start();
   if (p.old) {
@@ -140,8 +257,7 @@ function clapCrowd(p) {
   }
 }
 
-/* ── 배경음 ── */
-/* 마디 8분음표 8칸. 코드는 마디마다 바뀌고 멜로디는 5음계에서 고른다. */
+/* ── 코드로 만든 배경음 ── */
 var BGMS = [
   { nm: '느긋한 오후', sub: '마림바 · 84박 · 살짝 스윙', bpm: 84, swing: 0.15, seed: 7,
     lead: 'marimba', chordStyle: 'arp', perc: false, verb: 0.22,
@@ -160,7 +276,6 @@ var BGMS = [
     chords: [[62,65,69,72],[55,59,62,65],[60,64,67,71],[57,61,64,67]],
     scale: [62,64,65,67,69,72,74], melody: 0.45 }
 ];
-
 function tone(kind, t, m, dur, gain, bus) {
   var f = hz(m);
   var g = ctx.createGain();
@@ -172,8 +287,7 @@ function tone(kind, t, m, dur, gain, bus) {
   o.type = kind === 'uke' ? 'triangle' : 'sine';
   o.frequency.value = f;
   o.connect(g); o.start(t); o.stop(t + dur + 0.05);
-  // 마림바·비브라폰은 높은 배음이 먼저 사라진다. 그게 나무·쇠 느낌을 만든다.
-  var hm = kind === 'marimba' ? 4 : (kind === 'vibe' ? 4 : 2);
+  var hm = kind === 'uke' ? 2 : 4;
   var o2 = ctx.createOscillator();
   o2.type = 'sine'; o2.frequency.value = f * hm;
   var g2 = ctx.createGain();
@@ -201,37 +315,36 @@ function shaker(t, gain, bus) {
   var g = ctx.createGain(); g.gain.value = gain;
   s.connect(hp); hp.connect(g); g.connect(bus); s.start(t);
 }
-
-var music = { id: -1, timer: null, bus: null, wet: null };
+var music = { id: -1, timer: null, bus: null, wet: null, kill: null };
 function stopMusic() {
+  if (music.kill) music.kill();
   if (music.timer) clearTimeout(music.timer);
   music.timer = null;
-  if (music.bus) {
+  if (music.bus && ctx) {
     var b = music.bus, w = music.wet, t = ctx.currentTime;
     b.gain.setValueAtTime(b.gain.value, t);
     b.gain.linearRampToValueAtTime(0.0001, t + 0.25);
     if (w) { w.gain.setValueAtTime(w.gain.value, t); w.gain.linearRampToValueAtTime(0.0001, t + 0.25); }
     setTimeout(function () { b.disconnect(); if (w) w.disconnect(); }, 600);
   }
-  music.bus = null; music.wet = null; music.id = -1;
-  paint();
+  music.bus = null; music.wet = null; music.id = -1; music.kill = null;
 }
 function startMusic(i) {
+  stopExt();
   var was = music.id;
   stopMusic();
-  if (was === i) return;
+  if (was === i) { paint(); return; }
   start();
   var P = BGMS[i];
   var bus = ctx.createGain(); bus.gain.value = 0.34; bus.connect(master);
   var wet = ctx.createGain(); wet.gain.value = P.verb; bus.connect(wet); wet.connect(musicVerb);
   music.bus = bus; music.wet = wet; music.id = i;
-
   var spb = 60 / P.bpm, step = spb / 2;
   var bars = P.chords.length * 2;
   var loopSec = bars * 4 * spb;
   var at = ctx.currentTime + 0.2;
   var alive = true;
-
+  music.kill = function () { alive = false; };
   function layBar(t0, bar) {
     var rnd = seeded(P.seed + bar * 101);
     var ch = P.chords[bar % P.chords.length];
@@ -248,8 +361,7 @@ function startMusic(i) {
         for (var c2 = 0; c2 < ch.length; c2++) tone('uke', t + c2 * 0.01, ch[c2], spb * 0.8, 0.095, bus);
       }
       if (rnd() < P.melody) {
-        var m = P.scale[(rnd() * P.scale.length) | 0] + 12;
-        tone(P.lead, t, m, spb * (rnd() < 0.3 ? 1.6 : 0.9), 0.17, bus);
+        tone(P.lead, t, P.scale[(rnd() * P.scale.length) | 0] + 12, spb * (rnd() < 0.3 ? 1.6 : 0.9), 0.17, bus);
       }
     }
   }
@@ -260,13 +372,26 @@ function startMusic(i) {
     music.timer = setTimeout(round, Math.max(200, (at - ctx.currentTime - 0.4) * 1000));
   }
   round();
-  music.kill = function () { alive = false; };
+  say('재생 중 — ' + P.nm);
   paint();
 }
 
 /* ── 화면 ── */
-var pickedClap = -1, pickedBgm = -1;
+var picked = { pClap: -1, pCheer: -1, pBgm: -1, claps: -1, bgms: -1 };
 function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+['pClap', 'pCheer', 'pBgm'].forEach(function (key) {
+  var box = document.getElementById(key);
+  PIX[key].forEach(function (p, i) {
+    var row = el('<div class="item"><div class="nm"><a href="' + esc(p.page) + '" target="_blank" rel="noopener">' +
+      esc(p.nm) + '</a><small>' + esc(p.by + ' · ' + p.dur + ' · ' + p.mood) + '</small></div>' +
+      '<button data-a="play">들어보기</button><button class="pick" data-a="pick">✓</button></div>');
+    row.querySelector('[data-a=play]').onclick = function () { playExt(key, i); };
+    row.querySelector('[data-a=pick]').onclick = function () { picked[key] = i; paint(); };
+    box.appendChild(row);
+  });
+});
 
 var cl = document.getElementById('claps');
 CLAPS.forEach(function (p, i) {
@@ -275,37 +400,39 @@ CLAPS.forEach(function (p, i) {
     '<button class="pick" data-a="pick">✓</button></div>');
   row.querySelector('[data-a=one]').onclick = function () { clapOnce(p, 0.7); };
   row.querySelector('[data-a=all]').onclick = function () { clapCrowd(p); };
-  row.querySelector('[data-a=pick]').onclick = function () { pickedClap = i; paint(); };
+  row.querySelector('[data-a=pick]').onclick = function () { picked.claps = i; paint(); };
   cl.appendChild(row);
 });
 
 var bg = document.getElementById('bgms');
 BGMS.forEach(function (p, i) {
   var row = el('<div class="item"><div class="nm">' + p.nm + '<small>' + p.sub + '</small></div>' +
-    '<button data-a="play">들어보기</button>' +
-    '<button class="pick" data-a="pick">✓</button></div>');
-  row.querySelector('[data-a=play]').onclick = function () {
-    if (music.id === i) { if (music.kill) music.kill(); stopMusic(); }
-    else { if (music.kill) music.kill(); startMusic(i); }
-  };
-  row.querySelector('[data-a=pick]').onclick = function () { pickedBgm = i; paint(); };
+    '<button data-a="play">들어보기</button><button class="pick" data-a="pick">✓</button></div>');
+  row.querySelector('[data-a=play]').onclick = function () { startMusic(i); };
+  row.querySelector('[data-a=pick]').onclick = function () { picked.bgms = i; paint(); };
   bg.appendChild(row);
 });
 
-function paint() {
-  var rows = bg.querySelectorAll('.item');
+function label(key, outId, list) {
+  var rows = document.getElementById(key).querySelectorAll('.item');
   for (var i = 0; i < rows.length; i++) {
-    var b = rows[i].querySelector('[data-a=play]');
-    b.textContent = music.id === i ? '멈춤' : '들어보기';
-    b.classList.toggle('on', music.id === i);
-    rows[i].querySelector('[data-a=pick]').classList.toggle('on', pickedBgm === i);
+    var pb = rows[i].querySelector('[data-a=play]');
+    if (pb) {
+      var on = (key === 'bgms') ? (music.id === i) : (ext.key === key && ext.i === i);
+      pb.textContent = on ? '멈춤' : '들어보기';
+      pb.classList.toggle('on', on);
+    }
+    rows[i].querySelector('[data-a=pick]').classList.toggle('on', picked[key] === i);
   }
-  var cr = cl.querySelectorAll('.item');
-  for (var j = 0; j < cr.length; j++) cr[j].querySelector('[data-a=pick]').classList.toggle('on', pickedClap === j);
-  document.getElementById('clapOut').innerHTML = '고른 것 — <b>' +
-    (pickedClap < 0 ? '아직 없음' : CLAPS[pickedClap].nm) + '</b>';
-  document.getElementById('bgmOut').innerHTML = '고른 것 — <b>' +
-    (pickedBgm < 0 ? '아직 없음' : BGMS[pickedBgm].nm) + '</b>';
+  document.getElementById(outId).innerHTML = '고른 것 — <b>' +
+    (picked[key] < 0 ? '아직 없음' : list[picked[key]].nm) + '</b>';
+}
+function paint() {
+  label('pClap', 'oClap', PIX.pClap);
+  label('pCheer', 'oCheer', PIX.pCheer);
+  label('pBgm', 'oBgm', PIX.pBgm);
+  label('claps', 'clapOut', CLAPS);
+  label('bgms', 'bgmOut', BGMS);
 }
 paint();
 </script>

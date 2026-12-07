@@ -634,12 +634,6 @@ function hideCodeBody(ch) {
     const kid = ch.g.children[i];
     if (keep.indexOf(kid) === -1) kid.visible = false;
   }
-  // 양 모자만 예외다. 모델 위에 그대로 씌운다.
-  // 코드로 만든 몸과 모델의 키를 1.42 로 같게 맞춰 놔서 머리 자리가 맞는다.
-  if (ch.sheep && ch.parts && ch.parts.sheepHood) {
-    ch.parts.sheepHood.visible = true;
-    fitHood(ch);
-  }
 }
 
 export function awaitModel(ch) {
@@ -683,6 +677,29 @@ export function useHandsClap(ch, model) {
   const ms = [];
   model.traverse(function (o) { if (o.isMesh && o.morphTargetInfluences) ms.push(o); });
   ch.handMeshes = ms.length ? ms : null;
+}
+
+// 설날에는 양 모자를 쓴 모델로 갈아낀다. 모자를 덧씌우지 않고 모델 자체를 바꾼다.
+// 둘 다 미리 얹어 두고 보이는 것만 바꾼다 — 테마를 오갈 때마다 다시 받으면 끊긴다.
+export function addAltModel(ch, model) {
+  ch.baseModel = ch.model;
+  ch.baseHands = ch.handMeshes;
+  model.visible = false;
+  ch.g.add(model);
+  const ms = [];
+  model.traverse(function (o) {
+    if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length) ms.push(o);
+  });
+  ch.altModel = model;
+  ch.altHands = ms.length ? ms : null;
+}
+
+export function useAltModel(ch, on) {
+  if (!ch.altModel || !ch.baseModel) return;
+  ch.altModel.visible = !!on;
+  ch.baseModel.visible = !on;
+  ch.model = on ? ch.altModel : ch.baseModel;
+  ch.handMeshes = on ? ch.altHands : ch.baseHands;
 }
 
 export function useModel(ch, model) {

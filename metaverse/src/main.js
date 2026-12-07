@@ -5,7 +5,7 @@ import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } fro
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
 import { buildStage, buildProps, drawBoard, applyTheme, updateBirds, PODIUM, WALL } from './world/stage.js';
-import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, awaitModel, cancelModel, bakeWalk, useWalk, walkTick } from './world/character.js';
+import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, addAltModel, useAltModel, awaitModel, cancelModel, bakeWalk, useWalk, walkTick } from './world/character.js';
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
 import { Snow } from './world/snow.js';
@@ -56,6 +56,8 @@ for (let row = 0; row < 3; row++) {
     c.g.rotation.y = Math.PI + (x > 0 ? -0.16 : 0.16);
     c.g.scale.setScalar(0.94);
     stage.indoor.add(c.g);
+    // 셋 중 하나만 설날에 양이 된다. 전부 양이면 졸업식으로 안 보인다
+    c.canSheep = (audience.length % 3 === 0);
     audience.push(c);
   }
 }
@@ -73,7 +75,13 @@ audience.forEach(function (p) {
   awaitModel(p);
   if (CLAP_STYLE === 'hands') {
     modelsReady.push(loadFitted('./src/assets/audience_clap1.glb', MODEL_H, bakeHandClap)
-      .then(function (m) { useHandsClap(p, m); })
+      .then(function (m) {
+        useHandsClap(p, m);
+        // 설날에 양이 될 사람만 양 모델도 같이 받아 둔다. 같은 주소라 받는 건 한 번뿐이다
+        if (!p.canSheep) return null;
+        return loadFitted('./src/assets/audience_sheep.glb', MODEL_H, bakeHandClap)
+          .then(function (s) { addAltModel(p, s); useAltModel(p, themeName === 'newyear'); });
+      })
       .catch(function (e) { cancelModel(p); console.warn('관객 모델을 못 불러왔습니다.', e); }));
     return;
   }
@@ -367,10 +375,11 @@ $('exitBtn').onclick = leaveHall;
 // 테마가 바뀌면 사람들 옷을 갈아입힌다. 형상은 그대로 두고 색과 visible 만 바꾼다.
 // 새해에는 저고리 색을 번갈아 주고 몇 명에게 양머리를 씌운다 — 2026 양의 해.
 function reskin() {
-  // 상 받는 사람은 양 모자를 안 쓴다. 단상 위에서 얼굴이 가려지면 안 된다.
+  // 양은 코드로 만든 모자가 아니라 모델 자체가 다르다. 여기서는 옷만 갈아입힌다.
   applyOutfit(me, themeName, 0, false);
   for (let i = 0; i < audience.length; i++) {
-    applyOutfit(audience[i], themeName, i % 2, themeName === 'newyear' && i % 3 === 0);
+    applyOutfit(audience[i], themeName, i % 2, false);
+    useAltModel(audience[i], themeName === 'newyear');
   }
 }
 

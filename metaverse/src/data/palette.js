@@ -80,6 +80,19 @@ export const CONFETTI = [0xD2574F, 0x5C86C8, 0xE8C85A, 0x7FB356];
 // 사용자가 고른 다섯 색. 나무와 잔디는 건드리지 않는다.
 export const XMAS = [0x165833, 0x187F42, 0xF88229, 0xE50000, 0x91060D];
 
+// ── 설날 장식 ──
+// 오방색 — 청(동) 적(남) 황(중앙) 백(서) 흑(북).
+// 원색 그대로 쓰면 로우폴리 화면에서 혼자 튄다. 다른 색들처럼 한 단계 눅였다.
+export const OBANG = {
+  blue:  0x2E6DB4,
+  red:   0xD0453C,
+  gold:  0xEFC94C,
+  white: 0xF5EEDC,
+  black: 0x34343A
+};
+// 띠에 쓸 때는 흑을 끝에 둔다. 가운데 들어가면 줄이 끊겨 보인다
+export const OBANG_ORDER = [OBANG.blue, OBANG.red, OBANG.gold, OBANG.white, OBANG.black];
+
 export const FLOOR = ENV.grass;
 export const NAVY_LIT = 0x7389C0;
 

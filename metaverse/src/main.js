@@ -4,13 +4,13 @@ import { WHEN, TARGET, NONE, modsFor, modText, needsMod, isComplete, headOf, com
 import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } from './core/renderer.js';
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
-import { buildStage, buildProps, drawBoard, applyTheme, PODIUM } from './world/stage.js';
+import { buildStage, buildProps, drawBoard, applyTheme, updateBirds, PODIUM } from './world/stage.js';
 import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, awaitModel, cancelModel, bakeWalk, useWalk, walkTick } from './world/character.js';
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
 import { Snow } from './world/snow.js';
 import { Presence, HOLD_SECONDS } from './net/presence.js';
-import { initAudio, resumeAudio, playClap, playClapBurst, playCheer, playBaa, playBell, playWhoosh, setMuted, isMuted, setMusicTheme } from './audio/synth.js';
+import { initAudio, resumeAudio, playClap, playClapBurst, playCheer, playChirp, playBell, playWhoosh, setMuted, isMuted, setMusicTheme } from './audio/synth.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -415,28 +415,28 @@ addEventListener('resize', () => {
 });
 
 // ── 루프 ──
-// 잔디밭에 서 있는 양 옆을 지나면 운다. 양은 설날 테마에만 나온다.
-// 양마다 따로 센다. 가까워지는 순간 한 번만 울고, 멀어졌다 다시 와야 또 운다.
-// 들어오는 거리(2.6)보다 나가는 거리(3.3)를 넓게 둔 것은, 경계에 서 있을 때
-// 들어왔다 나갔다로 읽혀 연달아 우는 걸 막기 위해서다.
-const BAA_IN = 2.6, BAA_OUT = 3.3, BAA_REST = 2.5;
+// 잔디밭을 뛰어다니는 까치 옆을 지나면 운다. 까치는 설날 테마에만 나온다.
+// 새마다 따로 센다. 가까워지는 순간 한 번만 울고, 멀어졌다 다시 와야 또 운다.
+// 들어오는 거리(2.6)보다 나가는 거리(3.3)를 넓게 둔 것은, 새가 제자리에서
+// 통통 뛸 때 들어왔다 나갔다로 읽혀 연달아 우는 걸 막기 위해서다.
+const CHIRP_IN = 2.6, CHIRP_OUT = 3.3, CHIRP_REST = 2.5;
 
-function sheepTick(t) {
+function birdTick(t) {
   if (onPodium || themeName !== 'newyear') return;
-  const list = zone === 'in' ? stage.sheep.indoor : stage.sheep.outdoor;
+  const list = zone === 'in' ? stage.birds.indoor : stage.birds.outdoor;
   for (let i = 0; i < list.length; i++) {
-    const p = list[i];
-    if (p.baaAt === undefined) p.baaAt = -99;
-    const dx = p.x - me.g.position.x;
-    const dz = p.z - me.g.position.z;
+    const b = list[i];
+    if (b.chirpAt === undefined) b.chirpAt = -99;
+    const dx = b.g.position.x - me.g.position.x;
+    const dz = b.g.position.z - me.g.position.z;
     const dd = dx * dx + dz * dz;
-    if (p.baaIn) {
-      if (dd > BAA_OUT * BAA_OUT) p.baaIn = false;
+    if (b.chirpIn) {
+      if (dd > CHIRP_OUT * CHIRP_OUT) b.chirpIn = false;
       continue;
     }
-    if (dd < BAA_IN * BAA_IN) {
-      p.baaIn = true;
-      if (t - p.baaAt > BAA_REST) { p.baaAt = t; playBaa(); }
+    if (dd < CHIRP_IN * CHIRP_IN) {
+      b.chirpIn = true;
+      if (t - b.chirpAt > CHIRP_REST) { b.chirpAt = t; playChirp(); }
     }
   }
 }
@@ -486,7 +486,8 @@ function tick() {
 
   // 2. 관객 박수
   clapTick(audience, t, d);
-  sheepTick(t);
+  updateBirds(d);
+  birdTick(t);
 
   // 3. 꽃가루와 학사모
   confetti.update(d, t);

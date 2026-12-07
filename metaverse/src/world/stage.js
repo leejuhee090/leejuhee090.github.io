@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C, ENV, CARPET, CURTAIN, CURTAIN_FOLD, NAVY_LIT, XMAS } from '../data/palette.js';
+import { C, ENV, CARPET, CURTAIN, CURTAIN_FOLD, NAVY_LIT, XMAS, OBANG, OBANG_ORDER } from '../data/palette.js';
 import { mat } from '../core/renderer.js';
 
 // 잔디밭 야외 시상식.
@@ -93,8 +93,8 @@ function instance(geo, m, items, parent, colors) {
 // buildProps 는 실내 그룹을 인자로 받지 못하므로 buildStage 가 넣어둔 것을 쓴다.
 let _indoor = null;
 const _themes = {};
-// 양은 인스턴스로 묶여 있어 한 마리씩 집을 수 없다. 세운 자리만 따로 적어 둔다.
-const _sheep = { indoor: [], outdoor: [] };
+// 까치는 인스턴스로 묶여 있어 한 마리씩 집을 수 없다. 세운 자리만 따로 적어 둔다.
+const _birds = { indoor: [], outdoor: [] };
 
 function themeGroup(name, parent) {
   const g = new THREE.Group();
@@ -542,9 +542,11 @@ function addLanterns(parent, spots, cordLen) {
     bands.push([x, y - 0.23, z, 0, 0, 0, 0.3, 0.08, 0.3]);
     cords.push([x, y + 0.27 + cordLen / 2, z, 0, 0, 0, 0.04, cordLen, 0.04]);
   }
-  instance(new THREE.CylinderGeometry(0.22, 0.22, 0.42, 10), mat(C.ivory), bodies, parent);
-  instance(UNIT, mat(C.navy), bands, parent);
-  instance(UNIT, mat(C.black), cords, parent);
+  // 청사초롱은 원래 청과 홍이다. 오방색에서 흑은 테두리로 돌린다
+  instance(new THREE.CylinderGeometry(0.22, 0.22, 0.42, 10), mat(0xFFFFFF), bodies, parent,
+    [OBANG.blue, OBANG.red, OBANG.gold, OBANG.white]);
+  instance(UNIT, mat(OBANG.black), bands, parent);
+  instance(UNIT, mat(OBANG.black), cords, parent);
 }
 
 // 매듭 장식 — 고리 하나, 늘어진 줄, 금색 구슬
@@ -561,53 +563,160 @@ function addKnots(parent, spots, cordLen) {
     cords.push([x, y - 0.26, z, 0, 0, 0, 0.045, 0.3, 0.045]);
     beads.push([x, y - 0.45, z]);
   }
-  instance(new THREE.TorusGeometry(0.17, 0.065, 8, 10), mat(CARPET), rings, parent);
-  instance(UNIT, mat(CARPET), cords, parent);
-  instance(new THREE.SphereGeometry(0.08, 8, 6), mat(C.gold), beads, parent);
+  instance(new THREE.TorusGeometry(0.17, 0.065, 8, 10), mat(0xFFFFFF), rings, parent,
+    [OBANG.red, OBANG.blue, OBANG.gold]);
+  instance(UNIT, mat(0xFFFFFF), cords, parent, [OBANG.red, OBANG.red, OBANG.blue, OBANG.blue]);
+  instance(new THREE.SphereGeometry(0.08, 8, 6), mat(OBANG.white), beads, parent);
+}
+
+// 색동 띠 — 오방색 다섯 조각을 세로로 붙여 길가에 세운다.
+// 크리스마스의 전구 줄과 같은 자리에 두어 두 테마의 밀도를 맞춘다.
+function addObangBand(parent, spots) {
+  const items = [];
+  const colors = [];
+  for (let i = 0; i < spots.length; i++) {
+    const x = spots[i][0];
+    const y = spots[i][1];
+    const z = spots[i][2];
+    for (let k = 0; k < OBANG_ORDER.length; k++) {
+      items.push([x, y + (2 - k) * 0.13, z, 0, 0, 0, 0.36, 0.12, 0.05]);
+      colors.push(OBANG_ORDER[k]);
+    }
+  }
+  instance(UNIT, mat(0xFFFFFF), items, parent, colors);
 }
 
 // 2026 양의 해 — 둥근 덩어리만. 털 디테일은 넣지 않는다.
 // spot = [x, z, 바라보는 방향(rad)]. 키는 1.06 로, 카메라 눈높이 밑이다.
-function addSheep(parent, spots, zone) {
-  if (zone) {
-    for (let i = 0; i < spots.length; i++) {
-      _sheep[zone].push({ x: spots[i][0], z: spots[i][1] });
+// 까치 — 설날의 새. 검정 몸에 흰 배, 긴 꼬리가 특징이다.
+// 멀리서 보면 점이라 머리·배·꼬리 세 덩어리만 또렷하면 까치로 읽힌다.
+//
+// 인스턴스로 묶지 않고 한 마리씩 그룹으로 만든다. 뛰어다녀야 하기 때문이다.
+// 아홉 마리 × 일곱 덩어리라 그려야 할 것이 늘지만, 이 정도는 프레임에 영향이 없다.
+function makeMagpie() {
+  const g = new THREE.Group();
+  const put = function (geo, m, x, y, z, sx, sy, sz, rx) {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.scale.set(sx, sy, sz);
+    if (rx) o.rotation.x = rx;
+    o.castShadow = true;
+    g.add(o);
+    return o;
+  };
+  put(BLOB, mat(C.black), 0, 0.30, 0, 0.17, 0.20, 0.26);
+  // 흰 배는 몸보다 조금 앞·아래에 둔다. 가운데 두면 안 보인다
+  put(BLOB, mat(C.ivory), 0, 0.27, 0.07, 0.13, 0.14, 0.20);
+  const head = put(BLOB, mat(C.black), 0, 0.46, 0.20, 0.12, 0.12, 0.12);
+  put(UNIT, mat(0x3A3A44), 0, 0.45, 0.33, 0.05, 0.05, 0.14);
+  // 꼬리는 뒤로 길게 들린다. 이게 까치를 참새와 가르는 부분이다
+  put(UNIT, mat(0x2E3550), 0, 0.37, -0.34, 0.09, 0.05, 0.42, -0.5);
+  for (const e of [-1, 1]) put(UNIT, mat(0x4A4038), e * 0.06, 0.10, 0, 0.03, 0.20, 0.03);
+  g.userData.head = head;
+  return g;
+}
+
+// 까치는 걷지 않고 두 발로 통통 튄다. 그래서 한 번에 조금씩, 포물선으로 옮긴다.
+const HOP_RANGE = 2.8;     // 처음 자리에서 이만큼 안에서만 논다
+const HOP_LEN = 0.42;      // 한 번 뛰는 거리
+const HOP_TIME = 0.3;      // 뛰는 데 걸리는 시간
+const HOP_UP = 0.14;       // 뜨는 높이
+
+function newTarget(b) {
+  const a = Math.random() * 6.283;
+  const r = Math.sqrt(Math.random()) * HOP_RANGE;
+  b.tx = b.hx + Math.cos(a) * r;
+  b.tz = b.hz + Math.sin(a) * r;
+}
+
+export function updateBirds(d) {
+  for (const zone of ['indoor', 'outdoor']) {
+    const list = _birds[zone];
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (!b.g || !b.g.parent || !b.g.parent.visible) continue;
+      if (b.rest > 0) {
+        b.rest -= d;
+        // 쉬는 동안 고개만 까딱인다. 완전히 멈춰 있으면 모형처럼 보인다
+        if (b.g.userData.head) b.g.userData.head.position.y = 0.46 + Math.sin(b.rest * 7 + i) * 0.012;
+        continue;
+      }
+      if (b.t >= HOP_TIME) {
+        b.t = 0;
+        b.rest = 0.25 + Math.random() * 1.3;
+        const dx = b.tx - b.x, dz = b.tz - b.z;
+        if (dx * dx + dz * dz < 0.09) newTarget(b);
+        const L = Math.hypot(dx, dz) || 1;
+        const step = Math.min(L, HOP_LEN);
+        b.fx = b.x; b.fz = b.z;
+        b.x += (dx / L) * step;
+        b.z += (dz / L) * step;
+        b.g.rotation.y = Math.atan2(dx, dz);
+        continue;
+      }
+      b.t += d;
+      const k = Math.min(1, b.t / HOP_TIME);
+      b.g.position.x = b.fx + (b.x - b.fx) * k;
+      b.g.position.z = b.fz + (b.z - b.fz) * k;
+      b.g.position.y = Math.sin(k * Math.PI) * HOP_UP;
     }
   }
-  const bodies = [];
-  const heads = [];
-  const ears = [];
-  const legs = [];
+}
+
+function addMagpies(parent, spots, zone) {
   for (let i = 0; i < spots.length; i++) {
     const x = spots[i][0];
     const z = spots[i][1];
-    const r = spots[i][2] || 0;
+    const g = makeMagpie();
+    g.position.set(x, 0, z);
+    g.rotation.y = spots[i][2] || 0;
+    parent.add(g);
+    const b = { g: g, x: x, z: z, fx: x, fz: z, hx: x, hz: z,
+      t: HOP_TIME, rest: Math.random() * 1.6 };
+    newTarget(b);
+    if (zone) _birds[zone].push(b);
+  }
+}
+
+// 눈사람 — 크리스마스. 두 덩이에 당근 코와 목도리.
+function addSnowmen(parent, spots) {
+  const lows = [];
+  const highs = [];
+  const eyes = [];
+  const noses = [];
+  const scarves = [];
+  const buttons = [];
+  const hats = [];
+  for (let i = 0; i < spots.length; i++) {
+    const x = spots[i][0];
+    const y = spots[i][1] || 0;
+    const z = spots[i][2];
+    const r = spots[i][3] || 0;
     const fx = Math.sin(r);
     const fz = Math.cos(r);
     const rx = Math.cos(r);
     const rz = -Math.sin(r);
 
-    bodies.push([x, 0.62, z, 0, r, 0, 0.52, 0.44, 0.66]);
-    heads.push([x + fx * 0.6, 0.76, z + fz * 0.6, 0, r, 0, 0.26, 0.28, 0.26]);
+    lows.push([x, y + 0.42, z, 0, r, 0, 0.44, 0.42, 0.44]);
+    highs.push([x, y + 0.98, z, 0, r, 0, 0.29, 0.28, 0.29]);
     for (const e of [-1, 1]) {
-      ears.push([
-        x + fx * 0.52 + rx * e * 0.24, 0.9, z + fz * 0.52 + rz * e * 0.24,
-        0, r, e * 0.5, 0.14, 0.1, 0.1
-      ]);
+      eyes.push([x + fx * 0.24 + rx * e * 0.1, y + 1.06, z + fz * 0.24 + rz * e * 0.1,
+        0, r, 0, 0.055, 0.055, 0.055]);
     }
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        legs.push([
-          x + rx * sx * 0.22 + fx * sz * 0.26, 0.2, z + rz * sx * 0.22 + fz * sz * 0.26,
-          0, r, 0, 0.13, 0.4, 0.13
-        ]);
-      }
-    }
+    noses.push([x + fx * 0.3, y + 0.97, z + fz * 0.3, 0, r, 0, 0.07, 0.07, 0.2]);
+    scarves.push([x, y + 0.74, z, 0, r, 0, 0.3, 0.11, 0.3]);
+    buttons.push([x + fx * 0.42, y + 0.52, z + fz * 0.42, 0, r, 0, 0.06, 0.06, 0.06]);
+    buttons.push([x + fx * 0.43, y + 0.33, z + fz * 0.43, 0, r, 0, 0.06, 0.06, 0.06]);
+    hats.push([x, y + 1.24, z, 0, r, 0, 0.3, 0.07, 0.3]);
+    hats.push([x, y + 1.38, z, 0, r, 0, 0.19, 0.22, 0.19]);
   }
-  instance(BLOB, mat(C.ivory), bodies, parent);
-  instance(new THREE.SphereGeometry(1, 8, 6), mat(C.black), heads, parent);
-  instance(UNIT, mat(C.black), ears, parent);
-  instance(UNIT, mat(C.black), legs, parent);
+  instance(BLOB, mat(0xFBF7EF), lows, parent);
+  instance(BLOB, mat(0xFBF7EF), highs, parent);
+  instance(BLOB, mat(C.black), eyes, parent);
+  instance(UNIT, mat(XMAS[2]), noses, parent);
+  instance(UNIT, mat(0xFFFFFF), scarves, parent, [XMAS[3], XMAS[1], XMAS[4]]);
+  instance(BLOB, mat(C.black), buttons, parent);
+  instance(UNIT, mat(C.black), hats, parent);
 }
 
 function buildThemes(indoor, outdoor) {
@@ -641,6 +750,7 @@ function buildThemes(indoor, outdoor) {
   for (let x = -4.0; x <= 4.01; x += 0.62) inBulbs.push([x, 4.4, -4.3, 0, 0, 0, 0.12, 0.12, 0.12]);
   for (let x = -6.6; x <= 6.61; x += 0.66) inBulbs.push([x, 0.64, -0.14, 0, 0, 0, 0.12, 0.12, 0.12]);
   addLights(cIn, inBulbs, XMAS);
+  addSnowmen(cIn, [[-7.6, 0, 1.4, 0.5], [7.6, 0, 1.4, -0.5], [-10.4, 0, 4.6, 0.2]]);
 
   const cOut = themeGroup('christmas', outdoor);
   addTrees(cOut, [[-6.0, 0, 17.0], [6.0, 0, 17.0], [-6.0, 0, 26.0], [6.0, 0, 26.0]]);
@@ -656,10 +766,11 @@ function buildThemes(indoor, outdoor) {
     outBulbs.push([2.7, 0.62, z, 0, 0, 0, 0.13, 0.13, 0.13]);
   }
   addLights(cOut, outBulbs, XMAS);
+  addSnowmen(cOut, [[-5.0, 0, 20.5, 0.6], [5.2, 0, 24.0, -0.5], [-5.4, 0, 30.5, 0.3], [5.0, 0, 33.5, -0.2]]);
 
   // ── newyear ── 2026 양의 해. 양과 청사초롱·매듭.
   const nIn = themeGroup('newyear', indoor);
-  addSheep(nIn, [
+  addMagpies(nIn, [
     [-8.2, 0.6, 1.1], [8.4, 0.2, -1.0],
     [-10.5, 6.0, 2.2], [10.2, 7.5, -2.4],
     [-7.4, -2.2, 0.4]
@@ -668,9 +779,10 @@ function buildThemes(indoor, outdoor) {
   for (const lx of [-2.9, -1.4, 1.4, 2.9]) inLan.push([lx, 4.05, -4.3]);
   addLanterns(nIn, inLan, 0.5);
   addKnots(nIn, [[-3.7, 4.1, -4.3], [3.7, 4.1, -4.3]], 0.44);
+  addObangBand(nIn, [[-6.9, 0.86, -0.14], [6.9, 0.86, -0.14], [-9.6, 0.86, 2.6], [9.6, 0.86, 2.6]]);
 
   const nOut = themeGroup('newyear', outdoor);
-  addSheep(nOut, [
+  addMagpies(nOut, [
     [-5.2, 19.5, 1.9], [5.4, 22.5, -1.6],
     [-6.0, 30.0, 2.6], [6.2, 33.0, -2.2]
   ], 'outdoor');
@@ -678,6 +790,9 @@ function buildThemes(indoor, outdoor) {
   for (const lx of [-1.7, -0.6, 0.6, 1.7]) outLan.push([lx, 3.3, GATE_Z + 0.5]);
   addLanterns(nOut, outLan, 0.44);
   addKnots(nOut, [[-2.6, 3.4, GATE_Z + 0.5], [2.6, 3.4, GATE_Z + 0.5]], 0.4);
+  const obSpots = [];
+  for (let z = 18.5; z <= 32.1; z += 3.6) { obSpots.push([-2.9, 0.86, z]); obSpots.push([2.9, 0.86, z]); }
+  addObangBand(nOut, obSpots);
 }
 
 // ── 조립 ──
@@ -715,7 +830,7 @@ export function buildStage(scene) {
     indoor: indoor,
     outdoor: outdoor,
     door: outer.door,
-    sheep: _sheep
+    birds: _birds
   };
 }
 

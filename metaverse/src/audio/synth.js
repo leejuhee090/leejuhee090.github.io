@@ -201,65 +201,54 @@ export function playCheer(gain, seconds) {
   }
 }
 
-// ── 양 울음 ──
-// "매~" 는 떨림이 전부다. 음을 그냥 길게 내면 경적이 되고,
-// 20Hz 안팎으로 소리 크기를 떨어야 양으로 들린다. 끝에서 음을 떨어뜨린다.
-export function playBaa(gain) {
-  if (!ctx || muted) return;
-  const t = ctx.currentTime;
-  const dur = 0.62;
-  const g0 = gain === undefined ? 0.3 : gain;
-  const f0 = 360 + Math.random() * 90;
-
-  const bus = ctx.createGain();
-  bus.gain.setValueAtTime(0.0001, t);
-  bus.gain.exponentialRampToValueAtTime(g0, t + 0.05);
-  bus.gain.setValueAtTime(g0, t + dur * 0.55);
-  bus.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  bus.connect(master);
+// ── 새소리 ──
+// 짹짹 — 짧은 음 두세 개. 한 음씩은 올렸다 내린다.
+// 길게 끌면 새가 아니라 휘파람이 된다. 60ms 안팎이 적당하다.
+function chirpNote(t, f0, dur, gain) {
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(f0 * 0.78, t);
+  o.frequency.exponentialRampToValueAtTime(f0, t + dur * 0.3);
+  o.frequency.exponentialRampToValueAtTime(f0 * 0.72, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(master);
   const rv = getVerb();
   if (rv) {
     const w = ctx.createGain();
-    w.gain.value = 0.5;
-    bus.connect(w);
+    w.gain.value = 0.35;
+    g.connect(w);
     w.connect(rv);
   }
-
-  const o = ctx.createOscillator();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.setValueAtTime(f0, t + dur * 0.6);
-  o.frequency.exponentialRampToValueAtTime(f0 * 0.72, t + dur);
-
-  // 떨림 — 이게 없으면 양이 아니다
-  const lfo = ctx.createOscillator();
-  lfo.type = 'sine';
-  lfo.frequency.value = 19 + Math.random() * 7;
-  const lfoG = ctx.createGain();
-  lfoG.gain.value = 0.45;
-  const trem = ctx.createGain();
-  trem.gain.value = 0.55;
-  lfo.connect(lfoG);
-  lfoG.connect(trem.gain);
-  lfo.start(t);
-  lfo.stop(t + dur + 0.05);
-
-  // 입 모양 — 두 봉우리를 세워야 "매" 에 가깝다
-  const f1 = ctx.createBiquadFilter();
-  f1.type = 'bandpass'; f1.frequency.value = 900; f1.Q.value = 2.4;
-  const f2 = ctx.createBiquadFilter();
-  f2.type = 'bandpass'; f2.frequency.value = 1950; f2.Q.value = 2.0;
+  o.start(t); o.stop(t + dur + 0.03);
+  // 배음을 살짝 얹어야 맑은 소리가 난다
+  const o2 = ctx.createOscillator();
+  o2.type = 'sine';
+  o2.frequency.setValueAtTime(f0 * 1.95, t);
+  o2.frequency.exponentialRampToValueAtTime(f0 * 1.5, t + dur);
   const g2 = ctx.createGain();
-  g2.gain.value = 0.45;
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 3600;
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.exponentialRampToValueAtTime(gain * 0.3, t + 0.01);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.7);
+  o2.connect(g2); g2.connect(master);
+  o2.start(t); o2.stop(t + dur + 0.03);
+}
 
-  o.connect(trem);
-  trem.connect(f1); f1.connect(lp);
-  trem.connect(f2); f2.connect(g2); g2.connect(lp);
-  lp.connect(bus);
-  o.start(t);
-  o.stop(t + dur + 0.05);
+export function playChirp(gain) {
+  if (!ctx || muted) return;
+  const t = ctx.currentTime;
+  const g0 = gain === undefined ? 0.16 : gain;
+  const n = 2 + ((Math.random() * 2) | 0);
+  const base = 2500 + Math.random() * 900;
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    chirpNote(t + at, base * (0.9 + Math.random() * 0.26), 0.05 + Math.random() * 0.03,
+      g0 * (i === 0 ? 1 : 0.8));
+    at += 0.075 + Math.random() * 0.055;
+  }
 }
 
 // ── 종 (수상 시작) ──

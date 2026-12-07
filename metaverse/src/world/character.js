@@ -104,13 +104,86 @@ const HOOD_Y = 1.22;        // 중심 높이 — 학사모 안쪽
 const HOOD_DEEP = 1.62;     // 아래로 내려오는 각. 여기가 1.20 — 학사모 밑동
 const HOOD_SMALL = 0.8;     // 코드로 만든 몸은 머리가 작다. 그때만 줄인다
 
+// 매끈한 공 하나면 헬멧으로 보인다. 니트는 울퉁불퉁해야 니트다.
+// 작은 털뭉치를 표면에 흩뿌리고, 밑단에 뜨개 코를 두르고, 꼭대기에 방울을 단다.
+// 뭉치와 코는 수가 많으므로 인스턴스로 묶는다 — 사람이 열일곱이라 그리기 호출이 늘면 안 된다.
+const PUFF = new THREE.SphereGeometry(1, 6, 5);
+const KNIT_RINGS = [[0.38, 6], [0.76, 9], [1.12, 11], [1.45, 12]];
+const KNIT_RIB = 16;
+
+// 같은 자리에 늘 같은 크기가 나오게 하는 작은 해시. 매번 달라지면 깜빡인다
+function wobble(i) {
+  const x = Math.sin(i * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function knitPieces(root, cy, cz) {
+  const items = [];
+  for (let r = 0; r < KNIT_RINGS.length; r++) {
+    const th = KNIT_RINGS[r][0];
+    const cnt = KNIT_RINGS[r][1];
+    for (let k = 0; k < cnt; k++) {
+      const ph = (k / cnt) * Math.PI * 2 + r * 0.4;
+      const rr = HOOD_R * (0.97 + wobble(r * 31 + k) * 0.08);
+      const sc = 0.085 + wobble(r * 57 + k * 7) * 0.05;
+      items.push([
+        Math.sin(th) * Math.cos(ph) * rr,
+        cy + Math.cos(th) * rr,
+        cz + Math.sin(th) * Math.sin(ph) * rr,
+        sc
+      ]);
+    }
+  }
+  const im = new THREE.InstancedMesh(PUFF, mat(C.ivory), items.length);
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const pv = new THREE.Vector3();
+  const sv = new THREE.Vector3();
+  const col = new THREE.Color();
+  for (let i = 0; i < items.length; i++) {
+    pv.set(items[i][0], items[i][1], items[i][2]);
+    sv.setScalar(items[i][3]);
+    m4.compose(pv, q, sv);
+    im.setMatrixAt(i, m4);
+    // 흰색 두 가지를 섞어야 결이 보인다. 한 가지면 다시 매끈해 보인다
+    col.setHex(i % 2 ? 0xF7F1E2 : 0xE9DECA);
+    im.setColorAt(i, col);
+  }
+  im.instanceMatrix.needsUpdate = true;
+  if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  im.castShadow = true;
+  root.add(im);
+
+  // 밑단 뜨개 코 — 높낮이를 번갈아 두면 짜인 것처럼 보인다
+  const rim = [];
+  const ry = cy + Math.cos(HOOD_DEEP) * HOOD_R;
+  const rr = Math.sin(HOOD_DEEP) * HOOD_R;
+  for (let k = 0; k < KNIT_RIB; k++) {
+    const ph = (k / KNIT_RIB) * Math.PI * 2;
+    rim.push([Math.cos(ph) * rr, ry + (k % 2 ? 0.012 : -0.012), cz + Math.sin(ph) * rr, ph]);
+  }
+  const rb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(0xF2E9D6), rim.length);
+  for (let i = 0; i < rim.length; i++) {
+    pv.set(rim[i][0], rim[i][1], rim[i][2]);
+    q.setFromEuler(new THREE.Euler(0, -rim[i][3], 0));
+    sv.set(0.085, 0.13, 0.075);
+    m4.compose(pv, q, sv);
+    rb.setMatrixAt(i, m4);
+  }
+  rb.instanceMatrix.needsUpdate = true;
+  rb.castShadow = true;
+  root.add(rb);
+
+  return [im, rb];
+}
+
 function makeSheepHood(g) {
   const root = new THREE.Group();
   g.add(root);
 
-  // 눈보다 위에만 있으므로 앞을 틀 필요가 없다. 360도 다 막는다.
+  // 속 껍데기 — 털뭉치 사이로 머리가 비치지 않게 받쳐 준다
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(HOOD_R, 18, 10, 0, Math.PI * 2, 0, HOOD_DEEP),
+    new THREE.SphereGeometry(HOOD_R * 0.96, 14, 8, 0, Math.PI * 2, 0, HOOD_DEEP),
     mat(C.ivory)
   );
   dome.position.set(0, HOOD_Y, -0.015);
@@ -118,22 +191,26 @@ function makeSheepHood(g) {
   dome.receiveShadow = true;
   root.add(dome);
 
-  // 정수리 뭉치 — 꼭대기(1.58)에 얹는다
-  const tuftL = box(0.16, 0.12, 0.16, mat(C.ivory), -0.115, 1.55, -0.03, root);
-  const tuftR = box(0.16, 0.12, 0.16, mat(C.ivory),  0.115, 1.55, -0.03, root);
+  const knit = knitPieces(root, HOOD_Y, -0.015);
 
-  // 귀는 피부색으로 빼야 흰 털에서 떨어져 보인다.
-  // 모자 밑동(반지름 0.358)에 걸치게 0.38 에 두고 바깥으로 눕힌다.
+  // 꼭대기 방울
+  const pom = new THREE.Mesh(PUFF, mat(0xF7F1E2));
+  pom.position.set(0, HOOD_Y + HOOD_R + 0.06, -0.015);
+  pom.scale.setScalar(0.13);
+  pom.castShadow = true;
+  root.add(pom);
+
+  // 귀는 피부색으로 빼야 흰 털에서 떨어져 보인다
   const earL = box(0.09, 0.22, 0.11, mat(C.skin), -0.38, 1.19, -0.01, root);
   const earR = box(0.09, 0.22, 0.11, mat(C.skin),  0.38, 1.19, -0.01, root);
   earL.rotation.z = -0.55;
   earR.rotation.z =  0.55;
 
-  // 뿔 — 그 높이의 반지름이 0.285 라 0.24 면 돔을 뚫고 나온다
+  // 뿔 — 작은 원기둥 2개를 그룹째 꺾어 말린 느낌만 낸다
   const horns = [];
   for (const sd of [-1, 1]) {
     const base = new THREE.Group();
-    base.position.set(sd * 0.24, 1.44, -0.06);
+    base.position.set(sd * 0.26, 1.42, -0.06);
     base.rotation.z = -sd * 0.6;
     base.rotation.x = 0.25;
     root.add(base);
@@ -150,7 +227,7 @@ function makeSheepHood(g) {
 
   return {
     root: root,
-    shell: [dome, tuftL, tuftR],
+    shell: [dome, pom].concat(knit),
     ears: [earL, earR],
     horns: horns,
     tassel: cord

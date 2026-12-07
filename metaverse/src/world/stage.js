@@ -19,6 +19,8 @@ const YARD = { z0: 16.4, z1: 34 };           // 진입로 걷기 영역 z 범위
 const BACKDROP_Z = -4.9;                     // 무대 뒤 커튼벽
 
 export const PODIUM = { x: 0, z: -1.2, top: 0.95 };
+// 카메라가 뒤로 돌 때 넘어야 할 벽. 커튼벽 위쪽 띠가 5.1 에서 끝난다.
+export const WALL = { z: -4.9, top: 5.6 };
 
 // ── 작업 보조 ──
 
@@ -750,7 +752,7 @@ function buildThemes(indoor, outdoor) {
   for (let x = -4.0; x <= 4.01; x += 0.62) inBulbs.push([x, 4.4, -4.3, 0, 0, 0, 0.12, 0.12, 0.12]);
   for (let x = -6.6; x <= 6.61; x += 0.66) inBulbs.push([x, 0.64, -0.14, 0, 0, 0, 0.12, 0.12, 0.12]);
   addLights(cIn, inBulbs, XMAS);
-  addSnowmen(cIn, [[-7.6, 0, 1.4, 0.5], [7.6, 0, 1.4, -0.5], [-10.4, 0, 4.6, 0.2]]);
+  addSnowmen(cIn, [[-5.4, 0, 2.2, 0.5], [5.4, 0, 2.2, -0.5], [-7.8, 0, 5.4, 0.25], [7.8, 0, 5.4, -0.25]]);
 
   const cOut = themeGroup('christmas', outdoor);
   addTrees(cOut, [[-6.0, 0, 17.0], [6.0, 0, 17.0], [-6.0, 0, 26.0], [6.0, 0, 26.0]]);
@@ -766,7 +768,10 @@ function buildThemes(indoor, outdoor) {
     outBulbs.push([2.7, 0.62, z, 0, 0, 0, 0.13, 0.13, 0.13]);
   }
   addLights(cOut, outBulbs, XMAS);
-  addSnowmen(cOut, [[-5.0, 0, 20.5, 0.6], [5.2, 0, 24.0, -0.5], [-5.4, 0, 30.5, 0.3], [5.0, 0, 33.5, -0.2]]);
+  addSnowmen(cOut, [
+    [-3.9, 0, 18.6, 0.5], [3.9, 0, 21.4, -0.45],
+    [-3.9, 0, 25.2, 0.3], [3.9, 0, 28.8, -0.3], [-4.0, 0, 32.4, 0.2]
+  ]);
 
   // ── newyear ── 2026 양의 해. 양과 청사초롱·매듭.
   const nIn = themeGroup('newyear', indoor);

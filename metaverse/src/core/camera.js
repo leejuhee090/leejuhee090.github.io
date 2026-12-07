@@ -20,6 +20,11 @@ export class OrbitCam {
     this.pitchWant = this.pitch;
     this.distWant = this.dist;
 
+    // 커튼벽 뒤로 돌면 벽에 가려 아무것도 안 보인다. 벽을 알려주면 그 위로 넘어간다.
+    this.wallZ = null;
+    this.wallTop = 0;
+    this.wallHalf = 7;   // 벽 폭의 절반. 옆으로 벗어나면 넘을 벽이 없다
+
     this.MIN_P = 0.06;
     this.MAX_P = 0.85;
     this.MIN_D = 3.6;
@@ -90,6 +95,19 @@ export class OrbitCam {
       this.target.y + Math.sin(this.pitch) * d2,
       this.target.z + Math.cos(this.yaw) * cp * d2
     );
+    // 벽 뒤로 돌면 벽에 가려 아무것도 안 보인다. 벽 위로 들어올려 내려다보게 한다.
+    // 높이는 눈대중이 아니라 시선으로 구한다 — 카메라에서 보는 지점까지 그은 선이
+    // 벽면을 지나는 높이가 벽 꼭대기보다 위여야 한다. 그래야 거리와 상관없이 맞는다.
+    const p = this.cam.position;
+    if (this.wallZ !== null && p.z < this.wallZ && Math.abs(p.x) < this.wallHalf) {
+      const over = this.wallZ - p.z;
+      const u = over / (this.target.z - p.z);
+      if (u > 0 && u < 0.98) {
+        const need = (this.wallTop + 0.35 - u * this.target.y) / (1 - u);
+        // 벽을 막 넘은 순간 툭 튀지 않게 50cm 에 걸쳐 올린다
+        if (need > p.y) p.y += (need - p.y) * Math.min(1, over / 0.5);
+      }
+    }
     this.cam.lookAt(this.target);
   }
 

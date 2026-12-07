@@ -4,7 +4,7 @@ import { WHEN, TARGET, NONE, modsFor, modText, needsMod, isComplete, headOf, com
 import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } from './core/renderer.js';
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
-import { buildStage, buildProps, drawBoard, applyTheme, updateBirds, PODIUM } from './world/stage.js';
+import { buildStage, buildProps, drawBoard, applyTheme, updateBirds, PODIUM, WALL } from './world/stage.js';
 import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, awaitModel, cancelModel, bakeWalk, useWalk, walkTick } from './world/character.js';
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
@@ -144,6 +144,8 @@ try {
   console.info('captoss.js 아직 없음 — 학사모 던지기 생략');
 }
 let onPodium = false;
+// 초대 링크는 들어간 뒤 잠시 있다가 단상에 올린다. 그 사이에 나가면 취소해야 한다.
+let inviteTimer = null;
 let myName = '나';        // 초대 링크로 열면 받는 사람 이름으로 바뀐다
 let pendingFace = null;   // 다 걸어간 뒤에 돌려세울 방향
 let awardClock = -1;
@@ -218,7 +220,8 @@ net.on('podium_state', (st) => {
     me.tassel.material = mat(C.gold);      // 금색은 단상 위 한 명에게만
     orbit.lookAt(PODIUM.x, 1.6, PODIUM.z + 1.5);
     orbit.distWant = Math.min(6.4, orbit.MAX_D);
-    orbit.yawMin = -1.2; orbit.yawMax = 1.2;
+    // 관객이 박수치는 걸 보려면 뒤까지 돌아야 한다. 벽은 카메라가 넘어간다.
+    orbit.yawMin = null; orbit.yawMax = null;
     $('picker').hidden = true;
     $('claimBtn').hidden = true;
   }
@@ -265,7 +268,10 @@ net.on('queued', (p) => {
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 
+$('cv').addEventListener('pointerdown', resumeAudio, { once: true });
+
 $('cv').addEventListener('click', (e) => {
+  resumeAudio();
   if (!orbit.wasClick()) return;       // 드래그였으면 무시
   if (onPodium) return;
   ndc.x = (e.clientX / innerWidth) * 2 - 1;
@@ -302,6 +308,9 @@ let zone = hasOutdoor ? 'out' : 'in';
 
 function setZone(z) {
   zone = z;
+  // 커튼벽은 실내에만 있다. 밖에서는 넘을 벽이 없다.
+  orbit.wallZ = (z === 'in') ? WALL.z : null;
+  orbit.wallTop = WALL.top;
   if (stage.outdoor) stage.outdoor.visible = (z === 'out');
   if (stage.indoor)  stage.indoor.visible  = (z === 'in');
   $('exitBtn').hidden = (z === 'out') || !hasOutdoor;
@@ -328,6 +337,7 @@ function enterHall() {
 }
 
 function leaveHall() {
+  if (inviteTimer) { clearTimeout(inviteTimer); inviteTimer = null; }
   // 단상 위에서 눌러도 똑같이 처음으로 돌아가야 한다. 단상 상태부터 푼다.
   if (onPodium) {
     onPodium = false;
@@ -367,21 +377,25 @@ $('themeSel').onchange = () => {
   themeName = $('themeSel').value;
   theme = getTheme(themeName);
   applySceneTheme(scene, theme);
-  applyTheme(themeName);
-  reskin();
-  applyThemeExtras();
+  applyTheme2();
   $('greet').textContent = theme.greeting;
 };
 
-// 장면 밖에 있는 것들 — 눈과 배경음. 테마를 바꿀 때마다 같이 맞춘다.
-function applyThemeExtras() {
+// 테마에 딸린 것을 한자리에서 맞춘다 — 장식 · 복장 · 눈 · 배경음.
+// 처음 들어올 때도 똑같이 불러야 한다. 전에는 고르기를 손으로 바꿔야만 불려서,
+// 12월에 들어와도 장식이 기본 그대로였다.
+function applyTheme2() {
+  applyTheme(themeName);
+  reskin();
   snow.setVisible(themeName === 'christmas');
   setMusicTheme(themeName);
 }
-applyThemeExtras();
+applyTheme2();
 $('greet').textContent = theme.greeting;
 
 function claim() {
+  // 밖에 있는데 올라가면 공중에 뜬 채로 단상 상태가 되어 아무것도 못 누른다
+  if (zone !== 'in') return;
   resumeAudio();
   net.claimPodium(myName, pick.slice());
 }
@@ -604,7 +618,7 @@ if (invited) {
     syncPreview();
     enterHall();
     // 들어가서 자리를 잡은 뒤에 단상에 올린다. 바로 올리면 걸어가는 모습이 안 보인다.
-    setTimeout(claim, 2600);
+    inviteTimer = setTimeout(claim, 2600);
   };
 }
 

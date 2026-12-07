@@ -367,7 +367,8 @@ $('exitBtn').onclick = leaveHall;
 // 테마가 바뀌면 사람들 옷을 갈아입힌다. 형상은 그대로 두고 색과 visible 만 바꾼다.
 // 새해에는 저고리 색을 번갈아 주고 몇 명에게 양머리를 씌운다 — 2026 양의 해.
 function reskin() {
-  applyOutfit(me, themeName, 0, themeName === 'newyear');
+  // 상 받는 사람은 양 모자를 안 쓴다. 단상 위에서 얼굴이 가려지면 안 된다.
+  applyOutfit(me, themeName, 0, false);
   for (let i = 0; i < audience.length; i++) {
     applyOutfit(audience[i], themeName, i % 2, themeName === 'newyear' && i % 3 === 0);
   }

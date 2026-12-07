@@ -9,7 +9,7 @@ import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, s
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
 import { Presence, HOLD_SECONDS } from './net/presence.js';
-import { initAudio, resumeAudio, playClap, playBell, playWhoosh, setMuted, isMuted } from './audio/synth.js';
+import { initAudio, resumeAudio, playClap, playClapBurst, playCheer, playBaa, playBell, playWhoosh, setMuted, isMuted } from './audio/synth.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -223,6 +223,8 @@ net.on('podium_state', (st) => {
   if (capToss) capToss.burst();
   playBell();
   playWhoosh();
+  // 종이 울린 뒤에 함성이 올라와야 순서가 맞다
+  setTimeout(playCheer, 260);
   audience.forEach((p) => { p.excited = 1.4; });
 });
 
@@ -377,7 +379,7 @@ $('claimBtn').onclick = claim;
 $('clapBtn').onclick = () => {
   resumeAudio();
   // 서버 왕복을 기다리면 누른 느낌이 늦다. 소리와 모션을 먼저 재생한다.
-  playClap(0.6);
+  playClapBurst(0.55, 7);
   audience.forEach((p) => { if (Math.random() < 0.5) p.excited = 1.2; });
   if (!net.clap('me')) {
     $('toast').textContent = '이미 박수를 보내셨습니다. 한 분당 한 번입니다.';
@@ -402,6 +404,32 @@ addEventListener('resize', () => {
 });
 
 // ── 루프 ──
+// 잔디밭에 서 있는 양 옆을 지나면 운다. 양은 설날 테마에만 나온다.
+// 양마다 따로 센다. 가까워지는 순간 한 번만 울고, 멀어졌다 다시 와야 또 운다.
+// 들어오는 거리(2.6)보다 나가는 거리(3.3)를 넓게 둔 것은, 경계에 서 있을 때
+// 들어왔다 나갔다로 읽혀 연달아 우는 걸 막기 위해서다.
+const BAA_IN = 2.6, BAA_OUT = 3.3, BAA_REST = 2.5;
+
+function sheepTick(t) {
+  if (onPodium || themeName !== 'newyear') return;
+  const list = zone === 'in' ? stage.sheep.indoor : stage.sheep.outdoor;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (p.baaAt === undefined) p.baaAt = -99;
+    const dx = p.x - me.g.position.x;
+    const dz = p.z - me.g.position.z;
+    const dd = dx * dx + dz * dz;
+    if (p.baaIn) {
+      if (dd > BAA_OUT * BAA_OUT) p.baaIn = false;
+      continue;
+    }
+    if (dd < BAA_IN * BAA_IN) {
+      p.baaIn = true;
+      if (t - p.baaAt > BAA_REST) { p.baaAt = t; playBaa(); }
+    }
+  }
+}
+
 const clock = new THREE.Clock();
 let acc = 0, frames = 0, fps = 0, botTimer = 0;
 
@@ -447,6 +475,7 @@ function tick() {
 
   // 2. 관객 박수
   clapTick(audience, t, d);
+  sheepTick(t);
 
   // 3. 꽃가루와 학사모
   confetti.update(d, t);

@@ -83,6 +83,8 @@ function instance(geo, m, items, parent) {
 // buildProps 는 실내 그룹을 인자로 받지 못하므로 buildStage 가 넣어둔 것을 쓴다.
 let _indoor = null;
 const _themes = {};
+// 양은 인스턴스로 묶여 있어 한 마리씩 집을 수 없다. 세운 자리만 따로 적어 둔다.
+const _sheep = { indoor: [], outdoor: [] };
 
 function themeGroup(name, parent) {
   const g = new THREE.Group();
@@ -545,7 +547,12 @@ function addKnots(parent, spots, cordLen) {
 
 // 2026 양의 해 — 둥근 덩어리만. 털 디테일은 넣지 않는다.
 // spot = [x, z, 바라보는 방향(rad)]. 키는 1.06 로, 카메라 눈높이 밑이다.
-function addSheep(parent, spots) {
+function addSheep(parent, spots, zone) {
+  if (zone) {
+    for (let i = 0; i < spots.length; i++) {
+      _sheep[zone].push({ x: spots[i][0], z: spots[i][1] });
+    }
+  }
   const bodies = [];
   const heads = [];
   const ears = [];
@@ -633,7 +640,7 @@ function buildThemes(indoor, outdoor) {
     [-8.2, 0.6, 1.1], [8.4, 0.2, -1.0],
     [-10.5, 6.0, 2.2], [10.2, 7.5, -2.4],
     [-7.4, -2.2, 0.4]
-  ]);
+  ], 'indoor');
   const inLan = [];
   for (const lx of [-2.9, -1.4, 1.4, 2.9]) inLan.push([lx, 4.05, -4.3]);
   addLanterns(nIn, inLan, 0.5);
@@ -643,7 +650,7 @@ function buildThemes(indoor, outdoor) {
   addSheep(nOut, [
     [-5.2, 19.5, 1.9], [5.4, 22.5, -1.6],
     [-6.0, 30.0, 2.6], [6.2, 33.0, -2.2]
-  ]);
+  ], 'outdoor');
   const outLan = [];
   for (const lx of [-1.7, -0.6, 0.6, 1.7]) outLan.push([lx, 3.3, GATE_Z + 0.5]);
   addLanterns(nOut, outLan, 0.44);
@@ -684,7 +691,8 @@ export function buildStage(scene) {
     trophy: inner.trophy,
     indoor: indoor,
     outdoor: outdoor,
-    door: outer.door
+    door: outer.door,
+    sheep: _sheep
   };
 }
 

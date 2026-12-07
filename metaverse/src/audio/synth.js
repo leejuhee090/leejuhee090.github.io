@@ -119,6 +119,149 @@ export function playClap(gain) {
   src.onended = () => { clapVoices = Math.max(0, clapVoices - 1); };
 }
 
+// ── 박수 연타 ──
+// 한 번만 치면 혼자 치는 소리다. 박수는 몰아쳐야 박수로 들린다.
+// 간격을 조금씩 흔들어야 기계가 치는 것처럼 안 들린다.
+export function playClapBurst(gain, times) {
+  if (!ctx || muted) return;
+  const n = times || 7;
+  const g0 = gain === undefined ? 0.55 : gain;
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    const d = at;
+    setTimeout(function () { playClap(g0 * (0.85 + Math.random() * 0.3)); }, d * 1000);
+    at += 0.085 + Math.random() * 0.05;
+  }
+}
+
+// ── 함성 ──
+// "와아~" 한 번. 사람 목소리는 바람 소리(숨)와 울림(성대) 두 겹이다.
+// 숨만 쓰면 파도 소리가 되고, 울림만 쓰면 경적이 된다.
+// 끝에서 음을 조금 내리면 함성이 잦아드는 느낌이 난다.
+const CHEER_FORMANT = [760, 1180, 2600];
+const CHEER_FORMANT_GAIN = [0.5, 0.36, 0.14];
+
+export function playCheer(gain, seconds) {
+  if (!ctx || muted) return;
+  const t = ctx.currentTime;
+  const dur = seconds || 1.7;
+  const g0 = gain === undefined ? 0.58 : gain;
+
+  const bus = ctx.createGain();
+  bus.gain.setValueAtTime(0.0001, t);
+  bus.gain.exponentialRampToValueAtTime(g0, t + 0.24);
+  bus.gain.setValueAtTime(g0, t + dur * 0.46);
+  bus.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  bus.connect(master);
+  const rv = getVerb();
+  if (rv) {
+    const w = ctx.createGain();
+    w.gain.value = 0.9;
+    bus.connect(w);
+    w.connect(rv);
+  }
+
+  // 숨 — 사람이 많을수록 쉭 소리가 깔린다
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  for (let k = 0; k < CHEER_FORMANT.length; k++) {
+    const f = CHEER_FORMANT[k];
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(f, t);
+    bp.frequency.exponentialRampToValueAtTime(f * 0.82, t + dur);
+    bp.Q.value = k === 2 ? 1.2 : 3.4;
+    const g = ctx.createGain();
+    g.gain.value = CHEER_FORMANT_GAIN[k];
+    src.connect(bp); bp.connect(g); g.connect(bus);
+  }
+  src.start(t);
+  src.stop(t + dur + 0.05);
+
+  // 목소리 — 높이가 제각각이어야 여러 사람으로 들린다
+  for (let i = 0; i < 7; i++) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    const f0 = 150 + Math.random() * 190;
+    o.frequency.setValueAtTime(f0 * 0.88, t);
+    o.frequency.exponentialRampToValueAtTime(f0, t + 0.2 + Math.random() * 0.12);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.8, t + dur);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1500 + Math.random() * 900;
+    const g = ctx.createGain();
+    g.gain.value = 0.042;
+    o.connect(lp); lp.connect(g); g.connect(bus);
+    o.start(t + Math.random() * 0.12);
+    o.stop(t + dur + 0.05);
+  }
+}
+
+// ── 양 울음 ──
+// "매~" 는 떨림이 전부다. 음을 그냥 길게 내면 경적이 되고,
+// 20Hz 안팎으로 소리 크기를 떨어야 양으로 들린다. 끝에서 음을 떨어뜨린다.
+export function playBaa(gain) {
+  if (!ctx || muted) return;
+  const t = ctx.currentTime;
+  const dur = 0.62;
+  const g0 = gain === undefined ? 0.3 : gain;
+  const f0 = 360 + Math.random() * 90;
+
+  const bus = ctx.createGain();
+  bus.gain.setValueAtTime(0.0001, t);
+  bus.gain.exponentialRampToValueAtTime(g0, t + 0.05);
+  bus.gain.setValueAtTime(g0, t + dur * 0.55);
+  bus.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  bus.connect(master);
+  const rv = getVerb();
+  if (rv) {
+    const w = ctx.createGain();
+    w.gain.value = 0.5;
+    bus.connect(w);
+    w.connect(rv);
+  }
+
+  const o = ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.setValueAtTime(f0, t + dur * 0.6);
+  o.frequency.exponentialRampToValueAtTime(f0 * 0.72, t + dur);
+
+  // 떨림 — 이게 없으면 양이 아니다
+  const lfo = ctx.createOscillator();
+  lfo.type = 'sine';
+  lfo.frequency.value = 19 + Math.random() * 7;
+  const lfoG = ctx.createGain();
+  lfoG.gain.value = 0.45;
+  const trem = ctx.createGain();
+  trem.gain.value = 0.55;
+  lfo.connect(lfoG);
+  lfoG.connect(trem.gain);
+  lfo.start(t);
+  lfo.stop(t + dur + 0.05);
+
+  // 입 모양 — 두 봉우리를 세워야 "매" 에 가깝다
+  const f1 = ctx.createBiquadFilter();
+  f1.type = 'bandpass'; f1.frequency.value = 900; f1.Q.value = 2.4;
+  const f2 = ctx.createBiquadFilter();
+  f2.type = 'bandpass'; f2.frequency.value = 1950; f2.Q.value = 2.0;
+  const g2 = ctx.createGain();
+  g2.gain.value = 0.45;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 3600;
+
+  o.connect(trem);
+  trem.connect(f1); f1.connect(lp);
+  trem.connect(f2); f2.connect(g2); g2.connect(lp);
+  lp.connect(bus);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+
 // ── 종 (수상 시작) ──
 export function playBell() {
   if (!ctx || muted) return;

@@ -93,72 +93,94 @@ function makeHanbokHat(g) {
 
 // 양머리 후드 — 2026 양의 해. 둥근 흰 후드에 작은 말린 뿔과 늘어진 귀.
 // 구 하나를 phi 로 잘라 앞을 열어두면 얼굴이 그 틈으로 보인다.
-// 양 모자는 코드로 만든 몸에 맞춰 만든 것이다. 모양은 그대로 두고 크기만 맞춘다.
-// 재본 값(캐릭터 기준): 모자 지름 0.59 · 모델 머리 0.61~0.64 · 모델 학사모 0.72.
-// 모자가 머리보다 작아서 그냥 씌우면 머리가 뚫고 나온다.
-// 학사모는 모델에 구워져 있어 숨길 수 없으므로, 학사모째 덮을 만큼 키운다.
-//   1.36 배 → 지름 0.80 (학사모 0.72 보다 0.08 넓다)
-//   -0.38 내림 → 돔 중심이 머리 가운데(1.17)에 온다
-const HOOD_FIT = 1.36;
-const HOOD_DROP = -0.38;
+// 양 모자 — 관객 모델 머리에 맞춰 다시 짰다.
+// 재본 값(캐릭터 기준): 머리 1.05~1.30 폭 0.63 · 학사모 1.20~1.30 폭 0.72 · 꼭대기 1.44.
+// 학사모는 모델에 구워져 있어 숨길 수 없으니, 모자가 학사모째 덮어야 한다.
+//
+// 전에는 한 덩어리에 앞을 통째로 터서, 키우면 얼굴 구멍이 정수리까지 올라가
+// 머리 위가 벗겨졌다. 그래서 두 조각으로 나눈다.
+//   윗뚜껑 — 360도 다 막는다. 학사모가 여기 들어간다
+//   옆·뒤  — 얼굴 높이에서만 앞을 턴다
+const HOOD_R = 0.42;        // 반지름 — 학사모(0.72)보다 넓은 0.84 가 되게
+const HOOD_Y = 1.16;        // 중심 높이 — 머리 가운데
+const HOOD_SPLIT = 1.35;    // 뚜껑과 옆면이 갈리는 각. 여기가 1.25 — 이마는 덮고 눈은 낸다
+const HOOD_FACE = 1.5;      // 얼굴 구멍 각(86도)
+const HOOD_SMALL = 0.7;     // 코드로 만든 몸은 머리가 작다. 그때만 줄인다
 
 function makeSheepHood(g) {
   const root = new THREE.Group();
   g.add(root);
 
-  const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(0.295, 14, 8, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, 2.0),
+  // 윗뚜껑 — 여기는 안 튼다. 학사모가 이 안에 들어간다
+  const crown = new THREE.Mesh(
+    new THREE.SphereGeometry(HOOD_R, 18, 8, 0, Math.PI * 2, 0, HOOD_SPLIT),
     mat(C.ivory)
   );
-  dome.position.set(0, 1.14, -0.015);
-  dome.castShadow = true;
-  dome.receiveShadow = true;
-  root.add(dome);
+  crown.position.set(0, HOOD_Y, -0.015);
+  crown.castShadow = true;
+  crown.receiveShadow = true;
+  root.add(crown);
 
-  const tuftL = box(0.13, 0.1, 0.13, mat(C.ivory), -0.085, 1.41, -0.02, root);
-  const tuftR = box(0.13, 0.1, 0.13, mat(C.ivory),  0.085, 1.41, -0.02, root);
+  // 옆·뒤 — 앞만 터서 얼굴을 낸다. 구멍 가운데가 앞(+z)을 보게 각을 잡는다
+  const side = new THREE.Mesh(
+    new THREE.SphereGeometry(
+      HOOD_R, 18, 8,
+      Math.PI / 2 + HOOD_FACE / 2, Math.PI * 2 - HOOD_FACE,
+      HOOD_SPLIT, 2.0 - HOOD_SPLIT
+    ),
+    mat(C.ivory)
+  );
+  side.position.copy(crown.position);
+  side.castShadow = true;
+  side.receiveShadow = true;
+  root.add(side);
 
-  // 귀는 피부색으로 빼야 흰 후드에서 떨어져 보인다
-  const earL = box(0.055, 0.17, 0.11, mat(C.skin), -0.275, 1.11, -0.01, root);
-  const earR = box(0.055, 0.17, 0.11, mat(C.skin),  0.275, 1.11, -0.01, root);
-  earL.rotation.z = -0.35;
-  earR.rotation.z =  0.35;
+  // 정수리 뭉치 — 뚜껑 꼭대기(1.58)에 얹는다
+  const tuftL = box(0.18, 0.13, 0.18, mat(C.ivory), -0.14, 1.55, -0.03, root);
+  const tuftR = box(0.18, 0.13, 0.18, mat(C.ivory),  0.14, 1.55, -0.03, root);
 
-  // 뿔 — 작은 원기둥 2개를 그룹째 꺾어 말린 느낌만 낸다
+  // 귀는 피부색으로 빼야 흰 털에서 떨어져 보인다.
+  // 그 높이의 반지름이 0.418 이라 0.44 에 둬야 밖으로 나온다
+  const earL = box(0.09, 0.24, 0.11, mat(C.skin), -0.44, 1.12, -0.01, root);
+  const earR = box(0.09, 0.24, 0.11, mat(C.skin),  0.44, 1.12, -0.01, root);
+  earL.rotation.z = -0.4;
+  earR.rotation.z =  0.4;
+
+  // 뿔 — 그 높이의 반지름이 0.304 라 0.30 이면 뚜껑에 붙어 나온다
   const horns = [];
-  for (const side of [-1, 1]) {
+  for (const sd of [-1, 1]) {
     const base = new THREE.Group();
-    base.position.set(side * 0.185, 1.355, -0.075);
-    base.rotation.z = -side * 0.6;
+    base.position.set(sd * 0.30, 1.45, -0.07);
+    base.rotation.z = -sd * 0.6;
     base.rotation.x = 0.25;
     root.add(base);
 
-    horns.push(cyl(0.04, 0.058, 0.09, 6, mat(C.black), 0, 0.045, 0, base));
+    horns.push(cyl(0.055, 0.08, 0.13, 6, mat(C.black), 0, 0.065, 0, base));
 
-    const curl = group(0.09, base);
-    curl.rotation.z = -side * 0.85;
+    const curl = group(0.13, base);
+    curl.rotation.z = -sd * 0.85;
     curl.rotation.x = -0.35;
-    horns.push(cyl(0.026, 0.042, 0.08, 6, mat(C.black), 0, 0.04, 0, curl));
+    horns.push(cyl(0.036, 0.058, 0.11, 6, mat(C.black), 0, 0.055, 0, curl));
   }
 
-  const cord = box(0.04, 0.16, 0.04, mat(C.black), 0, 1.05, -0.26, root, false);
+  const cord = box(0.05, 0.2, 0.05, mat(C.black), 0, 1.0, -0.37, root, false);
 
   return {
     root: root,
-    shell: [dome, tuftL, tuftR],
+    shell: [crown, side, tuftL, tuftR],
     ears: [earL, earR],
     horns: horns,
     tassel: cord
   };
 }
 
-// 모델을 쓸 때만 키워 끼운다. 모델을 못 받아 코드 몸이 보이면 원래 크기 그대로다.
+// 모델 머리에 맞춰 만들었다. 모델을 못 받아 코드 몸이 보일 때만 줄여 끼운다.
 function fitHood(ch) {
   const h = ch.parts && ch.parts.sheepHood;
   if (!h) return;
   const big = !!(ch.model || ch.frames);
-  h.scale.setScalar(big ? HOOD_FIT : 1);
-  h.position.y = big ? HOOD_DROP : 0;
+  h.scale.setScalar(big ? 1 : HOOD_SMALL);
+  h.position.y = big ? 0 : (1.14 - HOOD_Y * HOOD_SMALL);
 }
 
 export function makeCharacter(goldTassel, opts) {

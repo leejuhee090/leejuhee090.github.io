@@ -601,3 +601,136 @@ export function useModel(ch, model) {
     ch['rest' + side] = b.quaternion.clone();
   }
 }
+
+// ── 걷기 — 모델 한 장에서 다리와 팔만 ──
+// 걷기 자세를 따로 뽑으면 추출마다 몸통 폭이 달라져(0.65 / 0.57 / 0.43) 걸을 때 몸이 커졌다 작아졌다 한다.
+// 게다가 뽑힌 두 장이 둘 다 오른다리가 앞이라 다리가 아예 안 바뀌었다.
+// 그래서 서있는 모델 하나만 쓰고 다리와 팔을 코드로 돌린다.
+// 모프 영향값이 음수도 되므로, 한 번 구운 자세 하나로 양쪽 걸음이 다 나온다.
+const WALK_LEG_FULL = 0.12, WALK_LEG_TOP = 0.20, WALK_LEG_PIVOT = 0.23;
+const WALK_ARM_LO = 0.56, WALK_ARM_HI = 0.70, WALK_ARM_TOP = 0.80;
+const WALK_ARM_XIN = 0.17, WALK_ARM_XOUT = 0.23;
+const WALK_REF = 0.5;
+const WALK_LEG = 0.3;
+const WALK_ARM = 0.22;
+
+export function bakeWalk(src) {
+  src.updateMatrixWorld(true);
+  const meshes = [];
+  src.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+  if (!meshes.length) return;
+
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  meshes.forEach(function (m) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      box.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+    }
+  });
+  const size = new THREE.Vector3();
+  const ctr = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(ctr);
+  const S = 1 / (size.y || 1);
+  const toN = function (p) { p.set((p.x - ctr.x) * S, (p.y - box.min.y) * S, (p.z - ctr.z) * S); return p; };
+  const fromN = function (p) { p.set(p.x / S + ctr.x, p.y / S + box.min.y, p.z / S + ctr.z); return p; };
+
+  // 다리는 아래로 갈수록 1, 팔은 옆으로 갈수록 1. 경계가 없어 찢어지지 않는다
+  meshes.forEach(function (m) {
+    const p = m.geometry.attributes.position;
+    m.geometry.userData.walkBase = p.array.slice();
+    const wl = new Float32Array(p.count);
+    const wa = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) {
+      toN(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+      const l = 1 - sstep(WALK_LEG_FULL, WALK_LEG_TOP, v.y);
+      if (l > 0.001) wl[i] = l;
+      const a = sstep(WALK_ARM_XIN, WALK_ARM_XOUT, Math.abs(v.x))
+        * sstep(WALK_ARM_LO - 0.05, WALK_ARM_LO + 0.03, v.y)
+        * (1 - sstep(WALK_ARM_HI, WALK_ARM_TOP, v.y));
+      if (a > 0.001) wa[i] = a;
+    }
+    m.userData.walkWL = wl;
+    m.userData.walkWA = wa;
+  });
+
+  const q = new THREE.Quaternion();
+  const ax = new THREE.Vector3(1, 0, 0);
+  const pv = new THREE.Vector3();
+  // 다리와 팔을 따로 굽는다. 합쳐 구우면 나중에 팔 크기만 못 바꾼다
+  function bake(angle, which) {
+    meshes.forEach(function (m) {
+      const pos = m.geometry.attributes.position;
+      const base = m.geometry.userData.walkBase;
+      const w = which === 'leg' ? m.userData.walkWL : m.userData.walkWA;
+      const pivY = which === 'leg' ? WALK_LEG_PIVOT : WALK_ARM_TOP;
+      const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+      for (let i = 0; i < pos.count; i++) {
+        if (!w[i]) { pos.setXYZ(i, base[i * 3], base[i * 3 + 1], base[i * 3 + 2]); continue; }
+        toN(v.set(base[i * 3], base[i * 3 + 1], base[i * 3 + 2]).applyMatrix4(m.matrixWorld));
+        // 오른다리가 앞이면 왼팔이 앞이다. 같이 나가면 사람이 아니다
+        const right = v.x >= 0;
+        const dir = which === 'leg' ? (right ? -1 : 1) : (right ? 1 : -1);
+        pv.set(0, pivY, 0);
+        q.setFromAxisAngle(ax, dir * angle * w[i]);
+        v.sub(pv).applyQuaternion(q).add(pv);
+        fromN(v).applyMatrix4(inv);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      pos.needsUpdate = true;
+      m.geometry.computeVertexNormals();
+    });
+  }
+
+  bake(0, 'leg');   // 법선이 없는 모델이라 한 번 돌려 만들어 둔다
+  const rest = meshes.map(function (m) { return m.geometry.userData.walkBase.slice(); });
+  const restN = meshes.map(function (m) { return m.geometry.attributes.normal.array.slice(); });
+  function grab() {
+    return meshes.map(function (m, k) {
+      const pp = m.geometry.attributes.position.array;
+      const nn = m.geometry.attributes.normal.array;
+      const dp = new Float32Array(pp.length);
+      const dn = new Float32Array(nn.length);
+      for (let i = 0; i < pp.length; i++) dp[i] = pp[i] - rest[k][i];
+      for (let i = 0; i < nn.length; i++) dn[i] = nn[i] - restN[k][i];
+      return [dp, dn];
+    });
+  }
+  bake(WALK_REF, 'leg');
+  const legD = grab();
+  bake(WALK_REF, 'arm');
+  const armD = grab();
+  meshes.forEach(function (m, k) {
+    m.geometry.setAttribute('position', new THREE.BufferAttribute(rest[k], 3));
+    m.geometry.setAttribute('normal', new THREE.BufferAttribute(restN[k], 3));
+    m.geometry.morphAttributes.position = [
+      new THREE.BufferAttribute(legD[k][0], 3), new THREE.BufferAttribute(armD[k][0], 3)];
+    m.geometry.morphAttributes.normal = [
+      new THREE.BufferAttribute(legD[k][1], 3), new THREE.BufferAttribute(armD[k][1], 3)];
+    m.geometry.morphTargetsRelative = true;
+    m.updateMorphTargets();
+  });
+}
+
+export function useWalk(ch, model) {
+  useModel(ch, model);
+  const ms = [];
+  model.traverse(function (o) {
+    if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length > 1) ms.push(o);
+  });
+  ch.walkMeshes = ms.length ? ms : null;
+}
+
+// s 는 -1(한쪽 다리 앞) ~ 1(반대쪽 다리 앞). 0 이면 선 자세다.
+export function walkTick(ch, s) {
+  if (ch.walkMeshes) {
+    for (let i = 0; i < ch.walkMeshes.length; i++) {
+      const inf = ch.walkMeshes[i].morphTargetInfluences;
+      inf[0] = (WALK_LEG / WALK_REF) * s;
+      inf[1] = (WALK_ARM / WALK_REF) * s;
+    }
+    return;
+  }
+  if (ch.frames) showFrame(ch, s === 0 ? 0 : (s > 0 ? 1 : 2));
+}

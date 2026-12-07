@@ -5,7 +5,7 @@ import { supportsWebGL2, createRenderer, createScene, applySceneTheme, mat } fro
 import { getTheme, themeForDate, THEME_ORDER, THEMES } from './data/theme.js';
 import { OrbitCam } from './core/camera.js';
 import { buildStage, buildProps, drawBoard, applyTheme, PODIUM } from './world/stage.js';
-import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, awaitModel, cancelModel } from './world/character.js';
+import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, awaitModel, cancelModel, bakeWalk, useWalk, walkTick } from './world/character.js';
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
 import { Presence, HOLD_SECONDS } from './net/presence.js';
@@ -97,7 +97,16 @@ const confetti = new Confetti(scene, 250);
 // ── 내 캐릭터 ──
 const me = makeCharacter(false);
 awaitModel(me);
+// 걷기도 두 가지를 모두 두고 이 한 줄로 고른다.
+//   'legs'   서있는 모델 한 장에서 다리·팔만 돌린다. 몸이 고정이고 파일 두 개가 준다
+//   'frames' 걷기 자세 두 장을 바꿔 끼운다. 추출 차이로 몸이 흔들리고 다리가 안 바뀐다
+const WALK_STYLE = 'legs';
 // 서있음 · 걷기A · 걷기B 순서다. 걷기 파일이 없으면 서있는 자세만 쓴다.
+if (WALK_STYLE === 'legs') {
+  modelsReady.push(loadFitted('./src/assets/winner.glb', 1.42, bakeWalk)
+    .then(function (m) { useWalk(me, m); })
+    .catch(function (e) { cancelModel(me); console.warn('수상자 모델을 못 불러왔습니다.', e); }));
+} else {
 modelsReady.push(Promise.all([
   loadFitted('./src/assets/winner.glb', 1.42),
   loadFitted('./src/assets/winner_walkA.glb', 1.42).catch(function () { return null; }),
@@ -105,6 +114,7 @@ modelsReady.push(Promise.all([
 ]).then(function (mo) {
   if (mo[1] && mo[2]) useFrames(me, mo); else useModel(me, mo[0]);
 }).catch(function (e) { cancelModel(me); console.warn('수상자 모델을 못 불러왔습니다.', e); }));
+}
 // 시작 지점. 나가기 버튼도 여기로 돌아온다 — 두 곳에 따로 적으면 서로 어긋난다.
 const START = { x: 0.8, z: 27, yaw: 0.40, pitch: 0.21, dist: 8.2, face: Math.PI };
 me.g.position.set(START.x, 0, START.z);
@@ -412,14 +422,14 @@ function tick() {
       me.g.position.y = Math.abs(Math.sin(t * 9)) * 0.045;   // 걸을 때 살짝 들썩
       me.armL.rotation.z =  0.18 + Math.sin(t * 9) * 0.3;
       me.armR.rotation.z = -0.18 - Math.sin(t * 9) * 0.3;
-      // 걷기 자세가 있으면 걸음 박자에 맞춰 두 장을 번갈아 보여 준다
-      showFrame(me, Math.sin(t * 9) > 0 ? 1 : 2);
+      // 걸음 박자 그대로 다리를 앞뒤로 넘긴다. 들썩임과 박자가 어긋나지 않게 같은 값을 쓴다
+      walkTick(me, Math.sin(t * 9));
     } else {
       if (pendingFace !== null) { me.g.rotation.y = pendingFace; pendingFace = null; }
       me.g.position.y = 0;
       me.armL.rotation.z = 0.18;
       me.armR.rotation.z = -0.18;
-      showFrame(me, 0);
+      walkTick(me, 0);
     }
     // 산사처럼 3인칭으로 바짝 붙는다. 방 전체를 내려다보면 모형처럼 보인다.
     orbit.lookAt(me.g.position.x, 1.05, me.g.position.z - 0.6);

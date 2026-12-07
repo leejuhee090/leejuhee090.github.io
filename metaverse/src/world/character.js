@@ -533,6 +533,9 @@ function hideCodeBody(ch) {
     const kid = ch.g.children[i];
     if (keep.indexOf(kid) === -1) kid.visible = false;
   }
+  // 양 모자만 예외다. 모델 위에 그대로 씌운다.
+  // 코드로 만든 몸과 모델의 키를 1.42 로 같게 맞춰 놔서 머리 자리가 맞는다.
+  if (ch.sheep && ch.parts && ch.parts.sheepHood) ch.parts.sheepHood.visible = true;
 }
 
 export function awaitModel(ch) {

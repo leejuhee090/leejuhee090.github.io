@@ -160,12 +160,14 @@ function fillSelect(el, arr) {
 fillSelect($('s1'), WHEN.map(function (x) { return x.t; }));
 fillSelect($('s3'), TARGET.map(function (x) { return x.t; }));
 
-// 수식어는 대상에 따라 모양이 다르다(사람=야무진 / 행위=야무지게).
-// 대상을 바꾸면 목록을 새로 만들고, 쓰던 말이 그 모양으로 없으면 '선택 안 함'으로 돌린다.
+// 수식어 모양은 대상과 기간이 같이 정한다.
+//   대상 — 사람이면 관형형(야무진), 행위면 부사(야무지게)
+//   기간 — 지나간 때면 과거꼴(어젯밤 웃겼던 / 우주에서 가장 웃기는)
+// 둘 중 하나라도 바뀌면 목록을 새로 만들고, 쓰던 말이 없으면 '선택 안 함'으로 돌린다.
 function fillMods() {
   const t = +$('s3').value;
   const keep = $('s2').value;
-  const list = modsFor(t);
+  const list = modsFor(t, +$('s1').value);
   const opts = ['<option value="">선택 안 함</option>'];
   for (let i = 0; i < list.length; i++) {
     opts.push('<option value="' + list[i].i + '">' + list[i].t + '</option>');
@@ -186,9 +188,11 @@ function syncPreview() {
   pick = [+$('s1').value, mv === '' ? NONE : +mv, +$('s3').value];
   $('preview').textContent = '“' + compose(pick[0], pick[1], pick[2]) + '”';
 }
-// 대상이 바뀌면 수식어 모양이 달라지므로 목록을 다시 만든다
-$('s3').addEventListener('change', function () { fillMods(); syncPreview(); });
-['s1', 's2'].forEach(function (id) { $(id).addEventListener('change', syncPreview); });
+// 대상이나 기간이 바뀌면 수식어 모양이 달라지므로 목록을 다시 만든다
+['s1', 's3'].forEach(function (id) {
+  $(id).addEventListener('change', function () { fillMods(); syncPreview(); });
+});
+$('s2').addEventListener('change', syncPreview);
 $('s1').value = pick[0]; $('s3').value = pick[2]; fillMods(); $('s2').value = pick[1];
 syncPreview();
 

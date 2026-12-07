@@ -8,8 +8,9 @@ import { buildStage, buildProps, drawBoard, applyTheme, PODIUM } from './world/s
 import { makeCharacter, applyOutfit, clapTick, awardTick, useModel, useFrames, showFrame, bakeHandClap, useHandsClap, awaitModel, cancelModel, bakeWalk, useWalk, walkTick } from './world/character.js';
 import { loadFitted } from './world/models.js';
 import { Confetti } from './world/confetti.js';
+import { Snow } from './world/snow.js';
 import { Presence, HOLD_SECONDS } from './net/presence.js';
-import { initAudio, resumeAudio, playClap, playClapBurst, playCheer, playBaa, playBell, playWhoosh, setMuted, isMuted } from './audio/synth.js';
+import { initAudio, resumeAudio, playClap, playClapBurst, playCheer, playBaa, playBell, playWhoosh, setMuted, isMuted, setMusicTheme } from './audio/synth.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -93,6 +94,8 @@ buildProps(scene, chairSpots);
 setProgress(0.78, '꽃가루 푸는 중');
 
 const confetti = new Confetti(scene, 250);
+// 눈은 크리스마스에만 내린다. 테마를 바꿀 때 같이 켜고 끈다.
+const snow = new Snow(scene, 900);
 
 // ── 내 캐릭터 ──
 const me = makeCharacter(false);
@@ -366,8 +369,16 @@ $('themeSel').onchange = () => {
   applySceneTheme(scene, theme);
   applyTheme(themeName);
   reskin();
+  applyThemeExtras();
   $('greet').textContent = theme.greeting;
 };
+
+// 장면 밖에 있는 것들 — 눈과 배경음. 테마를 바꿀 때마다 같이 맞춘다.
+function applyThemeExtras() {
+  snow.setVisible(themeName === 'christmas');
+  setMusicTheme(themeName);
+}
+applyThemeExtras();
 $('greet').textContent = theme.greeting;
 
 function claim() {
@@ -479,6 +490,7 @@ function tick() {
 
   // 3. 꽃가루와 학사모
   confetti.update(d, t);
+  snow.update(d, t, me.g.position.x, me.g.position.z);
   if (capToss) capToss.update(d, t);
 
   // 4. 가짜 접속자들이 알아서 치는 박수
@@ -595,7 +607,7 @@ if (invited) {
   };
 }
 
-window.__app = { scene, renderer, orbit, net, audience, confetti, capToss, me, claim, stage };
+window.__app = { scene, renderer, orbit, net, audience, confetti, snow, capToss, me, claim, stage };
 
 // 폰트가 늦게 뜨면 글자 폭 측정이 어긋나 현수막이 잘린다. 로딩 후 다시 그린다.
 if (document.fonts && document.fonts.ready) {

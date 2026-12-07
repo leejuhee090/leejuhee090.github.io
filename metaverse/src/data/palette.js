@@ -76,6 +76,10 @@ export const CURTAIN_FOLD = 0xE6E1D4;
 // 꽃가루 — 빨강 · 파랑 · 노랑 · 초록
 export const CONFETTI = [0xD2574F, 0x5C86C8, 0xE8C85A, 0x7FB356];
 
+// ── 크리스마스 장식 ──
+// 사용자가 고른 다섯 색. 나무와 잔디는 건드리지 않는다.
+export const XMAS = [0x165833, 0x187F42, 0xF88229, 0xE50000, 0x91060D];
+
 export const FLOOR = ENV.grass;
 export const NAVY_LIT = 0x7389C0;
 

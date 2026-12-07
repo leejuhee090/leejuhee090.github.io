@@ -49,7 +49,7 @@ export function getTheme(name) {
 export function themeForDate(d) {
   const m = (d || new Date()).getMonth() + 1;
   const day = (d || new Date()).getDate();
-  if (m === 12 && day >= 10) return 'christmas';
-  if (m === 1 && day <= 20) return 'newyear';
+  if (m === 12) return 'christmas';
+  if (m === 1) return 'newyear';
   return 'default';
 }

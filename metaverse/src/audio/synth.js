@@ -302,21 +302,18 @@ export function playWhoosh() {
   src.connect(hp); hp.connect(g); g.connect(master);
   src.start(now);
 }
-
 // ── 배경음 ──
-// 음원 파일 없이 코드로 만든다. 고른 것은 "대기실 보사" 다.
-// 우쿨렐레로 코드를 뜯고 셰이커를 깐다. 멜로디는 5음계에서 고른다.
+// 음원 파일 없이 코드로 만든다. 테마가 바뀌면 곡도 같이 바뀐다.
+//   default    대기실 보사 — 우쿨렐레에 셰이커
+//   christmas  종소리 캐럴 — 글로켄슈필에 썰매방울
+//   newyear    설 풍경 — 가야금·해금에 장구
+// 세 곡 모두 여기서 직접 지은 가락이다. 있는 노래를 옮긴 것이 아니다.
 // 마디마다 씨앗을 고정하므로 한 바퀴 돌면 똑같은 가락이 돌아온다.
-const MUS_BPM = 92;
-const MUS_SEED = 52;
-const MUS_GAIN = 0.26;
-const MUS_CHORDS = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 61, 64, 67]];
-const MUS_SCALE = [62, 64, 65, 67, 69, 72, 74];
-const MUS_MELODY = 0.45;
 
 let musVerb = null;
 let musBus = null;
 let musTimer = null;
+let musName = 'default';
 
 function getMusVerb() {
   if (musVerb || !ctx) return musVerb;
@@ -348,7 +345,10 @@ function seeded(s) {
   };
 }
 
-function musTone(t, m, dur, gain) {
+// ── 악기 ──
+
+// 뜯는 줄. 우쿨렐레와 가야금은 배음 세기와 끝 처리만 다르다.
+function pluck(t, m, dur, gain, korean) {
   const f = hz(m);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, t);
@@ -356,19 +356,73 @@ function musTone(t, m, dur, gain) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   g.connect(musBus);
   const o = ctx.createOscillator();
-  o.type = 'triangle';
-  o.frequency.value = f;
-  o.connect(g); o.start(t); o.stop(t + dur + 0.05);
-  // 2배음을 먼저 꺼뜨려야 뜯는 소리가 난다
+  o.type = korean ? 'sawtooth' : 'triangle';
+  o.frequency.setValueAtTime(f, t);
+  // 가야금은 뜯고 나서 음이 살짝 내려간다. 이게 없으면 하프 소리가 된다
+  if (korean) o.frequency.exponentialRampToValueAtTime(f * 0.988, t + dur * 0.8);
+  if (korean) {
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2600, t);
+    lp.frequency.exponentialRampToValueAtTime(900, t + dur);
+    o.connect(lp); lp.connect(g);
+  } else {
+    o.connect(g);
+  }
+  o.start(t); o.stop(t + dur + 0.05);
   const o2 = ctx.createOscillator();
   o2.type = 'sine';
   o2.frequency.value = f * 2;
   const g2 = ctx.createGain();
   g2.gain.setValueAtTime(0.0001, t);
-  g2.gain.exponentialRampToValueAtTime(gain * 0.22, t + 0.006);
-  g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.28);
+  g2.gain.exponentialRampToValueAtTime(gain * (korean ? 0.3 : 0.22), t + 0.006);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.3);
   o2.connect(g2); g2.connect(musBus);
   o2.start(t); o2.stop(t + dur + 0.05);
+}
+
+// 쇠로 된 소리. 배음이 음정 배수가 아니어야 종으로 들린다
+function bellTone(t, m, dur, gain) {
+  const f = hz(m);
+  const parts = [[1, 1, 1], [2.76, 0.4, 0.55], [5.4, 0.17, 0.3]];
+  for (let i = 0; i < parts.length; i++) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = f * parts[i][0];
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain * parts[i][1], t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur * parts[i][2]);
+    o.connect(g); g.connect(musBus);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+}
+
+// 켜는 소리. 천천히 들어오고 떨어야 해금이 된다
+function bowed(t, m, dur, gain) {
+  const f = hz(m);
+  const o = ctx.createOscillator();
+  o.type = 'sawtooth';
+  o.frequency.value = f;
+  const vib = ctx.createOscillator();
+  vib.type = 'sine';
+  vib.frequency.value = 5.4;
+  const vg = ctx.createGain();
+  vg.gain.setValueAtTime(0, t);
+  vg.gain.linearRampToValueAtTime(f * 0.014, t + dur * 0.4);
+  vib.connect(vg); vg.connect(o.frequency);
+  vib.start(t); vib.stop(t + dur + 0.05);
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 1.6;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 3000;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.13);
+  g.gain.setValueAtTime(gain, t + dur * 0.72);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(bp); bp.connect(lp); lp.connect(g); g.connect(musBus);
+  o.start(t); o.stop(t + dur + 0.05);
 }
 
 function musBass(t, m, dur, gain) {
@@ -382,57 +436,145 @@ function musBass(t, m, dur, gain) {
   o.connect(g); g.connect(musBus); o.start(t); o.stop(t + dur + 0.05);
 }
 
-function musShaker(t, gain) {
-  const len = Math.floor(ctx.sampleRate * 0.05);
+// 셰이커·썰매방울·장구 채편은 전부 짧은 잡음이다. 거르는 높이만 다르다
+function noiseHit(t, gain, freq, q, secs, kind) {
+  const len = Math.floor(ctx.sampleRate * secs);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
   const s = ctx.createBufferSource();
   s.buffer = buf;
-  const hp = ctx.createBiquadFilter();
-  hp.type = 'highpass';
-  hp.frequency.value = 6200;
+  const fl = ctx.createBiquadFilter();
+  fl.type = kind || 'highpass';
+  fl.frequency.value = freq;
+  fl.Q.value = q || 1;
   const g = ctx.createGain();
   g.gain.value = gain;
-  s.connect(hp); hp.connect(g); g.connect(musBus); s.start(t);
+  s.connect(fl); fl.connect(g); g.connect(musBus); s.start(t);
+}
+
+// 장구 북편 — 낮게 퉁
+function thump(t, gain) {
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(104, t);
+  o.frequency.exponentialRampToValueAtTime(62, t + 0.13);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  o.connect(g); g.connect(musBus);
+  o.start(t); o.stop(t + 0.36);
+}
+
+// ── 곡 ──
+
+const MUSIC = {
+  default: {
+    bpm: 92, steps: 8, swing: 0, seed: 52, verb: 0.2, gain: 0.26,
+    chords: [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 61, 64, 67]],
+    scale: [62, 64, 65, 67, 69, 72, 74],
+    lay: function (t0, bar, spb, step, rnd) {
+      const ch = this.chords[bar % this.chords.length];
+      musBass(t0, ch[0] - 24, spb * 1.6, 0.26);
+      musBass(t0 + spb * 2, ch[0] - 24 + (rnd() < 0.35 ? 7 : 0), spb * 1.4, 0.2);
+      for (let s = 0; s < 8; s++) {
+        const t = t0 + s * step;
+        noiseHit(t, s % 2 ? 0.035 : 0.06, 6200, 1, 0.05);
+        if (s === 0 || s === 3 || s === 6) {
+          for (let c = 0; c < ch.length; c++) pluck(t + c * 0.01, ch[c], spb * 0.8, 0.095, false);
+        }
+        if (rnd() < 0.45) {
+          pluck(t, this.scale[(rnd() * this.scale.length) | 0] + 12, spb * (rnd() < 0.3 ? 1.6 : 0.9), 0.17, false);
+        }
+      }
+    }
+  },
+
+  christmas: {
+    bpm: 76, steps: 8, swing: 0.14, seed: 91, verb: 0.34, gain: 0.24,
+    chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+    scale: [60, 62, 64, 65, 67, 69, 71, 72],
+    lay: function (t0, bar, spb, step, rnd) {
+      const ch = this.chords[bar % this.chords.length];
+      musBass(t0, ch[0] - 24, spb * 1.8, 0.24);
+      musBass(t0 + spb * 2, ch[0] - 24, spb * 1.5, 0.17);
+      for (let s = 0; s < 8; s++) {
+        const t = t0 + s * step + (s % 2 ? step * this.swing : 0);
+        // 썰매방울 — 세게 한 번 약하게 한 번이 굴러가는 느낌을 만든다
+        noiseHit(t, s % 2 ? 0.03 : 0.055, 5200, 1.4, 0.07);
+        if (s === 0 || s === 4) {
+          for (let c = 0; c < ch.length; c++) bellTone(t + c * 0.015, ch[c] + 12, spb * 2.2, 0.075);
+        }
+        if (rnd() < 0.4) {
+          bellTone(t, this.scale[(rnd() * this.scale.length) | 0] + 24, spb * 1.4, 0.1);
+        }
+      }
+    }
+  },
+
+  newyear: {
+    // 굿거리 — 한 마디를 12 로 나누고 1·4·7·10 에 힘이 간다
+    bpm: 66, steps: 12, swing: 0, seed: 17, verb: 0.3, gain: 0.25,
+    // 계면조 다섯 음. 서양 음계로 치면 반음이 끼어 애잔하게 들린다
+    scale: [60, 63, 65, 67, 70, 72, 75],
+    root: [60, 60, 65, 67],
+    lay: function (t0, bar, spb, step, rnd) {
+      const root = this.root[bar % this.root.length];
+      musBass(t0, root - 24, spb * 2.4, 0.22);
+      for (let s = 0; s < 12; s++) {
+        const t = t0 + s * step;
+        // 장구 — 북편은 1·7, 채편은 4·10, 나머지는 잔가락
+        if (s === 0 || s === 6) thump(t, 0.3);
+        if (s === 3 || s === 9) noiseHit(t, 0.1, 2200, 1.5, 0.06, 'bandpass');
+        else if (s % 3 === 2) noiseHit(t, 0.035, 2600, 1.2, 0.04, 'bandpass');
+        // 가야금 — 뜯어서 채운다
+        if (s % 3 === 0 || rnd() < 0.42) {
+          pluck(t, this.scale[(rnd() * this.scale.length) | 0] + 12, spb * (rnd() < 0.3 ? 1.4 : 0.8), 0.15, true);
+        }
+      }
+      // 해금 — 마디마다 한 음을 길게 끈다
+      if (bar % 2 === 0) {
+        bowed(t0 + step * 2, this.scale[(rnd() * 4) | 0] + 12, spb * 2.6, 0.1);
+      } else {
+        bowed(t0 + step * 6, this.scale[2 + ((rnd() * 3) | 0)] + 12, spb * 2.2, 0.09);
+      }
+    }
+  }
+};
+
+// 테마가 바뀌면 곡도 바꾼다. 울리던 중이면 갈아끼운다.
+export function setMusicTheme(name) {
+  const next = MUSIC[name] ? name : 'default';
+  if (next === musName) return;
+  musName = next;
+  if (musBus) { stopMusic(); startMusic(); }
 }
 
 export function startMusic() {
   if (!initAudio() || musBus) return;
+  const P = MUSIC[musName] || MUSIC.default;
   musBus = ctx.createGain();
-  musBus.gain.value = MUS_GAIN;
+  musBus.gain.value = P.gain;
   musBus.connect(master);
   const wet = ctx.createGain();
-  wet.gain.value = 0.2;
+  wet.gain.value = P.verb;
   musBus.connect(wet);
   const rv = getMusVerb();
   if (rv) wet.connect(rv);
 
-  const spb = 60 / MUS_BPM;
-  const step = spb / 2;
-  const bars = MUS_CHORDS.length * 2;
-  const loopSec = bars * 4 * spb;
+  const spb = 60 / P.bpm;
+  const step = spb * (P.steps === 12 ? 4 / 12 : 0.5);
+  const barSec = step * P.steps;
+  const bars = 8;
+  const loopSec = bars * barSec;
   let at = ctx.currentTime + 0.2;
 
-  function layBar(t0, bar) {
-    const rnd = seeded(MUS_SEED + bar * 101);
-    const ch = MUS_CHORDS[bar % MUS_CHORDS.length];
-    musBass(t0, ch[0] - 24, spb * 1.6, 0.26);
-    musBass(t0 + spb * 2, ch[0] - 24 + (rnd() < 0.35 ? 7 : 0), spb * 1.4, 0.2);
-    for (let s = 0; s < 8; s++) {
-      const t = t0 + s * step;
-      musShaker(t, s % 2 ? 0.035 : 0.06);
-      if (s === 0 || s === 3 || s === 6) {
-        for (let c = 0; c < ch.length; c++) musTone(t + c * 0.01, ch[c], spb * 0.8, 0.095);
-      }
-      if (rnd() < MUS_MELODY) {
-        musTone(t, MUS_SCALE[(rnd() * MUS_SCALE.length) | 0] + 12, spb * (rnd() < 0.3 ? 1.6 : 0.9), 0.17);
-      }
-    }
-  }
   function round() {
     if (!musBus) return;
-    for (let b = 0; b < bars; b++) layBar(at + b * 4 * spb, b);
+    for (let b = 0; b < bars; b++) {
+      P.lay(at + b * barSec, b, spb, step, seeded(P.seed + b * 101));
+    }
     at += loopSec;
     musTimer = setTimeout(round, Math.max(200, (at - ctx.currentTime - 0.4) * 1000));
   }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { C, ENV, CARPET, CURTAIN, CURTAIN_FOLD, NAVY_LIT } from '../data/palette.js';
+import { C, ENV, CARPET, CURTAIN, CURTAIN_FOLD, NAVY_LIT, XMAS } from '../data/palette.js';
 import { mat } from '../core/renderer.js';
 
 // 잔디밭 야외 시상식.
@@ -60,9 +60,19 @@ function flat(w, d, m, x, y, z, rx, parent) {
 
 // 같은 모양이 3개 이상이면 인스턴스 하나로 묶는다 — 드로우콜이 개수만큼 늘지 않게.
 // item = [x, y, z, rx, ry, rz, sx, sy, sz] (뒤쪽은 생략 가능)
-function instance(geo, m, items, parent) {
+function instance(geo, m, items, parent, colors) {
   if (!items || items.length === 0) return null;
   const im = new THREE.InstancedMesh(geo, m, items.length);
+  // 색 목록을 주면 한 덩어리 안에서 인스턴스마다 색이 달라진다.
+  // 전구를 색마다 따로 묶으면 드로우콜이 다섯 배로 늘어난다.
+  if (colors && colors.length) {
+    const c = new THREE.Color();
+    for (let i = 0; i < items.length; i++) {
+      c.set(colors[i % colors.length]);
+      im.setColorAt(i, c);
+    }
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  }
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     _p.set(it[0], it[1], it[2]);
@@ -503,11 +513,22 @@ function addTrees(parent, spots) {
   instance(UNIT, mat(C.gold), stars, parent);
 }
 
-function addLights(parent, items) {
-  instance(UNIT, mat(C.gold), items, parent);
+function addLights(parent, items, colors) {
+  instance(UNIT, mat(colors ? 0xFFFFFF : C.gold), items, parent, colors);
 }
 
 // 청사초롱
+// 리스에 다는 열매. 초록 고리만 있으면 밋밋하다
+function addBerries(parent, x, y, z, r) {
+  const items = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * 6.283 + 0.4;
+    items.push([x + Math.cos(a) * r, y + Math.sin(a) * r, z, 0, 0, 0, 0.12, 0.12, 0.12]);
+  }
+  instance(new THREE.SphereGeometry(1, 6, 5), mat(0xFFFFFF), items, parent,
+    [XMAS[3], XMAS[4], XMAS[2]]);
+}
+
 function addLanterns(parent, spots, cordLen) {
   const bodies = [];
   const bands = [];
@@ -611,28 +632,30 @@ function buildThemes(indoor, outdoor) {
   // ── christmas ── 트리·리스·전구 줄
   const cIn = themeGroup('christmas', indoor);
   addTrees(cIn, [[-6.1, STAGE_TOP, -1.1], [6.1, STAGE_TOP, -1.1], [-9.2, 0, -1.5], [9.2, 0, -1.5]]);
-  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.15, 8, 12), mat(ENV.leaf));
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.15, 8, 12), mat(XMAS[0]));
   wreath.position.set(0, 4.95, BACKDROP_Z + 0.4);
   wreath.castShadow = true;
   cIn.add(wreath);
+  addBerries(cIn, 0, 4.95, BACKDROP_Z + 0.42, 0.52);
   const inBulbs = [];
   for (let x = -4.0; x <= 4.01; x += 0.62) inBulbs.push([x, 4.4, -4.3, 0, 0, 0, 0.12, 0.12, 0.12]);
   for (let x = -6.6; x <= 6.61; x += 0.66) inBulbs.push([x, 0.64, -0.14, 0, 0, 0, 0.12, 0.12, 0.12]);
-  addLights(cIn, inBulbs);
+  addLights(cIn, inBulbs, XMAS);
 
   const cOut = themeGroup('christmas', outdoor);
   addTrees(cOut, [[-6.0, 0, 17.0], [6.0, 0, 17.0], [-6.0, 0, 26.0], [6.0, 0, 26.0]]);
-  const gWreath = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.16, 8, 12), mat(ENV.leaf));
+  const gWreath = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.16, 8, 12), mat(XMAS[0]));
   gWreath.position.set(0, 4.95, GATE_Z + 0.5);
   gWreath.castShadow = true;
   cOut.add(gWreath);
+  addBerries(cOut, 0, 4.95, GATE_Z + 0.52, 0.56);
   const outBulbs = [];
   for (let x = -3.2; x <= 3.21; x += 0.64) outBulbs.push([x, 3.95, GATE_Z + 0.42, 0, 0, 0, 0.13, 0.13, 0.13]);
   for (let z = 18.0; z <= 32.1; z += 1.4) {
     outBulbs.push([-2.7, 0.62, z, 0, 0, 0, 0.13, 0.13, 0.13]);
     outBulbs.push([2.7, 0.62, z, 0, 0, 0, 0.13, 0.13, 0.13]);
   }
-  addLights(cOut, outBulbs);
+  addLights(cOut, outBulbs, XMAS);
 
   // ── newyear ── 2026 양의 해. 양과 청사초롱·매듭.
   const nIn = themeGroup('newyear', indoor);

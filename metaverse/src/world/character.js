@@ -93,6 +93,15 @@ function makeHanbokHat(g) {
 
 // 양머리 후드 — 2026 양의 해. 둥근 흰 후드에 작은 말린 뿔과 늘어진 귀.
 // 구 하나를 phi 로 잘라 앞을 열어두면 얼굴이 그 틈으로 보인다.
+// 양 모자는 코드로 만든 몸에 맞춰 만든 것이다. 모양은 그대로 두고 크기만 맞춘다.
+// 재본 값(캐릭터 기준): 모자 지름 0.59 · 모델 머리 0.61~0.64 · 모델 학사모 0.72.
+// 모자가 머리보다 작아서 그냥 씌우면 머리가 뚫고 나온다.
+// 학사모는 모델에 구워져 있어 숨길 수 없으므로, 학사모째 덮을 만큼 키운다.
+//   1.36 배 → 지름 0.80 (학사모 0.72 보다 0.08 넓다)
+//   -0.38 내림 → 돔 중심이 머리 가운데(1.17)에 온다
+const HOOD_FIT = 1.36;
+const HOOD_DROP = -0.38;
+
 function makeSheepHood(g) {
   const root = new THREE.Group();
   g.add(root);
@@ -141,6 +150,15 @@ function makeSheepHood(g) {
     horns: horns,
     tassel: cord
   };
+}
+
+// 모델을 쓸 때만 키워 끼운다. 모델을 못 받아 코드 몸이 보이면 원래 크기 그대로다.
+function fitHood(ch) {
+  const h = ch.parts && ch.parts.sheepHood;
+  if (!h) return;
+  const big = !!(ch.model || ch.frames);
+  h.scale.setScalar(big ? HOOD_FIT : 1);
+  h.position.y = big ? HOOD_DROP : 0;
 }
 
 export function makeCharacter(goldTassel, opts) {
@@ -272,6 +290,7 @@ export function applyOutfit(ch, themeName, variant, sheep) {
   p.cap.visible = !hanbok;
   p.hat.visible = hanbok && !hooded;
   p.sheepHood.visible = hooded;
+  if (hooded) fitHood(ch);
 
   // 금색은 화면당 한 곳. 수상자만 금 태슬, 테마 태슬이 금색이면 관객은 소프트 블랙.
   const tasselColor = ch.goldTassel ? C.gold : (o.tassel === C.gold ? C.black : o.tassel);
@@ -535,7 +554,10 @@ function hideCodeBody(ch) {
   }
   // 양 모자만 예외다. 모델 위에 그대로 씌운다.
   // 코드로 만든 몸과 모델의 키를 1.42 로 같게 맞춰 놔서 머리 자리가 맞는다.
-  if (ch.sheep && ch.parts && ch.parts.sheepHood) ch.parts.sheepHood.visible = true;
+  if (ch.sheep && ch.parts && ch.parts.sheepHood) {
+    ch.parts.sheepHood.visible = true;
+    fitHood(ch);
+  }
 }
 
 export function awaitModel(ch) {

@@ -1,5 +1,5 @@
 // Original PIXEL DAY artwork. All drawing uses integer pixel coordinates.
-export const categories = { top:'상의', bottom:'하의', outer:'아우터', dress:'원피스', shoes:'슈즈', bag:'가방', set:'투피스', accessory:'날씨용품', hat:'모자', jewelry:'주얼리', scarf:'목도리' };
+export const categories = { top:'상의', bottom:'팬츠', skirt:'스커트', outer:'아우터', dress:'원피스', shoes:'슈즈', bag:'가방', set:'투피스', accessory:'날씨용품', hat:'모자', jewelry:'주얼리', scarf:'목도리' };
 export const shell = '#413e39';
 export function surface(w,h) {
   const c=document.createElement('canvas'); c.width=w; c.height=h; return c;
@@ -53,6 +53,9 @@ export function itemSprite(item) {
     }
     if(item.cat==='outer'){box(15,8,2,16,dim);box(11,16,3,2,hi);box(19,16,3,2,hi);for(let y=10;y<24;y+=4)box(17,y,1,1,shell);}
     if(item.style==='puffer') for(let y=11;y<25;y+=4) {box(10,y,13,1,dim);box(11,y+1,11,1,hi)}
+  } else if(item.cat==='skirt') {
+    poly([[9,5],[23,5],[29,27],[3,27]],col);
+    box(9,5,15,2,dim);line(11,10,8,25,hi);line(21,10,24,25,dim);
   } else if(item.cat==='dress'||item.cat==='set') {
     poly([[11,4],[14,3],[16,6],[18,6],[20,3],[23,4],[27,9],[23,13],[21,12],[20,16],[26,28],[7,28],[12,16],[11,12],[8,13],[5,9]],col);
     box(12,13,9,2,dim);line(12,17,10,26,hi);line(20,18,23,26,dim);
@@ -85,7 +88,7 @@ export async function loadItemImages(items) {
 export function drawThumb(canvas,item) {
   canvas.width=40;canvas.height=38;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(itemSprite(item),4,3,32,32);
 }
-const slots={dress:[4,24,32,36],set:[4,24,32,36],shoes:[7,49,24,18],bottom:[9,37,20,23],top:[4,23,30,25],outer:[2,22,34,29],bag:[23,35,13,15],accessory:[6,25,25,15],hat:[5,-4,29,24],jewelry:[10,23,19,20],scarf:[6,25,25,15]};
+const slots={skirt:[9,36,24,23],dress:[4,24,32,36],set:[4,24,32,36],shoes:[7,49,24,18],bottom:[9,37,20,23],top:[4,23,30,25],outer:[2,22,34,29],bag:[23,35,13,15],accessory:[6,25,25,15],hat:[5,-4,29,24],jewelry:[10,23,19,20],scarf:[6,25,25,15]};
 const streetSprite = new Image();
 streetSprite.src = new URL('./assets/street-pixel.png',import.meta.url).href;
 const coffeeSprite = new Image();
@@ -104,10 +107,10 @@ export function character(outfit, appearance={}) {
   box(14,29,12,14,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
   function wear(cat) {const item=outfit[cat];if(!item)return;let s=slots[cat];if(item.style==='umbrella')return;
     const img=itemSprite(item);
-    if(item.sprite){const pos={dress:[6,29,29,26],set:[6,29,29,26],top:[7,29,26,14],outer:[4,28,32,19],bottom:[12,43,16,14],shoes:[8,55,23,5],bag:[25,37,11,12],accessory:[9,28,22,10],hat:[6,1,26,13],jewelry:[13,25,13,12],scarf:[9,28,22,10]}[cat];ctx.drawImage(img,1,1,30,30,...pos);}
+    if(item.sprite){const pos={skirt:[10,39,22,20],dress:[6,29,29,26],set:[6,29,29,26],top:[7,29,26,14],outer:[4,28,32,19],bottom:[12,43,16,14],shoes:[8,55,23,5],bag:[25,37,11,12],accessory:[9,28,22,10],hat:[6,1,26,13],jewelry:[13,25,13,12],scarf:[9,28,22,10]}[cat];ctx.drawImage(img,1,1,img.width-2,img.height-2,...pos);}
     else ctx.drawImage(img,...s);
   }
-  wear('shoes');wear('bottom');wear('top');wear('dress');wear('set');wear('outer');wear('bag');
+  wear('shoes');wear('bottom');wear('skirt');wear('top');wear('dress');wear('set');wear('outer');wear('bag');
   const photoHair=appearance.hair?.sprite&&photos.get(appearance.hair.sprite);
   if(photoHair){
     ctx.drawImage(photoHair,3,0,35,Math.min(44,length+4));

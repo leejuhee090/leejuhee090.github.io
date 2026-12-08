@@ -16,7 +16,7 @@ let selected=today(),month=selected.slice(0,7);
 function toast(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3400)}
 function change(fn){const next=structuredClone(data);fn(next);try{localStorage.setItem(KEY,JSON.stringify(next));data=next;return true}catch{toast('브라우저에 저장할 공간이 없거나 저장이 차단됐어요.');return false}}
 function wearItem(state,item){
-  const alternatives={top:['dress','set'],bottom:['dress','set'],dress:['top','bottom','set'],set:['top','bottom','dress']};
+  const alternatives={top:['dress','set'],bottom:['skirt','dress','set'],skirt:['bottom','dress','set'],dress:['top','bottom','skirt','set'],set:['top','bottom','skirt','dress']};
   for(const other of alternatives[item.cat]||[])delete state.worn[other];
   state.worn[item.cat]=item.id;
 }
@@ -39,7 +39,7 @@ function renderHome(){
     const match=owned.find(i=>i.id===data.worn[cat])||(outfit[cat]&&(owned.find(i=>i.season===rec.season)||owned.find(i=>i.season==='all')));
     if(match)outfit[cat]=match;
   }
-  if(outfit.dress||outfit.set){delete outfit.top;delete outfit.bottom}
+  if(outfit.dress||outfit.set){delete outfit.top;delete outfit.bottom;delete outfit.skirt}else if(outfit.skirt)delete outfit.bottom
   $('friendName').textContent=data.name;$('weatherLocation').textContent=weather.place;$('temperature').textContent=Math.round(weather.temp)+'°';$('weatherDescription').textContent=weather.desc;
   $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice;
   $('metrics').replaceChildren(...['강수확률 '+(weather.prob===null?'정보 없음':weather.prob+'%'),'강수량 '+weather.rain+' mm','풍속 '+weather.wind+' m/s'].map(v=>elem('span',v)));
@@ -275,7 +275,16 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
 if(testing){
   $('testWardrobe').hidden=false;
-  $('testRankingStatus').textContent='확인한 지그재그 상품 목록을 가져올 수 있어요.';
+  try{
+    const response=await fetch('./assets/test-garments.json');
+    if(!response.ok)throw Error('wardrobe');
+    const supplied=await response.json();
+    if(!data.photoGarmentsLoaded)change(s=>{
+      s.items.push(...supplied.filter(item=>!s.items.some(entry=>entry.id===item.id)));
+      s.photoGarmentsLoaded=true;
+    });
+  }catch{toast('사진 의류 테스트 목록을 불러오지 못했어요.')}
+  $('testRankingStatus').textContent='첨부 사진 의류 20개 · 상의, 아우터, 팬츠, 스커트 각 5개';
   $('testRankingFile').onchange=async event=>{
     const file=event.target.files[0];event.target.value='';
     if(!file)return;

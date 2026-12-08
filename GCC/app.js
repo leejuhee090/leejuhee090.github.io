@@ -1,9 +1,10 @@
+import { setupAvatar } from './avatar.js';
 import {categories,drawScene,drawThumb,loadItemImages,wordmark} from './art.js';
 import {setupImport} from './wardrobe.js';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id), KEY='pixelday.web.v1';
-const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울'});
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',appearance:{}});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 let data=read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
 const format=(d,options)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...options}).format(d);
@@ -33,7 +34,7 @@ function renderHome(){
   $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice;
   $('metrics').replaceChildren(...['강수확률 '+(weather.prob===null?'정보 없음':weather.prob+'%'),'강수량 '+weather.rain+' mm','풍속 '+weather.wind+' m/s'].map(v=>elem('span',v)));
   $('landscape').setAttribute('aria-label',data.name+' · '+weather.desc+' · '+Object.values(outfit).map(v=>v.name).join(', '));
-  for(const id of ['landscape','fittingCanvas','widgetCanvas'])drawScene($(id),outfit,state);
+  for(const id of ['landscape','fittingCanvas','widgetCanvas'])drawScene($(id),outfit,state,data.appearance);
   $('widgetTemp').textContent=weather.place+' · '+Math.round(weather.temp)+'° · '+weather.desc;$('widgetInfo').textContent=(outfit.outer||outfit.top).name+' · '+weather.source;
   const rows=$('outfitRows');rows.replaceChildren();
   for(const cat of Object.keys(categories)){const item=outfit[cat];if(!item&&cat!=='outer')continue;
@@ -55,14 +56,14 @@ function closet(){
     actions.append(wear,del);card.append(pic,elem('small',categories[item.cat]),elem('h3',item.name),actions);host.append(card);}
 }
 function saveLook(){const key=today();if(data.records[key]&&!confirm('오늘 기록을 현재 코디로 바꿀까요?'))return;
-  if(change(s=>s.records[key]={weather:{...weather},outfit:structuredClone(outfit),name:data.name,state})){month=key.slice(0,7);selected=key;diary();toast('오늘의 날씨와 코디를 기록했어요.');}}
+  if(change(s=>s.records[key]={weather:{...weather},outfit:structuredClone(outfit),name:data.name,state,appearance:data.appearance})){month=key.slice(0,7);selected=key;diary();toast('오늘의 날씨와 코디를 기록했어요.');}}
 function diary(){
   const [y,m]=month.split('-').map(Number),start=new Date(Date.UTC(y,m-1,1)).getUTCDay(),count=new Date(Date.UTC(y,m,0)).getUTCDate();
   $('calendarMonth').textContent=y+'년 '+m+'월';const grid=$('calendar');grid.replaceChildren(...[...'일월화수목금토'].map(x=>elem('small',x)));
   for(let n=0;n<start;n++)grid.append(elem('span'));for(let d=1;d<=count;d++){const key=month+'-'+String(d).padStart(2,'0'),b=button(d,data.records[key]?'has-record':'',()=>{selected=key;diary()});b.setAttribute('aria-pressed',String(key===selected));b.setAttribute('aria-label',key+(data.records[key]?' 기록 있음':''));grid.append(b)}
   const host=$('recordDetail');host.replaceChildren(elem('p','DAILY RECORD','kicker'),elem('h2',Number(selected.slice(5,7))+'월 '+Number(selected.slice(8))+'일'));
   const r=data.records[selected];if(!r){host.append(elem('p','저장된 코디가 없어요.','empty'));return}
-  const pic=elem('canvas');drawScene(pic,r.outfit,r.state);pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
+  const pic=elem('canvas');drawScene(pic,r.outfit,r.state,r.appearance);pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
 }
 function nextMonth(step){const [y,m]=month.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+step,1));month=d.toISOString().slice(0,7);selected=month+'-01';diary()}
 let paletteCategory='top';
@@ -88,6 +89,11 @@ function renderPalette() {
 }
 function render(){renderHome();renderPalette();closet();diary()}
 function route(){const id=['today','wardrobe','diary'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}window.scrollTo(0,0)}
+setupAvatar({
+  current:()=>data.appearance,
+  preview:(canvas,appearance)=>drawScene(canvas,outfit,null,appearance),
+  save:appearance=>{if(!change(s=>s.appearance=appearance))return false;render();toast('픽셀 친구 외형을 적용했어요.');return true}
+});
 function settings(){ $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
 $('settingsButton').onclick=settings;$('noteButton').onclick=settings;
 $('saveSettings').onclick=()=>{if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value})){render();$('settingsDialog').close();toast('설정을 저장했어요.')}};

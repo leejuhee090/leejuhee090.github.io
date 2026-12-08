@@ -76,8 +76,10 @@ export function drawThumb(canvas,item) {
   canvas.width=40;canvas.height=38;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(itemSprite(item),4,3,32,32);
 }
 const slots={shoes:[7,49,24,18],bottom:[9,37,20,23],top:[4,23,30,25],outer:[2,22,34,29],bag:[23,35,13,15],accessory:[6,25,25,15],hat:[5,-4,29,24],jewelry:[10,23,19,20],scarf:[6,25,25,15]};
-export function character(outfit) {
-  const c=surface(41,65),{box,ctx,poly}=brush(c),skin='#f4c7a4',shadow='#d79e80',hair='#755438';
+export function character(outfit, appearance={}) {
+  const c=surface(41,65),{box,ctx,poly}=brush(c),skin=appearance.face?.color||'#f4c7a4',shadow=appearance.face?tone(skin,-.18):'#d79e80',hair=appearance.hair?.color||'#755438';
+  const length={short:25,bob:33,long:45}[appearance.hair?.shape]||45;
+  const faceInset=appearance.face?.shape==='slim'?2:0;
   box(13,49,5,10,skin);box(22,49,5,10,skin);box(11,58,8,3,shell);box(21,58,8,3,shell);
   box(14,29,12,14,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
   function wear(cat) {const item=outfit[cat];if(!item)return;let s=slots[cat];if(item.style==='umbrella')return;
@@ -86,20 +88,21 @@ export function character(outfit) {
     else ctx.drawImage(img,...s);
   }
   wear('shoes');wear('bottom');wear('top');wear('outer');wear('bag');
-  poly([[7,13],[11,9],[26,9],[31,14],[32,27],[35,43],[29,45],[25,29],[13,29],[10,45],[4,42],[6,25]],hair);
+  poly([[7,13],[11,9],[26,9],[31,14],[32,27],[35,length-2],[29,length],[25,29],[13,29],[10,length],[4,length-3],[6,25]],hair);
   for(const [x,y] of [[7,22],[29,22],[6,29],[30,29],[5,36],[31,36]]){
-    box(x,y,3,7,'#c79b60');box(x+1,y,1,5,'#e9c688');
+    const strand=Math.min(7,length-y-1);if(strand<=0)continue;
+    box(x,y,3,strand,tone(hair,.31));box(x+1,y,1,Math.min(5,strand),tone(hair,.54));
   }
   box(17,26,7,6,shadow);box(18,28,5,3,skin);
-  poly([[10,12],[27,12],[30,16],[30,23],[26,27],[23,29],[16,29],[12,27],[9,23],[9,17]],shadow);
-  poly([[10,13],[26,13],[29,16],[29,23],[25,26],[22,27],[15,26],[11,23]],skin);
+  poly([[10,12],[27,12],[30,16],[30,23],[26,27],[23-faceInset,29],[16+faceInset,29],[12,27],[9,23],[9,17]],shadow);
+  poly([[10,13],[26,13],[29,16],[29,23],[25-faceInset,26],[22-faceInset,27],[15+faceInset,26],[11,23]],skin);
   poly([[6,14],[7,10],[9,9],[10,6],[15,5],[17,3],[23,3],[26,5],[29,6],[30,9],[32,12],[32,19],[29,22],[27,17],[25,16],[24,12],[21,16],[16,16],[17,13],[13,17],[9,18],[9,22],[6,20]],hair);
-  poly([[8,12],[10,8],[16,6],[22,5],[27,8],[20,7],[15,9],[12,9],[11,12]],'#895f48');
-  box(17,5,5,1,'#ae8060');box(8,22,2,4,'#795642');box(29,22,2,5,'#795642');
+  poly([[8,12],[10,8],[16,6],[22,5],[27,8],[20,7],[15,9],[12,9],[11,12]],tone(hair,.25));
+  box(17,5,5,1,tone(hair,.40));box(8,22,2,4,tone(hair,.11));box(29,22,2,5,tone(hair,.11));
   box(12,18,5,5,'#fff5e2');box(23,18,5,5,'#fff5e2');box(13,18,3,4,'#463837');box(24,18,3,4,'#463837');box(13,18,1,1,'#fff');box(24,18,1,1,'#fff');box(15,24,3,1,'#efac8f');box(24,23,3,1,'#efac8f');box(19,24,3,1,'#9d6251');
   wear('accessory');wear('jewelry');wear('scarf');wear('hat');return c;
 }
-export function drawScene(c,outfit,state) {
+export function drawScene(c,outfit,state,appearance) {
   c.width=123;c.height=111;
   const {box,poly,line,ctx}=brush(c);
   function cloud(x,y,color){box(x,y+4,25,6,color);box(x+4,y+1,16,6,color);box(x+8,y,8,5,color)}
@@ -115,7 +118,7 @@ export function drawScene(c,outfit,state) {
   if(state==='thunder')poly([[101,26],[95,38],[101,38],[96,48],[110,34],[103,34],[108,26]],'#e2aa38');
   if(snow)for(let i=0;i<snow;i++){const x=7+i*29%109,y=28+i*17%68;box(x,y,2,2,'#98bfd9');if(i%3===0){box(x-1,y,4,1,'#98bfd9');box(x,y-1,1,4,'#98bfd9')}}
   if(state==='wind'||state==='breeze')for(let i=0;i<(state==='wind'?6:3);i++){const x=i%2?92:8,y=29+i*12;box(x,y,22,1,'#819eab');box(x+21,y-3,3,3,'#819eab');box(x+8,y+3,10,1,'#b2c5cd')}
-  ctx.drawImage(character(outfit),31,7,59,94);
+  ctx.drawImage(character(outfit,appearance),31,7,59,94);
   if(outfit.accessory?.style==='umbrella')ctx.drawImage(itemSprite(outfit.accessory),67,22,44,44);
 }
 export function wordmark(canvas) {

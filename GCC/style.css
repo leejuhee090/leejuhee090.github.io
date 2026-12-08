@@ -50,3 +50,6 @@
   #today .palette{flex-wrap:wrap}
   #today .swatch{width:13px}
 }
+.avatar-editor{margin:12px 0;padding:10px;border:1px solid #ddd;border-radius:8px;min-width:0}
+#avatarPhoto{display:block;width:auto;max-width:100%;height:auto;max-height:270px;margin:8px auto;cursor:crosshair;image-rendering:auto}
+#avatarPreview{display:block;width:123px;margin:6px auto}

@@ -80,7 +80,7 @@
 <div id="partsHairControls" hidden><label class="field">스타일 이름<input id="partsHairName" maxlength="32" placeholder="예: 내 단발, 사진 속 레이어드컷"></label><label class="field">캐릭터 머리 모양<select id="partsHairShape"><option value="straight">긴 생머리</option><option value="long">긴 웨이브</option><option value="bob">단발</option><option value="short">짧은 머리</option></select></label><button class="button" id="extractHair">머리 자동 분리</button> <button class="button" id="storeHair" disabled>머리 옷장에 저장</button></div>
 <canvas id="partsPhoto" tabindex="0" aria-label="사진에서 원하는 사람이나 소품을 누르세요. 키보드는 방향키로 이동하고 Enter로 선택합니다."></canvas>
 <canvas id="partsPreview" role="img" aria-label="적용 전 캐릭터 미리보기"></canvas>
-<p id="partsSummary"></p><button class="button" id="clearParts">선택 초기화</button>
+<p id="partsSummary"></p><button class="button" id="redrawAvatar" hidden>기준 그림체로 다시 그리기 (CPU)</button><button class="button" id="clearParts">선택 초기화</button>
 </div><p id="partsStatus" role="status"></p><button class="primary" id="partsApply" disabled>선택한 부분 적용</button></dialog>
 <script type="module" src="./app.js"></script>
 </body></html>

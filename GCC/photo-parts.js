@@ -5,7 +5,60 @@ export function setupPhotoParts({preview,save,saveHair}) {
   const byId=id=>document.getElementById(id);
   const dialog=byId('partsDialog'), photo=byId('partsPhoto'), file=byId('partsFile');
   const part=byId('partType'), status=byId('partsStatus'), apply=byId('partsApply');
-  let raw, pending={}, revision=0, ready=false;
+  let raw, pending={}, revision=0, ready=false, personPhoto, redrawRequest;
+  const redraw=byId('redrawAvatar');
+  let redrawAvailable=false;
+  if(['127.0.0.1','localhost'].includes(location.hostname)){
+    fetch('/api/avatar/status').then(r=>r.json()).then(r=>{redrawAvailable=r.available===true;updateRedraw()}).catch(()=>{});
+  }
+  function updateRedraw(){redraw.hidden=!redrawAvailable||!personPhoto||part.value!=='person';redraw.disabled=Boolean(redrawRequest)}
+  function cancelRedraw(){redrawRequest?.abort();redrawRequest=null;personPhoto=null;updateRedraw()}
+  function removeGeneratedBackdrop(image){
+    const c=surface(image.width,image.height),ctx=c.getContext('2d');ctx.drawImage(image,0,0);
+    const pixels=ctx.getImageData(0,0,c.width,c.height),{data}=pixels;
+    const visited=new Uint8Array(c.width*c.height),queue=new Int32Array(visited.length);
+    let head=0,tail=0;
+    function visit(i){
+      if(visited[i])return;
+      const j=i*4;
+      if(data[j+3]>10&&(data[j]<120||data[j+2]<120||Math.min(data[j],data[j+2])-data[j+1]<60))return;
+      visited[i]=1;queue[tail++]=i;data[j+3]=0;
+    }
+    for(let x=0;x<c.width;x++){visit(x);visit((c.height-1)*c.width+x)}
+    for(let y=0;y<c.height;y++){visit(y*c.width);visit(y*c.width+c.width-1)}
+    while(head<tail){const i=queue[head++],x=i%c.width;if(x>0)visit(i-1);if(x<c.width-1)visit(i+1);if(i>=c.width)visit(i-c.width);if(i+c.width<visited.length)visit(i+c.width)}
+    if(tail<visited.length*.15||tail>visited.length*.98)throw Error('background');
+    ctx.putImageData(pixels,0,0);
+    let left=c.width,top=c.height,right=-1,bottom=-1;
+    for(let i=0;i<visited.length;i++)if(data[i*4+3]>128){
+      const x=i%c.width,y=Math.floor(i/c.width);
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    if(right<left||bottom<top)throw Error('empty');
+    const sprite=surface(right-left+3,bottom-top+3);
+    sprite.getContext('2d').drawImage(c,left,top,right-left+1,bottom-top+1,1,1,right-left+1,bottom-top+1);
+    return sprite.toDataURL('image/png');
+  }
+  redraw.onclick=async()=>{
+    if(!personPhoto||redrawRequest)return;
+    const controller=new AbortController();redrawRequest=controller;updateRedraw();apply.disabled=true;
+    status.textContent='CPU에서 픽셀 일러스트를 그리고 있어요. 완료될 때까지 이 창을 열어 주세요.';
+    try{
+      const response=await fetch('/api/avatar',{method:'POST',headers:{'Content-Type':'image/png'},body:personPhoto,signal:controller.signal});
+      if(!response.ok)throw Error('request');
+      const url=URL.createObjectURL(await response.blob());
+      try{
+        const image=new Image();image.src=url;await image.decode();
+        if(controller.signal.aborted)return;
+        pending={...pending,person:{sprite:removeGeneratedBackdrop(image)}};
+        await refresh();status.textContent='다시 그린 결과를 확인하고 적용해 주세요.';
+      }finally{URL.revokeObjectURL(url)}
+    }catch{
+      if(!controller.signal.aborted){status.textContent='그리기 또는 배경 제거에 실패했어요. 기존 미리보기를 유지했어요.';apply.disabled=!Object.keys(pending).length}
+    }finally{
+      if(redrawRequest===controller){redrawRequest=null;updateRedraw()}
+    }
+  };
   const labels={person:'캐릭터',bag:'가방',coffee:'커피',hair:'머리'};
   function refresh(){
     byId('partsSummary').textContent=Object.keys(pending).map(k=>labels[k]).join(', ');
@@ -39,13 +92,16 @@ export function setupPhotoParts({preview,save,saveHair}) {
       pixels.data[i+3]=255;
     }
     out.putImageData(pixels,0,0);
-    return {sprite:sprite.toDataURL('image/png')};
+    const cropped=surface(widthInPhoto,heightInPhoto);
+    cropped.getContext('2d').drawImage(cutout,left,top,widthInPhoto,heightInPhoto,0,0,widthInPhoto,heightInPhoto);
+    return {sprite:sprite.toDataURL('image/png'),cropped};
   }
   function guide(){
     status.textContent=part.value==='person'?'사진에서 본인의 몸통을 눌러 주세요. 선택한 영역만 캐릭터로 만들어요.':part.value==='hair'?'머리 자동 분리를 눌러 주세요.':'사진에서 '+labels[part.value]+' 안쪽을 눌러 주세요.';
   }
   async function extract(key,x,y){
     if(!ready)return;
+    if(key==='person')cancelRedraw();
     const token=++revision;
     status.textContent=labels[key]+' 영역을 분리하는 중입니다.';
     try{
@@ -55,6 +111,13 @@ export function setupPhotoParts({preview,save,saveHair}) {
       const item=key==='person'?pixelPerson(image,mask):mask&&itemFromMask(image,mask);
       if(!item){status.textContent='대상을 찾지 못했습니다. 선명한 사진이나 다른 지점을 사용해 주세요.';return;}
       const selected=key==='person'?item:key==='hair'?{color:item.color,shape:byId('partsHairShape').value,sprite:item.sprite}:{color:item.color,sprite:item.sprite};
+      if(key==='person'){
+        const cropped=await new Promise(resolve=>item.cropped.toBlob(resolve,'image/png'));
+        if(token!==revision)return;
+        personPhoto=cropped;
+        delete selected.cropped;
+        updateRedraw();
+      }
       pending={...pending,[key]:selected};
       await refresh();
       if(token===revision)status.textContent=labels[key]+'을 미리보기에 추가했습니다. 다른 부분을 선택할 수 있습니다.';
@@ -65,7 +128,7 @@ export function setupPhotoParts({preview,save,saveHair}) {
   async function openFile(selected){
     if(!selected)return;
     const token=++revision;
-    ready=false;pending={};byId('partsWork').hidden=true;file.value='';refresh();
+    cancelRedraw();ready=false;pending={};byId('partsWork').hidden=true;file.value='';refresh();
     const url=URL.createObjectURL(selected);
     try{
       const img=new Image();img.src=url;await img.decode();if(token!==revision)return;
@@ -78,7 +141,7 @@ export function setupPhotoParts({preview,save,saveHair}) {
     finally{URL.revokeObjectURL(url)}
   }
   file.onchange=()=>openFile(file.files[0]);
-  part.onchange=()=>{revision++;byId('partsHairControls').hidden=part.value!=='hair';guide()};
+  part.onchange=()=>{revision++;if(redrawRequest)cancelRedraw();updateRedraw();byId('partsHairControls').hidden=part.value!=='hair';guide()};
   photo.onclick=e=>{
     if(!ready||part.value==='hair')return;
     const rect=photo.getBoundingClientRect();
@@ -97,11 +160,11 @@ export function setupPhotoParts({preview,save,saveHair}) {
   };
   byId('extractHair').onclick=()=>extract('hair',0,0);
   byId('partsHairShape').onchange=e=>{if(pending.hair){pending.hair.shape=e.target.value;refresh()}};
-  byId('clearParts').onclick=()=>{revision++;pending={};refresh();guide()};
+  byId('clearParts').onclick=()=>{revision++;cancelRedraw();pending={};refresh();guide()};
   byId('storeHair').onclick=()=>{
     if(pending.hair&&saveHair({...pending.hair,name:byId('partsHairName').value.trim()}))dialog.close();
   };
   apply.onclick=()=>{if(save(pending.hair?{...pending,hair:{...pending.hair,name:byId('partsHairName').value.trim()}}:pending))dialog.close()};
-  dialog.addEventListener('close',()=>{revision++;ready=false;raw=null;pending={};photo.width=1;photo.height=1;file.value='';byId('partsHairName').value='';byId('storeHair').disabled=true;apply.disabled=true;status.textContent='';byId('partsWork').hidden=true});
+  dialog.addEventListener('close',()=>{revision++;cancelRedraw();ready=false;raw=null;pending={};photo.width=1;photo.height=1;file.value='';byId('partsHairName').value='';byId('storeHair').disabled=true;apply.disabled=true;status.textContent='';byId('partsWork').hidden=true});
   return {openFile};
 }

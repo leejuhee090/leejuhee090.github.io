@@ -1,0 +1,28 @@
+export const cities={'서울':[37.57,126.98],'부산':[35.18,129.08],'인천':[37.46,126.71],'대구':[35.87,128.6],'대전':[36.35,127.38],'광주':[35.16,126.85],'울산':[35.54,129.31],'세종':[36.48,127.29],'춘천':[37.88,127.73],'강릉':[37.75,128.88],'수원':[37.26,127.03],'청주':[36.64,127.49],'전주':[35.82,127.15],'제주':[33.5,126.53]};
+export const samples={mild:{label:'맑은 날',desc:'맑음',temp:18,feel:17,prob:10,rain:0,wind:2.2,code:0},rain:{label:'비 오는 날',desc:'비',temp:16,feel:14,prob:85,rain:2.8,wind:3.5,code:61},cold:{label:'추운 날',desc:'구름 조금',temp:1,feel:-4,prob:10,rain:0,wind:5.8,code:2},hot:{label:'더운 날',desc:'맑음',temp:30,feel:32,prob:5,rain:0,wind:1.4,code:0},wind:{label:'바람 부는 날',desc:'구름 많음',temp:17,feel:12,prob:15,rain:0,wind:8,code:3}};
+export function example(key){return {...samples[key],place:'서울',source:'예시 날씨',sample:key}}
+export async function readWeather(lat,lon,place,signal){
+  const fields=['temperature_2m','apparent_temperature','precipitation','weather_code','wind_speed_10m'];
+  const params=new URLSearchParams({latitude:lat.toFixed(2),longitude:lon.toFixed(2),current:fields.join(','),hourly:'precipitation_probability',wind_speed_unit:'ms',timezone:'Asia/Seoul',forecast_days:'1'});
+  const res=await fetch('https://api.open-meteo.com/v1/forecast?'+params,{signal});if(!res.ok)throw Error('weather');
+  const data=await res.json(),c=data.current;if(!c||!fields.every(key=>Number.isFinite(c[key])))throw Error('weather');
+  const idx=data.hourly?.time?.indexOf(c.time.slice(0,13)+':00'),prob=data.hourly?.precipitation_probability?.[idx]??null,code=c.weather_code;
+  const desc=code===0?'맑음':code<=2?'구름 조금':code===3?'흐림':code<=48?'안개':code>=95?'뇌우':(code>=71&&code<=77)||code===85||code===86?'눈':'비';
+  return {place,source:'Open-Meteo '+c.time.slice(11,16)+' KST',temp:c.temperature_2m,feel:c.apparent_temperature,prob,rain:c.precipitation,wind:c.wind_speed_10m,code,desc};
+}
+const piece=(cat,name,color,style)=>({cat,name,color,style});
+export function recommend(w) {
+  const wet=w.rain>0||w.prob>=60||w.code>=51,cold=w.feel<=6,hot=w.feel>=26,wind=w.wind>=6;
+  const state=wet?'rain':cold?'cold':hot?'hot':wind?'wind':'mild';
+  const outfit={
+    top:piece('top',cold?'도톰한 니트':hot?'반소매 티셔츠':'코튼 긴소매 티',cold?'#a8836b':hot?'#b8d3b8':'#e1caa6',hot?'tee':'long'),
+    bottom:piece('bottom',hot?'린넨 반바지':cold?'기모 팬츠':'스트레이트 팬츠',hot?'#b5a482':'#687c83',hot?'shorts':'pants'),
+    shoes:piece('shoes',wet?'방수 부츠':cold?'안감 부츠':'캔버스 운동화',wet?'#9c825b':'#e0d2b2','shoe')};
+  if(cold)outfit.outer=piece('outer','도톰한 패딩','#8d9d86','puffer');
+  else if(wet||wind||w.feel<20)outfit.outer=piece('outer',wet?'레인코트':wind?'바람막이':'세이지 카디건',wet?'#c6a05c':wind?'#6e90a0':'#87a086','jacket');
+  if(wet)outfit.accessory=piece('accessory','접이식 우산','#b97253','umbrella');
+  else if(cold)outfit.accessory=piece('accessory','울 머플러','#b87759','scarf');
+  else outfit.bag=piece('bag','미니 크로스백','#b67c56','bag');
+  const note=cold?'체감온도가 낮아요. 도톰한 겉옷을 챙겨요.':hot?'통풍이 잘되는 얇은 옷을 입기 좋은 날이에요.':wind?'바람이 강해요. 가벼운 바람막이를 걸쳐요.':w.feel<20?'선선한 공기에 가벼운 겉옷 한 겹이 잘 어울려요.':'가벼운 상의에 편한 팬츠를 매치해요.';
+  return {outfit,state,advice:note+(wet?' 우산과 방수 신발도 챙겨요.':'')};
+}

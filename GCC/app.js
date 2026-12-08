@@ -1,0 +1,96 @@
+import {categories,drawScene,drawThumb,loadItemImages,wordmark} from './art.js';
+import {setupImport} from './wardrobe.js';
+import {cities,samples,example,readWeather,recommend} from './weather.js';
+import {icons} from './icons.js';
+const $=id=>document.getElementById(id), KEY='pixelday.web.v1';
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울'});
+function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
+let data=read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
+const format=(d,options)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...options}).format(d);
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+let selected=today(),month=selected.slice(0,7);
+function toast(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3400)}
+function change(fn){const next=structuredClone(data);fn(next);try{localStorage.setItem(KEY,JSON.stringify(next));data=next;return true}catch{toast('브라우저에 저장할 공간이 없거나 저장이 차단됐어요.');return false}}
+function elem(tag,txt='',cls=''){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
+function button(text,cls,fn){const e=elem('button',text,cls);e.type='button';e.onclick=fn;return e}
+function show(id){$(id).showModal()}
+function note(){
+  const good=['천천히 걸어도 오늘의 속도는 내 것이에요.','작은 걸음 하나도 오늘의 기록이 돼요.','마음에 드는 색 하나를 입고 나가 봐요.','익숙한 길에서도 새로운 풍경을 만나요.','잠깐 쉬어 가도 괜찮은 하루예요.','오늘은 나에게 다정한 말을 건네요.','지금 할 수 있는 만큼이면 충분해요.'];
+  const fortune=['익숙한 조합에 새 색을 더하면 기분 좋은 발견이 있겠어요.','가벼운 인사가 반가운 대화로 이어질 수 있어요.','차분하게 고른 한 가지가 하루를 편하게 해줘요.','작은 변화를 시도하기 좋은 날이에요.','좋아하는 소품이 기분 전환을 도와줄 거예요.'];
+  const day=Math.floor(Date.parse(today()+'T00:00:00Z')/86400000),colors=[['세이지 그린','#668775'],['살구빛 적갈색','#b97055'],['안개 블루','#708cab'],['머스터드','#c9a354']];
+  return {text:data.note==='fortune'?fortune[day%fortune.length]:good[day%good.length],color:colors[day%colors.length]};
+}
+function renderHome(){
+  const rec=recommend(weather);state=rec.state;outfit=rec.outfit;
+  const entry=note(),accent=data.point!=='auto'?data.point:data.note==='fortune'?entry.color[1]:null;
+  if(accent){const target=outfit.accessory||outfit.bag||outfit.top;target.color=accent}
+  for(const cat of Object.keys(categories)){
+    const owned=data.items.filter(i=>i.cat===cat);
+    const match=owned.find(i=>i.id===data.worn[cat])||(outfit[cat]&&(owned.find(i=>i.season===state)||owned.find(i=>i.season==='all')));
+    if(match)outfit[cat]=match;
+  }
+  $('friendName').textContent=data.name;$('weatherLocation').textContent=weather.place;$('temperature').textContent=Math.round(weather.temp)+'°';$('weatherDescription').textContent=weather.desc;
+  $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice;
+  $('metrics').replaceChildren(...['강수확률 '+(weather.prob===null?'정보 없음':weather.prob+'%'),'강수량 '+weather.rain+' mm','풍속 '+weather.wind+' m/s'].map(v=>elem('span',v)));
+  $('landscape').setAttribute('aria-label',data.name+' · '+weather.desc+' · '+Object.values(outfit).map(v=>v.name).join(', '));
+  for(const id of ['landscape','fittingCanvas','widgetCanvas'])drawScene($(id),outfit,state);
+  $('widgetTemp').textContent=weather.place+' · '+Math.round(weather.temp)+'° · '+weather.desc;$('widgetInfo').textContent=(outfit.outer||outfit.top).name+' · '+weather.source;
+  const rows=$('outfitRows');rows.replaceChildren();
+  for(const cat of Object.keys(categories)){const item=outfit[cat];if(!item&&cat!=='outer')continue;
+    const row=elem('div','','outfit-row'),pic=elem('canvas');pic.setAttribute('aria-hidden','true');if(item)drawThumb(pic,item);else {pic.width=30;pic.height=29;}
+    row.append(pic,elem('span',cat==='accessory'?'소품':categories[cat],'label'),elem('strong',item?item.name:'가볍게 생략'));rows.append(row);}
+  $('autoDress').hidden=!Object.keys(data.worn).length;
+  const colors=[...new Set(Object.values(outfit).map(x=>x.color))];$('swatches').replaceChildren(...colors.map(col=>{const s=elem('span','','swatch');s.style.background=col;s.title=col;s.setAttribute('aria-label',col);return s}));
+  $('messageCard').hidden=data.note==='off';$('noteTitle').textContent=data.note==='fortune'?'오늘의 운세':'오늘의 좋은 말';$('noteText').textContent=entry.text;$('noteColor').textContent=data.note==='fortune'?'오늘의 컬러 · '+entry.color[0]+' | 재미로 보는 운세예요.':'';
+  $('todayDate').textContent=format(new Date(),{month:'long',day:'numeric',weekday:'long'});
+}
+function closet(){
+  $('itemCount').textContent=data.items.length;$('closetFilters').replaceChildren(...Object.entries({all:'전체',...categories}).map(([key,label])=>{const b=button(label,'chip',()=>{filter=key;closet()});b.setAttribute('aria-pressed',String(filter===key));return b}));
+  const items=data.items.filter(i=>filter==='all'||filter===i.cat),host=$('items');host.replaceChildren();host.className=items.length?'itemgrid':'empty';
+  if(!items.length){const icon=elem('i');icon.dataset.icon='hanger';host.append(icon,elem('strong',data.items.length?'이 종류의 옷은 아직 없어요.':'첫 번째 옷을 등록해 보세요.'),elem('p','옷 사진에서 만든 픽셀 아이템을 여기에 모아요.'));icons(host);return}
+  for(const item of items){const card=elem('article','','piece'),pic=elem('canvas');drawThumb(pic,item);
+    const worn=outfit[item.cat]?.id===item.id,actions=elem('div','','actions');
+    const wear=button(worn?'착용 중':'입히기','chip',()=>{if(change(s=>s.worn[item.cat]=item.id)){render();toast(item.name+' 착용했어요.')}});wear.setAttribute('aria-pressed',String(worn));
+    const del=button('삭제','chip',()=>{if(!confirm('옷장에서 이 아이템을 삭제할까요? 저장했던 날짜의 코디에는 남습니다.'))return;if(change(s=>{s.items=s.items.filter(i=>i.id!==item.id);if(s.worn[item.cat]===item.id)delete s.worn[item.cat]}))render()});
+    actions.append(wear,del);card.append(pic,elem('small',categories[item.cat]),elem('h3',item.name),actions);host.append(card);}
+}
+function saveLook(){const key=today();if(data.records[key]&&!confirm('오늘 기록을 현재 코디로 바꿀까요?'))return;
+  if(change(s=>s.records[key]={weather:{...weather},outfit:structuredClone(outfit),name:data.name,state})){month=key.slice(0,7);selected=key;diary();toast('오늘의 날씨와 코디를 기록했어요.');}}
+function diary(){
+  const [y,m]=month.split('-').map(Number),start=new Date(Date.UTC(y,m-1,1)).getUTCDay(),count=new Date(Date.UTC(y,m,0)).getUTCDate();
+  $('calendarMonth').textContent=y+'년 '+m+'월';const grid=$('calendar');grid.replaceChildren(...[...'일월화수목금토'].map(x=>elem('small',x)));
+  for(let n=0;n<start;n++)grid.append(elem('span'));for(let d=1;d<=count;d++){const key=month+'-'+String(d).padStart(2,'0'),b=button(d,data.records[key]?'has-record':'',()=>{selected=key;diary()});b.setAttribute('aria-pressed',String(key===selected));b.setAttribute('aria-label',key+(data.records[key]?' 기록 있음':''));grid.append(b)}
+  const host=$('recordDetail');host.replaceChildren(elem('p','DAILY RECORD','kicker'),elem('h2',Number(selected.slice(5,7))+'월 '+Number(selected.slice(8))+'일'));
+  const r=data.records[selected];if(!r){host.append(elem('p','저장된 코디가 없어요.','empty'));return}
+  const pic=elem('canvas');drawScene(pic,r.outfit,r.state);pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
+}
+function nextMonth(step){const [y,m]=month.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+step,1));month=d.toISOString().slice(0,7);selected=month+'-01';diary()}
+function render(){renderHome();closet();diary()}
+function route(){const id=['today','wardrobe','diary'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}window.scrollTo(0,0)}
+function settings(){ $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
+$('settingsButton').onclick=settings;$('noteButton').onclick=settings;
+$('saveSettings').onclick=()=>{if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value})){render();$('settingsDialog').close();toast('설정을 저장했어요.')}};
+$('weatherButton').onclick=()=>{$('weatherStatus').textContent='';$('city').value=data.city;show('weatherDialog')};
+$('city').replaceChildren(...Object.keys(cities).map(c=>new Option(c,c)));
+function cancelWeather(){request++;controller?.abort()}
+async function getLive(useGPS){
+  cancelWeather();const id=request;controller=new AbortController();const signal=controller.signal;
+  $('weatherStatus').textContent=useGPS?'현재 위치를 확인하고 있어요.':'지역 날씨를 불러오고 있어요.';
+  let timeout;try{let place=$('city').value,[lat,lon]=cities[place];
+    if(useGPS){if(!navigator.geolocation)throw Error('location');const p=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:9000,maximumAge:300000}));place='현재 위치';lat=p.coords.latitude;lon=p.coords.longitude;}
+    if(id!==request)return;timeout=setTimeout(()=>controller.abort(),12000);const w=await readWeather(lat,lon,place,signal);if(id!==request)return;
+    weather=w;change(s=>{if(!useGPS)s.city=place;s.worn={}});render();$('weatherDialog').close();toast('날씨에 맞춰 코디를 바꿨어요.');
+  }catch(e){if(id===request)$('weatherStatus').textContent=(e?.code===1?'위치 권한을 거부했어요. 지역을 직접 선택해 주세요.':e?.code===2||e?.code===3||e.message==='location'?'현재 위치를 확인할 수 없어요. 지역을 직접 선택해 주세요.':'날씨를 받지 못했어요. 다시 시도하거나 예시 날씨를 선택해 주세요.')}
+  finally{clearTimeout(timeout)}
+}
+$('weatherDialog').addEventListener('close',cancelWeather);$('loadCity').onclick=()=>getLive(false);$('useLocation').onclick=()=>getLive(true);
+$('examples').replaceChildren(...Object.entries(samples).map(([k,v])=>button(v.label,'chip',()=>{cancelWeather();weather=example(k);change(s=>s.worn={});render();$('weatherDialog').close()})));
+$('widgetButton').onclick=()=>show('widgetDialog');$('widgetDetail').onclick=()=>{$('widgetDialog').close();$('saveLook').focus()};
+$('autoDress').onclick=()=>{if(change(s=>s.worn={}))render()};
+$('saveLook').onclick=saveLook;$('saveToday').onclick=saveLook;$('prevMonth').onclick=()=>nextMonth(-1);$('nextMonth').onclick=()=>nextMonth(1);
+$('addItem').onclick=()=>{$('itemCategory').selectedIndex=0;$('season').value='all';show('importDialog')};$('openAlbum').onclick=()=>$('album').click();$('openCamera').onclick=()=>$('camera').click();
+setupImport(async item=>{item.season=$('season').value;if(!change(s=>s.items.unshift(item)))return;$('importDialog').close();await loadItemImages([item]);filter='all';render();toast('내 옷장에 저장했어요.')});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
+window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
+await loadItemImages([...data.items,...Object.values(data.records).flatMap(r=>Object.values(r.outfit))]);render();

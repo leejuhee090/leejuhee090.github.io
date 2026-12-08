@@ -112,8 +112,10 @@ $('applyReference').onclick=()=>{
 function partAppearance(parts){
   const current=data.appearance||{};
   const reference={...current.reference};
+  const {person,...pieces}=parts;
   for(const key of Object.keys(parts))reference[key]=false;
-  return {...current,reference,photoParts:{...current.photoParts,...parts},
+  return {...current,reference,photoParts:{...current.photoParts,...pieces},
+    ...(person?{baseSprite:person.sprite}:{}),
     ...(parts.hair?{hair:{...parts.hair}}:{})};
 }
 let partPreviewRevision=0;
@@ -121,7 +123,7 @@ setupPhotoParts({
   preview:async(canvas,parts)=>{
     const revision=++partPreviewRevision;
     await loadItemImages(Object.values(parts));
-    if(revision===partPreviewRevision)drawScene(canvas,outfit,state,partAppearance(parts));
+    if(revision===partPreviewRevision)drawScene(canvas,outfit,parts.person?null:state,partAppearance(parts));
   },
   saveHair:hair=>{
     if(!change(s=>rememberHair(s,hair)))return false;
@@ -134,7 +136,13 @@ setupPhotoParts({
     return true;
   }
 });
-$('openParts').onclick=()=>{$('settingsDialog').close();show('partsDialog')};
+function openPhotoParts(mode){
+  $('partType').value=mode;
+  $('partType').dispatchEvent(new Event('change'));
+  $('settingsDialog').close();show('partsDialog');
+}
+$('openParts').onclick=()=>openPhotoParts('bag');
+$('makePhotoAvatar').onclick=()=>openPhotoParts('person');
 function rememberHair(state,hair){
   if(hair.sprite){
     state.hairLibrary.push({...hair,id:crypto.randomUUID(),name:hair.name||'머리 스타일 '+(state.hairLibrary.length+1)});

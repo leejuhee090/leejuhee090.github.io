@@ -6,15 +6,43 @@ export function setupPhotoParts({preview,save,saveHair}) {
   const dialog=byId('partsDialog'), photo=byId('partsPhoto'), file=byId('partsFile');
   const part=byId('partType'), status=byId('partsStatus'), apply=byId('partsApply');
   let raw, pending={}, revision=0, ready=false;
-  const labels={bag:'가방',coffee:'커피',hair:'머리'};
+  const labels={person:'캐릭터',bag:'가방',coffee:'커피',hair:'머리'};
   function refresh(){
     byId('partsSummary').textContent=Object.keys(pending).map(k=>labels[k]).join(', ');
     apply.disabled=!Object.keys(pending).length;
     byId('storeHair').disabled=!pending.hair;
     return preview(byId('partsPreview'),pending);
   }
+  function pixelPerson(image,mask){
+    const {width,height,data}=image;
+    if(!mask)return null;
+    let left=width,top=height,right=-1,bottom=-1;
+    const cutout=surface(width,height),ctx=cutout.getContext('2d');
+    const isolated=ctx.createImageData(width,height);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const i=y*width+x,j=i*4;
+      if(!mask[i]||data[j+3]<128)continue;
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+      isolated.data.set(data.subarray(j,j+4),j);
+    }
+    if(right-left<8||bottom-top<12)return null;
+    ctx.putImageData(isolated,0,0);
+    const widthInPhoto=right-left+1,heightInPhoto=bottom-top+1;
+    const scale=Math.min(72/heightInPhoto,72/widthInPhoto,1);
+    const sprite=surface(Math.max(1,Math.round(widthInPhoto*scale))+2,Math.max(1,Math.round(heightInPhoto*scale))+2);
+    const out=sprite.getContext('2d');
+    out.drawImage(cutout,left,top,widthInPhoto,heightInPhoto,1,1,sprite.width-2,sprite.height-2);
+    const pixels=out.getImageData(0,0,sprite.width,sprite.height);
+    for(let i=0;i<pixels.data.length;i+=4){
+      if(pixels.data[i+3]<144){pixels.data.fill(0,i,i+4);continue}
+      for(let c=0;c<3;c++)pixels.data[i+c]=Math.min(255,Math.round(pixels.data[i+c]/16)*16);
+      pixels.data[i+3]=255;
+    }
+    out.putImageData(pixels,0,0);
+    return {sprite:sprite.toDataURL('image/png')};
+  }
   function guide(){
-    status.textContent=part.value==='hair'?'머리 자동 분리를 눌러 주세요.':'사진에서 '+labels[part.value]+' 안쪽을 눌러 주세요.';
+    status.textContent=part.value==='person'?'사진에서 본인의 몸통을 눌러 주세요. 선택한 영역만 캐릭터로 만들어요.':part.value==='hair'?'머리 자동 분리를 눌러 주세요.':'사진에서 '+labels[part.value]+' 안쪽을 눌러 주세요.';
   }
   async function extract(key,x,y){
     if(!ready)return;
@@ -24,9 +52,9 @@ export function setupPhotoParts({preview,save,saveHair}) {
       const mask=await selectMask(raw,x,y,key==='hair');
       if(token!==revision)return;
       const image=raw.getContext('2d').getImageData(0,0,raw.width,raw.height);
-      const item=mask&&itemFromMask(image,mask);
+      const item=key==='person'?pixelPerson(image,mask):mask&&itemFromMask(image,mask);
       if(!item){status.textContent='대상을 찾지 못했습니다. 선명한 사진이나 다른 지점을 사용해 주세요.';return;}
-      const selected=key==='hair'?{color:item.color,shape:byId('partsHairShape').value,sprite:item.sprite}:{color:item.color,sprite:item.sprite};
+      const selected=key==='person'?item:key==='hair'?{color:item.color,shape:byId('partsHairShape').value,sprite:item.sprite}:{color:item.color,sprite:item.sprite};
       pending={...pending,[key]:selected};
       await refresh();
       if(token===revision)status.textContent=labels[key]+'을 미리보기에 추가했습니다. 다른 부분을 선택할 수 있습니다.';

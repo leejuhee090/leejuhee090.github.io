@@ -9,3 +9,9 @@ Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Magic
 런타임과 모델은 압축된 원본을 사용합니다. 동봉 라이선스 전문: ./MediaPipe-LICENSE.txt
 Weather data by Open-Meteo (CC BY 4.0) — https://open-meteo.com/
 날씨 코드의 한국어 표시, 기온 반올림 및 코디 추천은 PIXEL DAY 웹 버전에서 처리합니다.
+
+MediaPipe Hair Segmentation float32 v1 — Google. Apache License 2.0.
+Model: https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/1/hair_segmenter.tflite
+Model card: https://storage.googleapis.com/mediapipe-assets/Model%20Card%20-%20Hair%20Segmentation.pdf
+Model SHA-256: 2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84
+The model is redistributed unmodified. See ./MediaPipe-LICENSE.txt.

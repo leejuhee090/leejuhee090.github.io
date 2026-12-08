@@ -38,7 +38,8 @@
 <label><input type="checkbox" value="bag"> 검은 가방</label>
 <label><input type="checkbox" value="coffee"> 아이스 커피</label></div>
 <p class="hint">이 코디는 제공된 참고 사진에서 제작했어요.</p>
-<button class="button" id="applyReference" type="button">선택한 부분 적용</button></fieldset>
+<button class="button" id="applyReference" type="button">선택한 부분 적용</button>
+<button class="button" id="openParts" type="button">내 사진에서 가져오기</button></fieldset>
 <fieldset class="avatar-editor"><legend>사진으로 픽셀 친구 만들기</legend>
 <label class="field">바꿀 부분<select id="avatarMode"><option value="both">얼굴과 머리</option><option value="face">얼굴만</option><option value="hair">머리만</option></select></label>
 <label class="field">사진 한 장<input id="avatarFile" type="file" accept="image/*"></label>
@@ -57,5 +58,14 @@
 <div class="resultline"><canvas id="itemOutput" width="32" height="32" role="img" aria-label="분리한 픽셀 아이템"></canvas><div><strong>픽셀 아이템</strong><small id="detectedColor"></small></div></div>
 <div class="twofields"><label class="field">종류<select id="itemCategory"></select></label><label class="field">입기 좋은 날<select id="season"><option value="all">계절 무관</option><option value="mild">선선한 날</option><option value="hot">더운 날</option><option value="cold">추운 날</option><option value="rain">비 오는 날</option></select></label></div>
 <label class="field">아이템 이름<input id="itemName" maxlength="24" placeholder="예) 초록색 니트"></label></div><p id="importStatus" role="status"></p><button class="primary" id="saveItem" disabled>옷장에 저장</button></dialog>
+<dialog id="partsDialog"><div class="dialog-head"><h2>사진에서 캐릭터 소품 가져오기</h2><button data-close aria-label="닫기">×</button></div>
+<label class="field">사진 한 장<input id="partsFile" type="file" accept="image/*"></label>
+<div id="partsWork" hidden>
+<label class="field">가져올 부분<select id="partType"><option value="bag">가방</option><option value="coffee">커피</option><option value="hair">머리</option></select></label>
+<div id="partsHairControls" hidden><label class="field">캐릭터 머리 모양<select id="partsHairShape"><option value="straight">긴 생머리</option><option value="long">긴 웨이브</option><option value="bob">단발</option><option value="short">짧은 머리</option></select></label><button class="button" id="extractHair">머리 자동 분리</button></div>
+<canvas id="partsPhoto" tabindex="0" aria-label="사진에서 가방이나 커피를 누르세요. 키보드는 방향키로 이동하고 Enter로 선택합니다."></canvas>
+<canvas id="partsPreview" role="img" aria-label="적용 전 캐릭터 미리보기"></canvas>
+<p id="partsSummary"></p><button class="button" id="clearParts">선택 초기화</button>
+</div><p id="partsStatus" role="status"></p><button class="primary" id="partsApply" disabled>선택한 부분 적용</button></dialog>
 <script type="module" src="./app.js"></script>
 </body></html>

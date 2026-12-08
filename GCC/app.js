@@ -1,3 +1,4 @@
+import {setupPhotoParts} from './photo-parts.js';
 import { setupAvatar } from './avatar.js';
 import {categories,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js';
 import {setupImport} from './wardrobe.js';
@@ -101,6 +102,27 @@ $('applyReference').onclick=()=>{
     render();$('settingsDialog').close();toast('참고 사진 코디를 적용했어요.');
   }
 };
+function partAppearance(parts){
+  const current=data.appearance||{};
+  const reference={...current.reference};
+  for(const key of Object.keys(parts))reference[key]=false;
+  return {...current,reference,photoParts:{...current.photoParts,...parts},
+    ...(parts.hair?{hair:{color:parts.hair.color,shape:parts.hair.shape}}:{})};
+}
+let partPreviewRevision=0;
+setupPhotoParts({
+  preview:async(canvas,parts)=>{
+    const revision=++partPreviewRevision;
+    await loadItemImages(Object.values(parts));
+    if(revision===partPreviewRevision)drawScene(canvas,outfit,state,partAppearance(parts));
+  },
+  save:parts=>{
+    if(!change(s=>s.appearance=partAppearance(parts)))return false;
+    loadItemImages(Object.values(parts)).then(()=>render());
+    return true;
+  }
+});
+$('openParts').onclick=()=>{$('settingsDialog').close();show('partsDialog')};
 function settings(){ for(const input of referenceParts)input.checked=Boolean(data.appearance?.reference?.[input.value]); $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
 $('settingsButton').onclick=settings;$('noteButton').onclick=settings;
 $('saveSettings').onclick=()=>{if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value})){render();$('settingsDialog').close();toast('설정을 저장했어요.')}};
@@ -128,4 +150,4 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
 await streetSpriteReady;
-await loadItemImages([...data.items,...Object.values(data.records).flatMap(r=>Object.values(r.outfit))]);render();
+await loadItemImages([...data.items,...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();

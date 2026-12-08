@@ -124,12 +124,12 @@ export function character(outfit, appearance={}) {
   box(12,18,5,5,'#fff5e2');box(23,18,5,5,'#fff5e2');box(13,18,3,4,'#463837');box(24,18,3,4,'#463837');box(13,18,1,1,'#fff');box(24,18,1,1,'#fff');box(15,24,3,1,'#efac8f');box(24,23,3,1,'#efac8f');box(19,24,3,1,'#9d6251');
   }
   wear('accessory');wear('jewelry');wear('scarf');wear('hat');
-  if(appearance.reference?.bag){
+  if(appearance.reference?.bag&&!appearance.photoParts?.bag){
     box(28,35,10,12,'#19191d');box(27,38,12,8,'#25262d');
     box(30,31,1,7,'#202128');box(35,31,1,7,'#202128');box(30,30,6,1,'#202128');
     box(28,40,10,1,'#454550');box(34,42,1,1,'#b4afb1');
   }
-  if(appearance.reference?.coffee){
+  if(appearance.reference?.coffee&&!appearance.photoParts?.coffee){
     poly([[4,32],[12,32],[11,41],[6,41]],'#b89572');box(4,31,9,2,'#eee1cf');
     box(7,34,3,3,'#d9c6a7');box(9,27,1,5,'#8b7567');box(4,36,2,3,skin);
   }
@@ -155,13 +155,18 @@ export function drawScene(c,outfit,state,appearance) {
     outfit.shoes?.style==='street-heels'&&Object.keys(outfit).length===3;
   const reference=appearance?.reference;
   const hasReference=reference?.hair||reference?.bag||reference?.coffee;
+  const customParts=appearance?.photoParts;
   const referenceLook=reference?.hair&&reference?.bag&&reference?.coffee;
-  if(streetLook&&!appearance?.face&&!appearance?.hair&&referenceLook&&coffeeSprite.naturalWidth){
+  if(streetLook&&!appearance?.face&&!appearance?.hair&&referenceLook&&!customParts?.bag&&!customParts?.coffee&&coffeeSprite.naturalWidth){
     ctx.drawImage(coffeeSprite,135,25,595,1555,42,4,40,104);
   }else if(streetLook&&!appearance?.face&&!appearance?.hair&&!hasReference&&streetSprite.naturalWidth){
     ctx.drawImage(streetSprite,210,25,550,1555,44,4,37,104);
   }else{
     ctx.drawImage(character(outfit,appearance),31,7,59,94);
+  }
+  for(const [key,position] of [['bag',[73,57,25,28]],['coffee',[40,47,16,20]]]){
+    const sprite=customParts?.[key]?.sprite;
+    if(sprite&&photos.has(sprite))ctx.drawImage(photos.get(sprite),...position);
   }
   if(outfit.accessory?.style==='umbrella')ctx.drawImage(itemSprite(outfit.accessory),67,22,44,44);
 }

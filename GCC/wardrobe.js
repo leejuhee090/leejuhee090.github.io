@@ -12,19 +12,37 @@ function isolate(candidate,w,h,x,y) {
   while(front<end){let i=q[front++],col=i%w;if(col)visit(i-1);if(col<w-1)visit(i+1);if(i>=w)visit(i-w);if(i+w<out.length)visit(i+w)}
   return end>=12?out:null;
 }
-async function engine(){
-  if(!engineJob) engineJob=(async()=>{
+let hairJob;
+async function engine(hair=false){
+  const existing=hair?hairJob:engineJob;
+  if(existing)return existing;
+  const job=(async()=>{
     const resp=await fetch('./assets/segmenter.json');if(!resp.ok)throw Error('model');
     const assets=await resp.json();
     async function unpack(value){const bytes=Uint8Array.from(atob(value),ch=>ch.charCodeAt(0));return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}
-    const [sdk,loader,wasm,modelAssetBuffer]=await Promise.all(['sdk','loader','wasm','model'].map(k=>unpack(assets[k])));
+    const [sdk,loader,wasm,modelAssetBuffer]=await Promise.all(['sdk','loader','wasm','model'].map(k=>k==='model'&&hair?fetch('./assets/hair-segmenter.tflite').then(async r=>{if(!r.ok)throw Error('model');return new Uint8Array(await r.arrayBuffer())}):unpack(assets[k])));
     const urls=[];
     function url(bytes,type){const u=URL.createObjectURL(new Blob([bytes],{type}));urls.push(u);return u}
     try {
-      const {InteractiveSegmenter}=await import(url(sdk,'text/javascript'));
-      return await InteractiveSegmenter.createFromOptions({wasmLoaderPath:url(loader,'text/javascript'),wasmBinaryPath:url(wasm,'application/wasm')},{baseOptions:{modelAssetBuffer,delegate:'CPU'},outputCategoryMask:true,outputConfidenceMasks:false});
+      const sdkModule=await import(url(sdk,'text/javascript'));
+      const Segmenter=hair?sdkModule.ImageSegmenter:sdkModule.InteractiveSegmenter;
+      return await Segmenter.createFromOptions({wasmLoaderPath:url(loader,'text/javascript'),wasmBinaryPath:url(wasm,'application/wasm')},{baseOptions:{modelAssetBuffer,delegate:'CPU'},outputCategoryMask:true,outputConfidenceMasks:false});
     }finally{urls.forEach(u=>URL.revokeObjectURL(u))}
-  })().catch(e=>{engineJob=null;throw e});return engineJob;
+  })().catch(e=>{if(hair)hairJob=null;else engineJob=null;throw e});
+  if(hair)hairJob=job;else engineJob=job;
+  return job;
+}
+export async function selectMask(photo,x,y,hair=false){
+    const model=await engine(hair);
+    let result;const w=photo.width,h=photo.height;
+    const receive=r=>{
+      const m=r.categoryMask;if(!m)throw Error('mask');const a=m.getAsUint8Array(),candidate=new Uint8Array(w*h);
+      for(let iy=0;iy<h;iy++)for(let ix=0;ix<w;ix++){const k=Math.min(m.height-1,Math.floor((iy+.5)*m.height/h))*m.width+Math.min(m.width-1,Math.floor((ix+.5)*m.width/w));candidate[iy*w+ix]=(hair?a[k]===1:a[k]===0)?1:0}
+      result=hair?candidate:isolate(candidate,w,h,x,y);
+    };
+    if(hair)model.segment(photo,receive);
+    else model.segment(photo,{keypoint:{x:(x+.5)/w,y:(y+.5)/h}},receive);
+    return result;
 }
 function redraw(){
   if(!source)return;const ctx=canvas.getContext('2d');ctx.drawImage(imageCanvas,0,0);const w=canvas.width;
@@ -38,8 +56,8 @@ function redraw(){
     ctx.fillStyle='#ffdf7b';selectionPoints.forEach(([x,y])=>ctx.fillRect(x-2,y-2,5,5));}
 }
 function resetResult(){mask=null;currentSprite=null;$('saveItem').disabled=true;$('itemOutput').getContext('2d').clearRect(0,0,32,32);$('detectedColor').textContent='옷을 선택하면 표시됩니다.'}
-function itemFromMask(){
-  const w=canvas.width,h=canvas.height,p=source.data;
+export function itemFromMask(source,mask){
+  const {width:w,height:h,data:p}=source;
   let left=w,right=0,top=h,bottom=0,total=0;const colors=new Map();
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!mask[i]||p[i*4+3]<80)continue;
     left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);total++;
@@ -74,7 +92,7 @@ function itemFromMask(){
 }
 function finish(next){
   if(!next){message('옷을 찾지 못했어요. 옷 안쪽을 다시 누르거나 윤곽을 직접 지정해 주세요.');return}
-  mask=next;currentSprite=itemFromMask();
+  mask=next;currentSprite=itemFromMask(source,mask);
   if(!currentSprite){resetResult();message('선택 영역이 너무 작아요. 다시 선택해 주세요.');redraw();return}
   const out=$('itemOutput').getContext('2d');out.clearRect(0,0,32,32);out.drawImage(currentSprite.preview,0,0);
   $('detectedColor').textContent='대표색 '+currentSprite.color.toUpperCase();$('saveItem').disabled=false;
@@ -98,13 +116,8 @@ async function pick(x,y){
   if(mode==='trace'){selectionPoints.push([x,y]);$('closeOutline').disabled=selectionPoints.length<3;redraw();return}
   const token=++generation;resetResult();redraw();message('옷의 윤곽을 찾고 있어요. 처음에는 모델을 불러옵니다.');
   try{
-    const model=await engine();if(token!==generation)return;
-    let result;const w=canvas.width,h=canvas.height;
-    model.segment(imageCanvas,{keypoint:{x:(x+.5)/w,y:(y+.5)/h}},r=>{
-      const m=r.categoryMask;if(!m)throw Error('mask');const a=m.getAsUint8Array(),candidate=new Uint8Array(w*h);
-      for(let iy=0;iy<h;iy++)for(let ix=0;ix<w;ix++){const k=Math.min(m.height-1,Math.floor((iy+.5)*m.height/h))*m.width+Math.min(m.width-1,Math.floor((ix+.5)*m.width/w));candidate[iy*w+ix]=a[k]===0?1:0}
-      result=isolate(candidate,w,h,x,y);
-    });if(token===generation)finish(result);
+    const result=await selectMask(imageCanvas,x,y);
+    if(token===generation)finish(result);
   }catch{if(token===generation){setMode('trace');message('자동 분리를 실행할 수 없어요. 옷 둘레를 차례로 누른 뒤 윤곽 완성을 선택해 주세요.')}}
 }
 function setMode(next){

@@ -62,8 +62,8 @@ export function setupPhotoParts({preview,save,saveHair}) {
       if(token===revision)status.textContent='사진을 분리하지 못했습니다. 다시 시도해 주세요.';
     }
   }
-  file.onchange=async ()=>{
-    const selected=file.files[0];if(!selected)return;
+  async function openFile(selected){
+    if(!selected)return;
     const token=++revision;
     ready=false;pending={};byId('partsWork').hidden=true;file.value='';refresh();
     const url=URL.createObjectURL(selected);
@@ -76,7 +76,8 @@ export function setupPhotoParts({preview,save,saveHair}) {
       ready=true;byId('partsWork').hidden=false;guide();
     }catch{if(token===revision)status.textContent='사진을 열지 못했습니다.'}
     finally{URL.revokeObjectURL(url)}
-  };
+  }
+  file.onchange=()=>openFile(file.files[0]);
   part.onchange=()=>{revision++;byId('partsHairControls').hidden=part.value!=='hair';guide()};
   photo.onclick=e=>{
     if(!ready||part.value==='hair')return;
@@ -102,4 +103,5 @@ export function setupPhotoParts({preview,save,saveHair}) {
   };
   apply.onclick=()=>{if(save(pending.hair?{...pending,hair:{...pending.hair,name:byId('partsHairName').value.trim()}}:pending))dialog.close()};
   dialog.addEventListener('close',()=>{revision++;ready=false;raw=null;pending={};photo.width=1;photo.height=1;file.value='';byId('partsHairName').value='';byId('storeHair').disabled=true;apply.disabled=true;status.textContent='';byId('partsWork').hidden=true});
+  return {openFile};
 }

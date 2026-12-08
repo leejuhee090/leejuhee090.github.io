@@ -119,7 +119,7 @@ function partAppearance(parts){
     ...(parts.hair?{hair:{...parts.hair}}:{})};
 }
 let partPreviewRevision=0;
-setupPhotoParts({
+const photoPartsEditor=setupPhotoParts({
   preview:async(canvas,parts)=>{
     const revision=++partPreviewRevision;
     await loadItemImages(Object.values(parts));
@@ -211,6 +211,19 @@ $('customSpriteFile').onchange=async event=>{
     const scale=Math.min(1,256/Math.max(image.width,image.height));
     const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
     const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    // File extensions cannot distinguish an ordinary photo from a transparent sprite.
+    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let transparent=0,visible=0;
+    for(let i=3;i<pixels.length;i+=4){
+      if(pixels[i]<16)transparent++;
+      if(pixels[i]>128)visible++;
+    }
+    if(!visible){$('hairStatus').textContent='보이는 캐릭터가 없는 이미지예요.';return}
+    if(transparent<pixels.length*.05/4){
+      openPhotoParts('person');
+      await photoPartsEditor.openFile(file);
+      return;
+    }
     const sprite=canvas.toDataURL('image/png');
     await loadItemImages([{sprite}]);
     if(change(s=>s.appearance={...s.appearance,baseSprite:sprite})){render();hairChoices();toast('내 캐릭터를 저장했어요.')}

@@ -14,7 +14,7 @@
 <section id="today">
 <div class="pagehead"><div><p class="kicker"><span class="line"></span> DAILY LOOK</p><h1>오늘의 픽셀 친구</h1></div><span class="date" id="todayDate"></span></div>
 <div class="todaygrid"><article class="card postcard">
-<div class="scene"><canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas><div class="land-tag"><span class="green-dot"></span><span id="friendName">나의 픽셀 친구</span></div><button class="scene-btn" id="widgetButton" aria-label="위젯 미리보기" title="위젯 미리보기"><i data-icon="widget"></i></button></div>
+<div class="scene"><div id="homeAvatarEmpty" class="avatar-empty" hidden><button class="button edit-avatar">내 캐릭터 만들기</button></div><canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas><div class="land-tag"><span class="green-dot"></span><span id="friendName">나의 픽셀 친구</span></div><button class="scene-btn" id="widgetButton" aria-label="위젯 미리보기" title="위젯 미리보기"><i data-icon="widget"></i></button></div>
 <div class="weather-info"><p id="scheduleStatus" role="status" hidden></p><button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button><div class="weather-line"><div class="weather-title"><span id="weatherLocation">서울</span><span class="separator">/</span><strong id="weatherDescription"></strong></div><button class="text-btn" id="weatherButton">날씨 설정 <i data-icon="sliders"></i></button></div>
 <div class="readout"><strong id="temperature"></strong><div><span id="feels"></span><span class="weather-source" id="weatherSource"></span></div></div>
 <p id="advice" class="advice"></p><div class="weather-metrics" id="metrics"></div></div></article>
@@ -23,7 +23,7 @@
 <section class="home-closet" aria-labelledby="paletteTitle"><div class="cardhead"><h2 id="paletteTitle">내 옷장</h2><a class="text-btn" href="#wardrobe">옷장 관리 →</a></div><div id="paletteTabs" class="filters" aria-label="옷 종류"></div><div id="clothingPalette" aria-live="polite"></div></section>
 </section>
 <section id="wardrobe" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> WARDROBE</p><h1>내 옷장</h1></div><button class="primary" id="addItem"><i data-icon="plus"></i>옷 등록</button></div>
-<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="items"></div></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
+<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="items"></div></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><div id="fittingAvatarEmpty" class="avatar-empty" hidden>내 캐릭터를 설정하면 착용 모습을 볼 수 있어요.</div><button class="text-btn edit-avatar">내 캐릭터 바꾸기</button><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
 <section id="diary" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> LOOK DIARY</p><h1>코디 기록</h1></div><button class="primary" id="saveToday"><i data-icon="bookmark"></i>오늘 기록하기</button></div><div class="diarygrid"><div class="card diary-card"><div class="cardhead"><h2 id="calendarMonth"></h2><div><button class="quiet-icon" id="prevMonth" aria-label="이전 달">‹</button><button class="quiet-icon" id="nextMonth" aria-label="다음 달">›</button></div></div><div id="calendar"></div></div><div class="card diary-card" id="recordDetail" aria-live="polite"></div></div></section>
 </main>
 <footer class="wrap foot"><span>PIXEL DAY</span><span>A little friend for your everyday.</span><a href="./privacy.html">개인정보 안내</a><a href="./assets/credits.txt">오픈소스 고지</a></footer>
@@ -33,6 +33,15 @@
 <div class="divider"></div><h3>날씨별 코디 미리보기</h3><p class="hint">예시 날씨로 같은 친구의 옷이 어떻게 바뀌는지 확인해요.</p><div class="actions" id="examples"></div><small class="muted">웹 검증용 날씨 공급자와 추천 기준은 임시 설정입니다. <a href="https://open-meteo.com/" rel="external">Weather data by Open-Meteo</a></small></dialog>
 <dialog id="settingsDialog"><div class="dialog-head"><h2>친구 설정</h2><button data-close aria-label="닫기">×</button></div><label class="field">친구 이름<input id="friendInput" maxlength="14" placeholder="나의 픽셀 친구"></label>
 <label class="field">오늘의 메시지<select id="noteMode"><option value="good">오늘의 좋은 말</option><option value="fortune">오늘의 운세</option><option value="off">표시 끄기</option></select></label><label class="field" id="pointField">코디 포인트 색<select id="pointColor"><option value="auto">날씨에 맞추기</option><option value="#b97055">살구빛 적갈색</option><option value="#668775">세이지 그린</option><option value="#708cab">안개 블루</option><option value="#c9a354">머스터드</option></select></label>
+<fieldset class="avatar-editor"><legend>내 캐릭터 바꾸기</legend>
+<label class="field">내 픽셀 캐릭터 이미지<input id="customSpriteFile" type="file" accept="image/png,image/webp"></label>
+<label class="field">저장한 사진 머리<select id="savedHair"></select></label>
+<label class="field">머리 연출<select id="hairFinish"></select></label>
+<button class="button" id="applyHair" type="button">머리 설정 적용</button>
+<button class="button" id="switchAvatar" type="button" hidden>사진 기반 캐릭터로 전환</button>
+<button class="button" id="restoreAvatar" type="button" hidden>올린 캐릭터 이미지로 돌아가기</button>
+<p class="hint" id="hairStatus" role="status"></p>
+</fieldset>
 <fieldset class="avatar-editor"><legend>참고 사진 코디</legend>
 <div id="referenceParts"><label><input type="checkbox" value="hair"> 긴 생머리</label>
 <label><input type="checkbox" value="bag"> 검은 가방</label>

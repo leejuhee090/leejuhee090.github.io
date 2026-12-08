@@ -5,7 +5,7 @@ import {setupImport} from './wardrobe.js';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id), KEY='pixelday.web.v1';
-const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{reference:{hair:true,bag:true,coffee:true}}});
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[]});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 let data=read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
 const format=(d,options)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...options}).format(d);
@@ -22,6 +22,7 @@ function note(){
   const day=Math.floor(Date.parse(today()+'T00:00:00Z')/86400000),colors=[['세이지 그린','#668775'],['살구빛 적갈색','#b97055'],['안개 블루','#708cab'],['머스터드','#c9a354']];
   return {text:data.note==='fortune'?fortune[day%fortune.length]:good[day%good.length],color:colors[day%colors.length]};
 }
+function hasAvatar(appearance){return Boolean(appearance?.baseSprite||appearance?.face||appearance?.hair)}
 function renderHome(){
   const rec=recommend(weather);state=rec.state;outfit=rec.outfit;
   const entry=note(),accent=data.point!=='auto'?data.point:data.note==='fortune'?entry.color[1]:null;
@@ -35,7 +36,13 @@ function renderHome(){
   $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice;
   $('metrics').replaceChildren(...['강수확률 '+(weather.prob===null?'정보 없음':weather.prob+'%'),'강수량 '+weather.rain+' mm','풍속 '+weather.wind+' m/s'].map(v=>elem('span',v)));
   $('landscape').setAttribute('aria-label',data.name+' · '+weather.desc+' · '+Object.values(outfit).map(v=>v.name).join(', '));
-  for(const id of ['landscape','fittingCanvas','widgetCanvas'])drawScene($(id),outfit,state,data.appearance);
+  const configured=hasAvatar(data.appearance);
+  for(const id of ['landscape','fittingCanvas','widgetCanvas']){
+    $(id).hidden=!configured;
+    if(configured)drawScene($(id),outfit,state,data.appearance);
+  }
+  $('homeAvatarEmpty').hidden=configured;$('fittingAvatarEmpty').hidden=configured;
+  $('widgetButton').hidden=!configured;
   $('widgetTemp').textContent=weather.place+' · '+Math.round(weather.temp)+'° · '+weather.desc;$('widgetInfo').textContent=(outfit.outer||outfit.top).name+' · '+weather.source;
   const rows=$('outfitRows');rows.replaceChildren();
   for(const cat of Object.keys(categories)){const item=outfit[cat];if(!item&&cat!=='outer')continue;
@@ -64,7 +71,7 @@ function diary(){
   for(let n=0;n<start;n++)grid.append(elem('span'));for(let d=1;d<=count;d++){const key=month+'-'+String(d).padStart(2,'0'),b=button(d,data.records[key]?'has-record':'',()=>{selected=key;diary()});b.setAttribute('aria-pressed',String(key===selected));b.setAttribute('aria-label',key+(data.records[key]?' 기록 있음':''));grid.append(b)}
   const host=$('recordDetail');host.replaceChildren(elem('p','DAILY RECORD','kicker'),elem('h2',Number(selected.slice(5,7))+'월 '+Number(selected.slice(8))+'일'));
   const r=data.records[selected];if(!r){host.append(elem('p','저장된 코디가 없어요.','empty'));return}
-  const pic=elem('canvas');drawScene(pic,r.outfit,r.state,r.appearance);pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.temp===null?r.weather.place:r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
+  const pic=elem('canvas');if(hasAvatar(r.appearance))drawScene(pic,r.outfit,r.state,r.appearance);else pic.hidden=true;pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.temp===null?r.weather.place:r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
 }
 function nextMonth(step){const [y,m]=month.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+step,1));month=d.toISOString().slice(0,7);selected=month+'-01';diary()}
 let paletteCategory='top';
@@ -93,7 +100,7 @@ function route(){const id=['today','wardrobe','diary'].includes(location.hash.sl
 setupAvatar({
   current:()=>data.appearance,
   preview:(canvas,appearance)=>drawScene(canvas,outfit,null,appearance),
-  save:appearance=>{if(!change(s=>s.appearance=appearance))return false;render();toast('픽셀 친구 외형을 적용했어요.');return true}
+  save:appearance=>{if(!change(s=>{s.appearance=appearance;if(appearance.hair)rememberHair(s,appearance.hair)}))return false;render();toast('픽셀 친구 외형을 적용했어요.');return true}
 });
 const referenceParts=[...document.querySelectorAll('#referenceParts input')];
 $('applyReference').onclick=()=>{
@@ -117,13 +124,68 @@ setupPhotoParts({
     if(revision===partPreviewRevision)drawScene(canvas,outfit,state,partAppearance(parts));
   },
   save:parts=>{
-    if(!change(s=>s.appearance=partAppearance(parts)))return false;
+    if(!change(s=>{s.appearance=partAppearance(parts);if(parts.hair)rememberHair(s,parts.hair)}))return false;
     loadItemImages(Object.values(parts)).then(()=>render());
     return true;
   }
 });
 $('openParts').onclick=()=>{$('settingsDialog').close();show('partsDialog')};
-function settings(){ $('wakeTime').value=data.schedule.wake;$('leaveTime').value=data.schedule.leave;$('eveningPreview').checked=data.schedule.evening;$('eveningTime').value=data.schedule.preview; for(const input of referenceParts)input.checked=Boolean(data.appearance?.reference?.[input.value]); $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
+function rememberHair(state,hair){
+  if(!state.hairLibrary.some(item=>item.shape===hair.shape&&item.color===hair.color))
+    state.hairLibrary.push({shape:hair.shape,color:hair.color});
+}
+const hairName={straight:'긴 생머리',long:'긴 웨이브',bob:'단발',short:'짧은 머리'};
+function hairChoices(){
+  const choice=$('savedHair'),finish=$('hairFinish');
+  const selected=choice.value;
+  choice.replaceChildren(new Option('현재 머리',''),...data.hairLibrary.map((hair,i)=>new Option('사진 '+(i+1)+' · '+hairName[hair.shape]+' ('+hair.color+')',String(i))));
+  choice.value=selected;
+  if(choice.selectedIndex<0)choice.value='';
+  const hair=choice.value===''?data.appearance.hair:data.hairLibrary[Number(choice.value)];
+  const finishes=[['','기본'],['wave','웨이브']];
+  if(hair&&hair.shape!=='short')finishes.push(['pony','묶은 머리'],['bun','올림머리']);
+  finish.replaceChildren(...finishes.map(([value,label])=>new Option(label,value)));
+  if(choice.value==='')finish.value=hair?.finish||'';
+  $('applyHair').disabled=!hair||Boolean(data.appearance.baseSprite);
+  $('switchAvatar').hidden=!(data.appearance.baseSprite&&(data.appearance.hair||data.appearance.face));
+  $('restoreAvatar').hidden=!(data.appearance.previousSprite&&!data.appearance.baseSprite);
+  $('hairStatus').textContent=data.appearance.baseSprite?'완성 캐릭터 이미지는 원본을 유지합니다. 머리 연출은 사진으로 만든 레이어 캐릭터에서 적용할 수 있어요.':'사진에서 가져온 머리는 여기에 저장됩니다.';
+}
+$('savedHair').onchange=hairChoices;
+$('switchAvatar').onclick=()=>{
+  if(change(s=>{s.appearance.previousSprite=s.appearance.baseSprite;delete s.appearance.baseSprite})){render();hairChoices()}
+};
+$('restoreAvatar').onclick=async()=>{
+  const sprite=data.appearance.previousSprite;
+  if(!sprite)return;
+  await loadItemImages([{sprite}]);
+  if(change(s=>s.appearance.baseSprite=sprite)){render();hairChoices()}
+};
+$('applyHair').onclick=()=>{
+  if($('applyHair').disabled)return;
+  const index=$('savedHair').value;
+  const hair=index===''?data.appearance.hair:data.hairLibrary[Number(index)];
+  if(change(s=>{s.appearance={...s.appearance,reference:{...s.appearance.reference,hair:false},hair:{...hair,finish:$('hairFinish').value}}})){
+    render();hairChoices();toast('머리 설정을 적용했어요.');
+  }
+};
+$('customSpriteFile').onchange=async event=>{
+  const file=event.target.files[0];event.target.value='';
+  if(!file)return;
+  const url=URL.createObjectURL(file);
+  try{
+    const image=new Image();image.src=url;await image.decode();
+    const scale=Math.min(1,256/Math.max(image.width,image.height));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+    const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    const sprite=canvas.toDataURL('image/png');
+    await loadItemImages([{sprite}]);
+    if(change(s=>s.appearance={...s.appearance,baseSprite:sprite})){render();hairChoices();toast('내 캐릭터를 저장했어요.')}
+  }catch{$('hairStatus').textContent='캐릭터 이미지를 열지 못했어요.'}
+  finally{URL.revokeObjectURL(url)}
+};
+document.querySelectorAll('.edit-avatar').forEach(button=>button.onclick=()=>settings());
+function settings(){ $('savedHair').value='';hairChoices(); $('wakeTime').value=data.schedule.wake;$('leaveTime').value=data.schedule.leave;$('eveningPreview').checked=data.schedule.evening;$('eveningTime').value=data.schedule.preview; for(const input of referenceParts)input.checked=Boolean(data.appearance?.reference?.[input.value]); $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
 $('settingsButton').onclick=settings;$('noteButton').onclick=settings;
 $('saveSettings').onclick=()=>{if(!$('wakeTime').reportValidity()||!$('eveningTime').reportValidity())return;if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value;s.schedule={active:true,wake:$('wakeTime').value,leave:$('leaveTime').value,evening:$('eveningPreview').checked,preview:$('eveningTime').value}})){render();$('settingsDialog').close();toast('설정을 저장했어요.');checkSchedule()}};
 $('weatherButton').onclick=()=>{$('weatherStatus').textContent='';$('city').value=data.city;show('weatherDialog')};
@@ -151,7 +213,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
 await streetSpriteReady;
-await loadItemImages([...data.items,...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();
+await loadItemImages([{sprite:data.appearance?.baseSprite},...Object.values(data.records).map(r=>({sprite:r.appearance?.baseSprite})),...data.items,...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();
 
 let scheduleBusy=false,lastScheduleAttempt=0,showingTomorrow=false;
 function localClock(offset=0){

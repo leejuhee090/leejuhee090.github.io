@@ -90,8 +90,11 @@ export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffe
 
 export function character(outfit, appearance={}) {
   const c=surface(41,65),{box,ctx,poly}=brush(c),skin=appearance.face?.color||'#f4c7a4',shadow=appearance.face?tone(skin,-.18):'#d79e80',hair=appearance.reference?.hair?'#20191b':appearance.hair?.color||'#755438';
-  const straight=appearance.reference?.hair||appearance.hair?.shape==='straight';
-  const length={short:25,bob:33}[appearance.hair?.shape]||45;
+  const finish=appearance.hair?.finish;
+  const tied=finish==='pony'||finish==='bun';
+  const straight=finish!=='wave'&&(appearance.reference?.hair||appearance.hair?.shape==='straight');
+  const naturalLength={short:25,bob:33}[appearance.hair?.shape]||45;
+  const length=tied?25:naturalLength;
   const faceInset=appearance.face?.shape==='slim'?2:0;
   box(13,49,5,10,skin);box(22,49,5,10,skin);box(11,58,8,3,shell);box(21,58,8,3,shell);
   box(14,29,12,14,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
@@ -106,7 +109,15 @@ export function character(outfit, appearance={}) {
     ctx.drawImage(streetSprite,265,30,460,300,4,1,33,26);
   } else {
   poly([[7,13],[11,9],[26,9],[31,14],[32,27],[35,length-2],[29,length],[25,29],[13,29],[10,length],[4,length-3],[6,25]],hair);
-  if(straight){
+  if(finish==='pony'){
+    poly([[26,12],[33,13],[36,18],[38,naturalLength-6],[34,naturalLength],[30,naturalLength-4],[30,22]],hair);
+    box(31,16,3,2,tone(hair,.4));
+  }
+  if(finish==='bun'){
+    poly([[24,5],[24,2],[27,0],[32,0],[35,3],[35,8],[30,11],[26,8]],hair);
+    box(27,2,5,1,tone(hair,.28));
+  }
+  if(straight&&!tied){
     poly([[7,17],[12,18],[12,33],[10,43],[5,44],[6,28]],hair);
     poly([[26,13],[31,13],[34,30],[35,43],[29,43],[27,28]],hair);
     box(8,20,1,19,tone(hair,.28));box(30,20,2,18,tone(hair,.23));
@@ -151,17 +162,15 @@ export function drawScene(c,outfit,state,appearance) {
   if(state==='thunder')poly([[101,26],[95,38],[101,38],[96,48],[110,34],[103,34],[108,26]],'#e2aa38');
   if(snow)for(let i=0;i<snow;i++){const x=7+i*29%109,y=28+i*17%68;box(x,y,2,2,'#98bfd9');if(i%3===0){box(x-1,y,4,1,'#98bfd9');box(x,y-1,1,4,'#98bfd9')}}
   if(state==='wind'||state==='breeze')for(let i=0;i<(state==='wind'?6:3);i++){const x=i%2?92:8,y=29+i*12;box(x,y,22,1,'#819eab');box(x+21,y-3,3,3,'#819eab');box(x+8,y+3,10,1,'#b2c5cd')}
-  const streetLook=outfit.top?.style==='street-shirt'&&outfit.bottom?.style==='street-pants'&&
-    outfit.shoes?.style==='street-heels'&&Object.keys(outfit).length===3;
-  const reference=appearance?.reference;
-  const hasReference=reference?.hair||reference?.bag||reference?.coffee;
+  const uploaded=appearance?.baseSprite&&photos.get(appearance.baseSprite);
   const customParts=appearance?.photoParts;
-  const referenceLook=reference?.hair&&reference?.bag&&reference?.coffee;
-  if(streetLook&&!appearance?.face&&!appearance?.hair&&referenceLook&&!customParts?.bag&&!customParts?.coffee&&coffeeSprite.naturalWidth){
-    ctx.drawImage(coffeeSprite,135,25,595,1555,42,4,40,104);
-  }else if(streetLook&&!appearance?.face&&!appearance?.hair&&!hasReference&&streetSprite.naturalWidth){
-    ctx.drawImage(streetSprite,210,25,550,1555,44,4,37,104);
-  }else{
+  if(uploaded){
+    const scale=Math.min(65/uploaded.width,94/uploaded.height);
+    const width=Math.round(uploaded.width*scale),height=Math.round(uploaded.height*scale);
+    const x=Math.round((123-width)/2),y=102-height;
+    ctx.drawImage(uploaded,x,y,width,height);
+    if(outfit.hat)ctx.drawImage(itemSprite(outfit.hat),x+width*.13,Math.max(0,y-8),width*.74,Math.min(28,height*.3));
+  }else if(appearance?.face||appearance?.hair){
     ctx.drawImage(character(outfit,appearance),31,7,59,94);
   }
   for(const [key,position] of [['bag',[73,57,25,28]],['coffee',[40,47,16,20]]]){

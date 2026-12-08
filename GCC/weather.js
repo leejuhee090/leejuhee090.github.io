@@ -12,11 +12,11 @@ Object.assign(samples,{
 samples.rain.label='적당한 비';
 samples.wind.label='강한 바람';
 export function example(key){return {...samples[key],place:'서울',source:'예시 날씨',sample:key}}
-export async function readWeather(lat,lon,place,signal,country){
+export async function readWeather(lat,lon,place,signal,country,slot){
   const proxy=document.querySelector('meta[name="pixelday-weather-endpoint"]')?.content;
   if(proxy){
     const url=new URL(proxy,location.href);
-    url.search=new URLSearchParams({lat:lat.toFixed(2),lon:lon.toFixed(2),...(country?{country}:{})});
+    url.search=new URLSearchParams({lat:lat.toFixed(2),lon:lon.toFixed(2),...(country?{country}:{}),...(slot?{slot:slot.kind,time:slot.time}:{})});
     const response=await fetch(url,{signal});
     if(!response.ok)throw Error('weather');
     const result=await response.json();
@@ -27,12 +27,19 @@ export async function readWeather(lat,lon,place,signal,country){
   }
 
   const fields=['temperature_2m','apparent_temperature','precipitation','weather_code','wind_speed_10m'];
-  const params=new URLSearchParams({latitude:lat.toFixed(2),longitude:lon.toFixed(2),current:fields.join(','),hourly:'precipitation_probability',wind_speed_unit:'ms',timezone:'Asia/Seoul',forecast_days:'1'});
+  const params=new URLSearchParams({latitude:lat.toFixed(2),longitude:lon.toFixed(2),current:fields.join(','),hourly:['precipitation_probability',...fields].join(','),wind_speed_unit:'ms',timezone:'auto',forecast_days:slot?.kind==='tomorrow'?'2':'1'});
   const res=await fetch('https://api.open-meteo.com/v1/forecast?'+params,{signal});if(!res.ok)throw Error('weather');
   const data=await res.json(),c=data.current;if(!c||!fields.every(key=>Number.isFinite(c[key])))throw Error('weather');
-  const idx=data.hourly?.time?.indexOf(c.time.slice(0,13)+':00'),prob=data.hourly?.precipitation_probability?.[idx]??null,code=c.weather_code;
+  const time=data.hourly?.time||[];
+  const day=slot?.kind==='tomorrow'?time.find(t=>t.slice(0,10)!==c.time.slice(0,10))?.slice(0,10):c.time.slice(0,10);
+  const wanted=slot?day+'T'+slot.time.slice(0,2)+':00':c.time.slice(0,13)+':00';
+  const idx=time.indexOf(wanted), hour=Object.fromEntries(fields.map(key=>[key,data.hourly?.[key]?.[idx]]));
+  if(slot?.kind==='tomorrow'&&!fields.every(key=>Number.isFinite(hour[key])))throw Error('forecast');
+  const view=slot&&fields.every(key=>Number.isFinite(hour[key]))&&wanted>=c.time?hour:c;
+  const prob=data.hourly?.precipitation_probability?.[idx]??null,code=view.weather_code;
   const desc=code===0?'맑음':code<=2?'구름 조금':code===3?'흐림':code<=48?'안개':code>=95?'뇌우':(code>=71&&code<=77)||code===85||code===86?'눈':'비';
-  return {place,source:'Open-Meteo '+c.time.slice(11,16)+' KST',temp:c.temperature_2m,feel:c.apparent_temperature,prob,rain:c.precipitation,wind:c.wind_speed_10m,code,desc};
+  return {place,source:'Open-Meteo · '+(view===hour?wanted.slice(11,16)+' 예보':c.time.slice(11,16)+' 실황'),temp:view.temperature_2m,feel:view.apparent_temperature,prob,rain:view.precipitation,wind:view.wind_speed_10m,code,desc};
+
 }
 const piece=(cat,name,color,style)=>({cat,name,color,style});
 export function recommend(w) {

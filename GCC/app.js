@@ -5,7 +5,7 @@ import {setupImport} from './wardrobe.js';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id), KEY='pixelday.web.v1';
-const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',appearance:{reference:{hair:true,bag:true,coffee:true}}});
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{reference:{hair:true,bag:true,coffee:true}}});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 let data=read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
 const format=(d,options)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...options}).format(d);
@@ -56,7 +56,7 @@ function closet(){
     const del=button('삭제','chip',()=>{if(!confirm('옷장에서 이 아이템을 삭제할까요? 저장했던 날짜의 코디에는 남습니다.'))return;if(change(s=>{s.items=s.items.filter(i=>i.id!==item.id);if(s.worn[item.cat]===item.id)delete s.worn[item.cat]}))render()});
     actions.append(wear,del);card.append(pic,elem('small',categories[item.cat]),elem('h3',item.name),actions);host.append(card);}
 }
-function saveLook(){const key=today();if(data.records[key]&&!confirm('오늘 기록을 현재 코디로 바꿀까요?'))return;
+function saveLook(){if(showingTomorrow){toast('오늘 코디로 돌아가서 기록해 주세요.');return}const key=today();if(data.records[key]&&!confirm('오늘 기록을 현재 코디로 바꿀까요?'))return;
   if(change(s=>s.records[key]={weather:weather.source==='Google Maps'?{place:weather.place,source:'',desc:'',temp:null}:{...weather},outfit:structuredClone(outfit),name:data.name,state,appearance:data.appearance})){month=key.slice(0,7);selected=key;diary();toast('오늘의 날씨와 코디를 기록했어요.');}}
 function diary(){
   const [y,m]=month.split('-').map(Number),start=new Date(Date.UTC(y,m-1,1)).getUTCDay(),count=new Date(Date.UTC(y,m,0)).getUTCDate();
@@ -123,9 +123,9 @@ setupPhotoParts({
   }
 });
 $('openParts').onclick=()=>{$('settingsDialog').close();show('partsDialog')};
-function settings(){ for(const input of referenceParts)input.checked=Boolean(data.appearance?.reference?.[input.value]); $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
+function settings(){ $('wakeTime').value=data.schedule.wake;$('leaveTime').value=data.schedule.leave;$('eveningPreview').checked=data.schedule.evening;$('eveningTime').value=data.schedule.preview; for(const input of referenceParts)input.checked=Boolean(data.appearance?.reference?.[input.value]); $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
 $('settingsButton').onclick=settings;$('noteButton').onclick=settings;
-$('saveSettings').onclick=()=>{if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value})){render();$('settingsDialog').close();toast('설정을 저장했어요.')}};
+$('saveSettings').onclick=()=>{if(!$('wakeTime').reportValidity()||!$('eveningTime').reportValidity())return;if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value;s.schedule={active:true,wake:$('wakeTime').value,leave:$('leaveTime').value,evening:$('eveningPreview').checked,preview:$('eveningTime').value}})){render();$('settingsDialog').close();toast('설정을 저장했어요.');checkSchedule()}};
 $('weatherButton').onclick=()=>{$('weatherStatus').textContent='';$('city').value=data.city;show('weatherDialog')};
 $('city').replaceChildren(...Object.keys(cities).map(c=>new Option(c,c)));
 function domesticCity(city){return ['도쿄','뉴욕','런던','파리','시드니'].includes(city)?undefined:'KR'}
@@ -152,3 +152,76 @@ $('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
 await streetSpriteReady;
 await loadItemImages([...data.items,...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();
+
+let scheduleBusy=false,lastScheduleAttempt=0,showingTomorrow=false;
+function localClock(offset=0){
+  const now=new Date();now.setDate(now.getDate()+offset);
+  const pad=n=>String(n).padStart(2,'0');
+  return {day:now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()),
+    time:pad(now.getHours())+':'+pad(now.getMinutes())};
+}
+function scheduleMessage(message){
+  $('scheduleStatus').textContent=message;$('scheduleStatus').hidden=!message;
+}
+function compareLooks(previous,next){
+  const old=recommend(previous).outfit,current=recommend(next).outfit;
+  const added=Object.entries(current).filter(([cat,item])=>old[cat]?.name!==item.name).map(([,item])=>item.name);
+  if(added.length)return '아침 예보가 바뀌었어요. '+added.join(', ')+'을 확인해 주세요.';
+  const removed=Object.entries(old).filter(([cat])=>!current[cat]).map(([,item])=>item.name);
+  return removed.length?'아침 예보에서는 '+removed.join(', ')+' 없이 입어도 돼요.':'';
+}
+async function checkSchedule(){
+  $('tomorrowLook').hidden=!data.schedule.evening;
+  if(!data.schedule.active||showingTomorrow||scheduleBusy||document.hidden||Date.now()-lastScheduleAttempt<15*60000)return;
+  const now=localClock(),city=data.city,settings={...data.schedule};
+  const morning=data.morningLook,evening=data.eveningLook;
+  const departures=settings.leave||settings.wake;
+  const key=[now.day,city,settings.wake,departures].join('|');
+  let kind;
+  if(settings.evening&&now.time>=settings.preview&&(evening?.day!==localClock(1).day||evening.city!==city))kind='tomorrow';
+  else if(now.time>=settings.wake&&(!settings.evening||now.time<settings.preview)&&morning?.key!==key)kind='today';
+  if(!kind)return;
+  scheduleBusy=true;lastScheduleAttempt=Date.now();
+  try{
+    const [lat,lon]=cities[city];
+    const next=await readWeather(lat,lon,city,AbortSignal.timeout(23000),domesticCity(city),{kind,time:departures});
+    if(city!==data.city||JSON.stringify(settings)!==JSON.stringify(data.schedule))return;
+    if(kind==='tomorrow'){
+      if(next.source!=='Google Maps')change(s=>s.eveningLook={day:localClock(1).day,city,weather:next});
+      scheduleMessage('내일 예상 코디가 준비됐어요.');
+    }else{
+      const prior=evening?.day===now.day&&evening.city===city?evening.weather:null;
+      change(s=>s.morningLook=next.source==='Google Maps'?{key}:{key,weather:next});
+      weather=next;render();scheduleMessage(prior?compareLooks(prior,next):'오늘의 코디를 확인했어요.');
+    }
+  }catch{
+    if(kind==='today'&&evening?.day===now.day&&evening.city===city){
+      weather=evening.weather;render();scheduleMessage('어젯밤 예보 기준 · 아침 갱신에 실패했어요.');
+    }else if(kind==='today')scheduleMessage('아침 날씨를 받지 못했어요. 날씨 설정에서 다시 조회할 수 있어요.');
+  }finally{scheduleBusy=false}
+}
+$('tomorrowLook').onclick=async()=>{
+  if(showingTomorrow){
+    showingTomorrow=false;weather=beforeTomorrow;$('tomorrowLook').textContent='내일 코디 미리보기';scheduleMessage('');render();return;
+  }
+  if(scheduleBusy)return;
+  scheduleBusy=true;
+  const city=data.city,day=localClock(1).day;
+  try{
+    const saved=data.eveningLook;
+    const forecast=saved?.city===city&&saved.day===day?saved.weather:
+      await readWeather(...cities[city],city,AbortSignal.timeout(23000),domesticCity(city),{kind:'tomorrow',time:data.schedule.leave||data.schedule.wake});
+    if(forecast.source!=='Google Maps')change(s=>s.eveningLook={day,city,weather:forecast});
+    beforeTomorrow=weather;weather=forecast;showingTomorrow=true;$('tomorrowLook').textContent='오늘 코디로 돌아가기';
+    scheduleMessage('내일 예상 코디 · 출발 전 예보가 달라질 수 있어요.');render();
+  }catch{scheduleMessage('내일 예보를 받지 못했어요. 잠시 후 다시 시도해 주세요.')}
+  finally{scheduleBusy=false}
+};
+let beforeTomorrow;
+const restored=data.morningLook;
+if(restored?.weather&&restored.key===[localClock().day,data.city,data.schedule.wake,data.schedule.leave||data.schedule.wake].join('|')){
+  weather=restored.weather;render();
+}
+document.addEventListener('visibilitychange',checkSchedule);
+setInterval(checkSchedule,30000);
+checkSchedule();

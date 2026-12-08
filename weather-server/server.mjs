@@ -45,11 +45,16 @@ const weatherApiCodes={
   1210:71,1213:71,1216:73,1219:73,1222:75,1225:75,1237:77,1240:51,1243:65,
   1246:65,1249:71,1252:75,1255:71,1258:75,1261:77,1264:77,1273:95,1276:95,1279:95,1282:95
 };
-async function weatherApi(lat,lon,key){
-  const data=await json('https://api.weatherapi.com/v1/forecast.json',{key,q:lat+','+lon,days:1,aqi:'no',alerts:'no'});
+async function weatherApi(lat,lon,key,slot){
+  const data=await json('https://api.weatherapi.com/v1/forecast.json',{key,q:lat+','+lon,days:slot?.kind==='tomorrow'?2:1,aqi:'no',alerts:'no'});
   const c=data.current;
-  const hour=data.forecast?.forecastday?.[0]?.hour?.find(h=>h.time===data.location?.localtime?.slice(0,13)+':00');
-  return normalize('WeatherAPI.com',c.temp_c,c.feelslike_c,hour?.chance_of_rain,c.precip_mm,c.wind_kph/3.6,weatherApiCodes[c.condition?.code]??3);
+  const forecast=data.forecast?.forecastday?.[slot?.kind==='tomorrow'?1:0];
+  const wanted=slot?forecast?.date+' '+slot.time.slice(0,2)+':00':data.location?.localtime?.slice(0,13)+':00';
+  const hour=forecast?.hour?.find(h=>h.time===wanted);
+  if(slot?.kind==='tomorrow'&&!hour)throw Error('missing forecast');
+  const view=hour&&slot&&(slot.kind==='tomorrow'||wanted>=data.location?.localtime)?hour:c;
+  return normalize('WeatherAPI.com',view.temp_c,view.feelslike_c,hour?.chance_of_rain,view.precip_mm,view.wind_kph/3.6,weatherApiCodes[view.condition?.code]??3);
+
 }
 function googleCode(type=''){
   if(type.includes('THUNDER'))return 95;
@@ -90,21 +95,21 @@ async function kma(lat,lon,key){
   // Clear skies cannot be inferred from an absence of precipitation.
   return normalize('기상청 초단기실황',numeric(value.T1H),null,null,rain,numeric(value.WSD),[-1,rain>=8?65:61,71,71,3,51,71,71][type]??3);
 }
-async function lookup(lat,lon,korean){
+async function lookup(lat,lon,korean,slot){
   for(const provider of providers){
-    if(!provider.key||(provider.id==='kma'&&!korean))continue;
-    try{if(reserve(provider))return await provider.get(lat,lon,provider.key);}
+    if(!provider.key||(provider.id==='kma'&&!korean)||(slot?.kind==='tomorrow'&&provider.id!=='weatherapi'))continue;
+    try{if(reserve(provider))return await provider.get(lat,lon,provider.key,slot);}
     catch{ /* Try the next configured provider without exposing upstream URLs or keys. */ }
   }
   return null;
 }
-function cachedLookup(lat,lon,korean){
-  const key=[lat,lon,korean].join(',');
+function cachedLookup(lat,lon,korean,slot){
+  const key=[lat,lon,korean,slot?.kind,slot?.time].join(',');
   const saved=cache.get(key);
   if(saved&&saved.expires<=Date.now())cache.delete(key);
   if(saved?.expires>Date.now())return Promise.resolve(saved.weather);
   if(active.has(key))return active.get(key);
-  const job=lookup(lat,lon,korean).then(weather=>{
+  const job=lookup(lat,lon,korean,slot).then(weather=>{
     if(cache.size>=2000)cache.delete(cache.keys().next().value);
     const ttl=weather?15*60000:30*1000;
     const entry={weather,expires:Date.now()+ttl};
@@ -125,8 +130,10 @@ createServer(async(req,res)=>{
   const lat=Number(url.searchParams.get('lat')??NaN),lon=Number(url.searchParams.get('lon')??NaN);
   if(!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lon)||Math.abs(lon)>180)return send(400,{error:'invalid_coordinates'});
   const korean=url.searchParams.get('country')==='KR'&&lat>=33&&lat<=39&&lon>=124&&lon<=132;
+  const kind=url.searchParams.get('slot'),time=url.searchParams.get('time');
+  const slot=['today','tomorrow'].includes(kind)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(time)?{kind,time}:undefined;
   try{
-    const result=await cachedLookup(Number(lat.toFixed(2)),Number(lon.toFixed(2)),korean);
+    const result=await cachedLookup(Number(lat.toFixed(2)),Number(lon.toFixed(2)),korean,slot);
     return result?send(200,result):send(503,{error:'weather_unavailable'});
   }catch{return send(503,{error:'weather_unavailable'});}
 }).listen(Number(env.PORT||8787));

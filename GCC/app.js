@@ -279,12 +279,15 @@ if(testing){
     const response=await fetch('./assets/test-garments.json');
     if(!response.ok)throw Error('wardrobe');
     const supplied=await response.json();
-    if(!data.photoGarmentsLoaded)change(s=>{
-      s.items.push(...supplied.filter(item=>!s.items.some(entry=>entry.id===item.id)));
+    const newCategories=['dress','shoes','bag','jewelry'];
+    if(!data.photoGarmentsLoaded||!data.photoAccessoriesLoaded)change(s=>{
+      const pending=supplied.filter(item=>newCategories.includes(item.cat)?!s.photoAccessoriesLoaded:!s.photoGarmentsLoaded);
+      s.items.push(...pending.filter(item=>!s.items.some(entry=>entry.id===item.id)));
       s.photoGarmentsLoaded=true;
+      s.photoAccessoriesLoaded=true;
     });
+    $('testRankingStatus').textContent=`첨부 사진 픽셀 아이템 ${supplied.length}개 · 주얼리 2개 포함`;
   }catch{toast('사진 의류 테스트 목록을 불러오지 못했어요.')}
-  $('testRankingStatus').textContent='첨부 사진 의류 20개 · 상의, 아우터, 팬츠, 스커트 각 5개';
   $('testRankingFile').onchange=async event=>{
     const file=event.target.files[0];event.target.value='';
     if(!file)return;

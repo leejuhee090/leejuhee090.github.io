@@ -178,5 +178,158 @@
     "season": "manual",
     "fileName": "스커트5.webp",
     "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABA0lEQVR4nO2YsQ6CMBCGT+ObQBhhY2D2BZquJqzwCjyAi3HWURJWwgswd3DT0eiz4MJITP8WW0Lumxiu3J+7y/WuRAzD/GSDGOdSDLYO67aDfO4Q432WYWomqNsOst/qGs4RPZP/aAv0BZTiNImtHfZKQfaLj6CWwFyKoSqLWRxWZQHVIRzBKAzQI1Y4S/H98TQ6t44a9AkLtGVdAqMwoNf78y8tkziLYJrERq1G6y4eZ7jhdj7BDmxZVw36YPECoXmQyG5YMOkCsMBm3CkOUhh/Iyw+xdorYC7FLG2maTvqldJeP51HEN1roBq0veaOlysRYcu705cF9FWBYRiGYRj/fAHzs0tDL7U85AAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-dress-1",
+    "cat": "dress",
+    "name": "원피스1 · 화이트 버튼 플레어",
+    "color": "#eeeef1",
+    "season": "manual",
+    "fileName": "원피스1.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABbElEQVR4nO2YsY7CMAyGXXTzSZlR+gSV8mSw3QDLiYV7vko8QStmJNS9NxX5IlPbqVPUo98ExXZ+2zR1A7Cy8lqKFKe6vvTD5xAqNobWHiM2xot47x/X27YdXbSuL31sPyARK84eLxLzTGQsjvLjhI5mzgmjFsNofSmhpEAu81xQndhYL/LzfTaNZy7wcDqaxjMXaM3a4qmoBVLbiYXvs71UJVAibvEt1nZALJB75ubyV1cwhKoYqwLXYs4/5kNihLNvmmsPANB1HWm7+9qTvznnoGmufVluVVUUCcSU5bZIeVbjJEOoxDFIgUMA/F2lRgE3conmQewcZ+7cJ9xud7GYOBaXPHuT5KyeJPakfVBTvVRUAqcOst77P+82Et5v3LJGLHDK3YvRtvn/VPBViARav4Zq2pxUwTn2v4HltzjXKYO0zcuvYMyc/z8ARmDuQyRJm9UVnLN6AEYHmClIDi8BEo+ALcg5CK8sil8IdtLg0hEzMQAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-dress-2",
+    "cat": "dress",
+    "name": "원피스2 · 네이비 리본 플레어",
+    "color": "#29334d",
+    "season": "manual",
+    "fileName": "원피스2.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAAByUlEQVR4nO2YPW6EMBCFx1EaJNNS4Ttw/1NwB1NtiyVKUkTjzDr+mbHBScEnrYT4sR/vzbAGgIeHv0XVXKSn5cRt91qLY0jPp3zWiDLG+P0W4MxNqqflDM+XiGXfPZ3ET2at345Nlrqp8Pqc0KSDOWGU4dzhUCPoaXlzEq/H4zFwbHQ1JjQqMIylxHDu3xvEMb+PARUaivxgjxJgrf0lYjh3/wv303KQUC2wF+wujhGrLXQvVXcprLX8GuSQ6spDjT7mQ43FJitxWcS0JqXu5YgKdK9VpYpaUuxhc9Q0isjBnGgaqTHGu9gq8rYupiJLpBoEQCAwNQh1Lwa6itfnyqdaIBUXm4BGS0l1sERk8jHjXquyAMW/vNbjuXizAgF+RErXcBy4YxcjLg0wz7NUG3tsgIoulq50EGPM2/qQS9NjZp5n2LYte45zrmUKmcBa95AaF29fbmmtm1xkC2x1D5G6WO0gp/6uoMuKuiVmlsCr4kUkMVc52CteAIbAq9wLY+a6+O/f6sQCe8YLUBB4dXOEcGLuGnHN4yYp8G73kJKLIgd71x9AQuCd7sVizrkocrC3ewCZL6zcD5itlL6yij6A38EdL2QPlC+N6CC1o5SjhwAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-dress-3",
+    "cat": "dress",
+    "name": "원피스3 · 그레이 오프숄더 니트",
+    "color": "#90939d",
+    "season": "manual",
+    "fileName": "원피스3.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABYklEQVR4nO2YvW7DIBSFj6uOXrz7PmWkzAyRIlnykPeo1LnPA7sXdjrRuBjsC9z8DHxLolgcju+fiYFGoyHD6azcK/Q6rhARQWsNAJgndbiOq3ukl7ywNhZSa/R0Vm6tu6cX3SAUSFFqNKWvtd5ofeQIhxARiAhf3z9OukY9n1JCRMSuqxxEDBpjMI7jv9/CiHrD3PJJGswVSBFqlJaAWIp9FI0x0eulN53dJL5zSyhZW9XFIbFazCFsNCDTYE30SjVEIwjcoxhGMjaEObAN+g3mSXVHUTDGJJuFsz5pUGrESCKeYmlYc3BdP5frzQGAtTZro2EY/r7Pk+q42dpEUKJTS4ntnTxuAfdDath9l+vN9X0Pay24n8uybHR8FPeObdEUrx/svHsv52j87Nag1JGpRv9pXRx7jHHINviMtK95+znYDNbSDNZS/GYA4P/PqHkTUTWIuSPn0QO/0Wg0Gi/kF0uwztEnBwLaAAAAAElFTkSuQmCC"
+  },
+  {
+    "id": "photo-dress-4",
+    "cat": "dress",
+    "name": "원피스4 · 차콜 뷔스티에 슬릿",
+    "color": "#55535c",
+    "season": "manual",
+    "fileName": "원피스4.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABVUlEQVR4nO2YOw6DMAxATdUTAKuvgdg4OxviGlnbsrDTAUVy84E4PyrgbbQmfpg4BABubo6l8DmpbbqFHg9jbx2HE2vCOZgmen9eP/9VZa0ll/G2WFfZ3QBbIhM0OSd+S3T31rgkCmVL1CjYNt2SQ0ylKmtN8pHdgsl5Bauy/mmKWLEqT5+TqrIGRNR+p/OWCiEiCCF8UvkJUkyipt/lMbf5NMG9DrZVzyQVg+xNwp2LLEHfiR6Cs6BpEeUghIBh7Ith7AvOhbJv8TD2hW9H+mAUVK8wtHoqnCpqXSxF/mWzYF0HqWjM6tHxZRG2xt9dqFPIccY+72bBhXmeg8fIVkFE1F6gXGALtk23pHjm2rj2HIzBLRjKLRhKUsFpmoLHuG4F5Q6abm59niYswdxPEYAr3+JYXFNQNghA+Fsg69vMmnTtQm6zSMlkH9FVuMtFynebQ/kCF72aqb92irgAAAAASUVORK5CYII="
+  },
+  {
+    "id": "photo-dress-5",
+    "cat": "dress",
+    "name": "원피스5 · 그레이 골지 하이넥",
+    "color": "#a29b99",
+    "season": "manual",
+    "fileName": "원피스5.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABPklEQVR4nO2Yuw3CMBCGL4gyTQbIAoiCUSigYQJEh5BoEqWIkoYJ6BgACkahQCzgFdyHyhJyHD/uiJWAvyaKbJ//nM/niwECNCLK4LrIG5t+WVmh55liBwrSNNW2M8ZI9iek0R6wFlgXeWO7pN+0ZVxiYUgspXh3jatPQS62OhtkYTIitmxjUNdP9FEJVQqsi7wxTdwHjLGWSPQm4Zyjni7iSAJ9oRSYlVVEzV8udHkPYKweBPDnRZ33AAx5MCurSJVQsTtc9cGmfGpM1LIB6mnimuDHG4N9gCm7nAX6TkGDX2JUwXq93TvbzqcNbI8XrJ4WqFJ8MZujdvLj9XSeD+XB9WoJSZJAHMfAObd+7vYH57kGH4NBIJXfE0j5HcCc47/nQd8EgVSCQCqoYsF0LSKju9owMfgLzEAgEPh33l1AnUaEUJjHAAAAAElFTkSuQmCC"
+  },
+  {
+    "id": "photo-shoes-1",
+    "cat": "shoes",
+    "name": "슈즈1 · 다크브라운 슬림 롱부츠",
+    "color": "#362726",
+    "season": "manual",
+    "fileName": "슈즈1.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABAElEQVR4nO2YQQ6DIBBFp003egMT5v4Hw6Q3aJd2RUUKZZivttF5W/nwnGg0n8g4OJfWwNB3U23N/fHM7qvJ3uRqM8xcvOa9XzV7lWvNOOc0MVVWJbgn5xL03hdfEG32XBPcAhNEMUEUE0RpEhz6bvr2sd8ie6wJ/gITRDFBFBNEMUGU4wk652gcR9VhmqxYUPKxZ+ZsvYFkmya49/SIhIItv0rpJJAsUaU8CouZuXkCSLYqmG5OROIDQkOlyVYF/0ksKxgOkG4eS6HZEu+ypuVhzhWNSDYlLpEWb7EkHK+JpZAsMxdvcFF3STrklHC3a2bjCX70cdKDcl0ekjVOywvC74kZch61qQAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-shoes-2",
+    "cat": "shoes",
+    "name": "슈즈2 · 블랙 버클 미들부츠",
+    "color": "#27272b",
+    "season": "manual",
+    "fileName": "슈즈2.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABeklEQVR4nO2XvW6DMBRGb6tO6CqSlwyV7877MSCeoOrQverQ52KtTGZLlZWVTibGwWBf06pNfaRIBDj2h/8wAIVCoVAoFAp/mbtUoaoO49Y95/PnYrkc9yE+2gUiCl5TSu3q3sfHuiCl5GgslxXwJ7m9gEKI4DWlVHCCcF3WLLYVIeJ03hgDAACn00ewTI7L6uK6rgERwRgz/RARtNa7u0nLTFUdRneZcFvhu9zkFrTdwYHjJgdEROj7/qoyY8zqJOC6tzUGfVLGINctYzDXTe5iKSUMwwAvT8+z803Xbu5kOG50Cx6Pj6O/VWq6Fpqunf4T0eKeL8dNakGt9Wy2hY73dKMC2neo7SLL++vbdCyEAK01EBEopUb74s9xATY2C7bJieiqgjXc8cRx3YCLLegHA4DkcBx3iVnA3xRsMaCtILZwN1SuG2Lqa387FFO4S47r447B2ToYI/sTYA+XiIIPOJvFMR/WPu5yspe7uszEVrT0gZPjFv4tX1W2OKg/YkSRAAAAAElFTkSuQmCC"
+  },
+  {
+    "id": "photo-shoes-3",
+    "cat": "shoes",
+    "name": "슈즈3 · 브라운 스웨이드 방한 부츠",
+    "color": "#775343",
+    "season": "manual",
+    "fileName": "슈즈3.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABD0lEQVR4nO2XzQ3CMAxGDWIM+9oRKmWVDsgwjMDV3aOc0p/gJE5SCip+JyT8nK9WgwyAYRiGYRiGYfwwl1Jh6LspV3N/PMW+Ne5NH22BiKLfMfOu7lUfawERa7QqtyrgkfxXQGaOXpBa91wTHPpuSt3CT7jnmuA3sICtFAdERBjHseqwGlcdUHMLiUhcCFrcogkePT0AZcCS37BwEi0uQGbd8sVEJE5A2kx8TYubDRg293LYVGrod7oaV2ITMBZM0zQWrDRQMqA/QNtwHarVzQYseZnD1ZyZswel3BSbW5wrDmvWoVpcIoo+4BzQL4vMDIgIzCx+9jjn5iXTOQctrq+ReNtgNX8N1w+0l2v8LS/4eMibr2ZFkgAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-shoes-4",
+    "cat": "shoes",
+    "name": "슈즈4 · 다크브라운 플랫 롱부츠",
+    "color": "#423233",
+    "season": "manual",
+    "fileName": "슈즈4.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABEElEQVR4nO2YsRKCMAyGo+fIClMz8v4P5FgmXbvjVCm1tWlCxYP8m2c/+hHg4H4AjWbfXGqBsR/m0pr785E8Loe90dWWIGL2P2vtpuyVrrXEGLP67ZxrxrIEf5lzCVprsw8Ilz3XBFtEBaVRQWmOJTj2w/ztXdqCFU/QOQdd1zVjj3WJ94gKSqOC0qigNCooTbWgMQamaWJtxmHJgpSXPSIm2wMJWzXB1ASoHwpcliRY86kUT0LCAhS6Gb8YEavvHwlbFIwPDgDkDXwBxGGLgv8klhT0G1APHkpJ2VzeXUjNzZzq8SRsnLCjWT3FFDhcE0pJWETMnuCqTaJUtHH82W7JhhP8qLuoG6WqMgmrOW1eJySWxytJWScAAAAASUVORK5CYII="
+  },
+  {
+    "id": "photo-shoes-5",
+    "cat": "shoes",
+    "name": "슈즈5 · 토프 셔링 미들부츠",
+    "color": "#987c68",
+    "season": "manual",
+    "fileName": "슈즈5.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABR0lEQVR4nO2XMXKEMAxFlUxKNfRWz104BAehzkFyiNyFXvRu3JMi4yw4YFsym9nZ6M/QYD/7I8mMBWAymUwmk8mU0YsUmMZhLc15//g8XFfDvtVbu4mITseY+VL2td7WTc45DaZiVQb/Us9nsOu60zFmPj0gWlZs0HsP8zxDCGH3PoSQNaBlVSnu+x4QEUIIPw8igvf+clb1m4lCxLuzoghO47CW0ng1K04xIqprUMNaDbay4gim6bk3azXYyopr0DkHy7IAgLwGNWx1BKdxWHN3OYDvu97RpbSFFaV4GwGptGyVwZoIRKWRaGEBCjUYJxOROAItbNFgujgAVG8Q+woNWzT4SMYODcYNahffmmpliwYlxZy2h8xc3CjH5rQ7xaXJ6ZytqRaWiE4/cNek1HT+qWKjcyW7bZ5+dVG1Gx11YC2s6d/qCzB7II8dXzQAAAAAAElFTkSuQmCC"
+  },
+  {
+    "id": "photo-bag-1",
+    "cat": "bag",
+    "name": "가방1 · 멀티 스트라이프 토트",
+    "color": "#3c4a68",
+    "season": "manual",
+    "fileName": "가방1.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAACPklEQVR4nO1YPUjDQBh9im4OOiguR0DsJF10KMFJ7NZBRBAnoQ4uWezUQZycOtWli4OCUykUcXBTnEQytEvWLhKQ0snBvQ62SXq9v9xFCZg3XdP37nt3l3e5BMiQIUOGKVj50tDKl4ZJ9DVjakTGefcejWpoi6PmWCZk/6tiVlcoKx69brLcWgZVCyZhMrbBuEtneg9qL3GcwmOuzizGMpjU1hEHWjNoumxxYJzi1CCJp4NOH6mfwcxgFDrbjXIadZ4eqv2INHM6xgghAoV4ILTW931hfalBADg63AvazdaDMpeGTMuCksHTfStSBNi2N5W4NFjaVwBAachbZqFBK18aEkLQrtwom6C5NGjt61tXyFeawa61Ef7ou0ITE1waLO38krnBS8cO2kXXFZqIcqfg2CgeX8EuFMJrHx/mBqu3z8omaC4LUX35vC3kKhnMLa8F7Q48oYkolwWZnoZWikUmRAFi6Qe97mhvZCeZa3CcYCBMZqP/BWd1AQcGKQYmB5FsivujgOimeNTHxCCSTHHRdXHp2LhoyLk8TO0CSae4evuMmrOrxOXh11LcgYfc8lp6U9xs/bSv7+VcPvbQbD0Eh4pB7yckvCQzDUYTDEwms125wWn9hFte+iyunwQDBdKY4pE2GEjaUnzRQDhQQJpi7lF7fJImhGBlfREA0HnxsLWTR62sn+JaeRfF4ys83Z0BCFPs+z7z6C99J6HvRwCBYRYGvU9hf7S28+IB4L+XKL00/eY3mb/8jPI/8Q2fNRGFrQ+yigAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-bag-2",
+    "cat": "bag",
+    "name": "가방2 · 초콜릿 스웨이드 보스턴백",
+    "color": "#55483f",
+    "season": "manual",
+    "fileName": "가방2.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABLUlEQVR4nO2WQQ6DIBBFoekxcOPWC3ibpum5mqa38QJu3cA96ApLJwzCjFrbzNvoJAw+v6goJQjfRXMn6LvWl44dxqn6eqfahpgaOcp4pZiCgWGcdJwOPKckFyALwjSwdErHYZAE44sM46RhHR/DeFhvKghlqHUJ1YLUR0btIydYmg43xVXe4i0RwV3pu9bHixvWW/QePkER5CKCXESQy+J/kbILriX3fz7nGvuu9U3TzLUxZjUp51xcekwSNY/lghiYlIUx5mM+a20yyaQglFtTDEoq9b7xlGT2EWNyl+ttPn8+7sVCsC/MnQsh+xbnkqsRW+pzzqHrm/yZidNYow8LY3EN7klqDR7+Qy2CXESQiwhySQoO46SttbuKYJsFNME9JTE5pX5gwyr8PS+KArLJ/FkyfgAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-bag-3",
+    "cat": "bag",
+    "name": "가방3 · 다크브라운 플랩 숄더백",
+    "color": "#5d4637",
+    "season": "manual",
+    "fileName": "가방3.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABjUlEQVR4nO2Xwa2DMAyGTdUFuCJ5ALbIWq+HHnpo12ILBojElRF4p7xGURw7dkDoif+EFJJ8/h2bAHDp0qWiOusCbhy20vg0L6Y9bpbJHJz0nZJM0YXNKZdiOK2TagclzljTC2BMsQQijGtTrQLkUsvNq1E1oGaTOJDa+eoU17p3SJFYW4bmPKocbFGdUpmreG+JAbWVa9XhDtaew/+T4lPLjcNmbTHaNe+ahamxPQqoCtCNw4aI9DhA8xsOCxgcK4EFSd5xgiBiFaPRnDsJJACA9/7vueSqGLDve9HG67qK3ktFQVYXCaeaQILbsZup2D6IiICIamesEjfqlpCxe5yaf0lenwe8Po9m65GAuQrmXIzBKMice4hIdoyig7k0BMgc6PPnnX22iGwz3FcD4Ft9ksoNAVFreu+zrcbUZnJtIoXlwDg16YPx5mlP04IFZQEtVysrUCqySKZ56UodvqWo8wfAVPERkCU4AEGj3hOSgwMQFsk0L52rvMdJ11VNbP3/YdHp/+pOD3h6/QKNPMLFbsDqiwAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-bag-4",
+    "cat": "bag",
+    "name": "가방4 · 버건디 스웨이드 플랩백",
+    "color": "#64263e",
+    "season": "manual",
+    "fileName": "가방4.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABkUlEQVR4nO2YvW3EMAyFX4I0Lt2bhafxDJnjyqtTZo6bIdOkkHuXVzoVE0GQRIrUGcHBX2VAf49PIm0LODk5qfLinWAZ5r3W/nX/dq3x6hksidP2qeGKjhcvuRSLszppdlDjjHd7AecWa0Rwu3WrTQKlrZXGtdAs0LJIHEjrePMWt7p3SJJ4S4blPJoc7JGdWtxZ/GjUAq2Z6+VwB1vP4fNs8b9mGebdW2Ksc75ZJi61PSKBmgQuw7wTUbk9oPsXjiiQHasJYzR9NEHEVKOxnDuNSAAIIfw+11wVBRIRQggYx1G18LZtqn4pJZHNSSLREgi7HbuZoqqDRGR2xou6UPcUGbsn0f1Ncr1dcL1dus1XFJireZKLsbCSyJx7RFSsGM0Ossic0I/3z+yzh2KZkd4awF/2aTKXAyrNGULIlhpXmcmViVSsJEyiSx2MF09rmlUYoxI4TRMAYF1Xsa9XUIrqVcewUEYjWEPp/AGK261asqSCtcSB1cQByus3TUZbkMQBDfeDvT/5geN/YU9OLPwA62/Ao+/2h1oAAAAASUVORK5CYII="
+  },
+  {
+    "id": "photo-bag-5",
+    "cat": "bag",
+    "name": "가방5 · 그레이 퍼 숄더백",
+    "color": "#7b7368",
+    "season": "manual",
+    "fileName": "가방5.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAACeklEQVR4nO1YvXLzIBDcfJOShp7reQU9g3uXfriU6fMMegX10Kuhd4pvljkU/SCheDKJt7EHw7Hs7XGMgSee+EW4XS93/XkGXs4KNEfq7f2jOX5zAE2MhObGjuJfy2INTUR/b013E0FuPqfSGeltRo06t+vl3qLiYQXPrNRvwR6CLSoeUvBXqafXHFm3W8FHq3faPfhdeBjBo/fiLoJrF/PeGLV4prgVDyV4xBrVBM/w3zRWDV5bgu8he/T+rCKog4vIl/E1opzDdSGEXQSrFLhdL3dNbApuOvdQXVo3t+YQwSVyKSUYYxBCgIggpYRxHIs5erzrOsQYMzGt6BrJqhSTBAA45zAMwxcS3nvEGIsDAIAxBgAQY0RKCSKSY/C3NaxW8e16uVtr0XVdHosxwhiT1SMJkk4pwTkHYwxSSgghwHuf5znnioM0EQSAcRxzQG7onAOArAbTDQDeewzDkImJCIZhyGupJOeLyGqFLxKk90iCCohI3oTQqer7vpin59AmVLQGuzsJ08pNtB+BUlVtAY3pAdcwWyTTytVKkADHpsWhSelDaM+KSFWBAJUKMsXAfx9q1aaGZ1UTulppmRBCMWfNh1UENQnvPcZxzKSZTg2qNSXPedbaah9We1C3KFYmUCo0VUWT5dXDsal3dxF8e/94IaFpemOMxT2nvbTkK13Rc4Wz1k02FeRJrbVFV9CbOOcKhXkoKqrvzr3YJMgUsQtoz3HTGGMuDl3hXGutzfHYlXigrV68SJBp1hv0fZ9bnS4CKmiMKe445xy6riu6ET91+1xD9XMLWH46HcFpzy2NrVfx1gG0T2tf46f+ybh1gB/xp+afwycfXsCYctGnKwAAAABJRU5ErkJggg=="
+  },
+  {
+    "id": "photo-jewelry-1",
+    "cat": "jewelry",
+    "name": "쥬얼리1 · 골드 하트 펜던트",
+    "color": "#caa45f",
+    "season": "manual",
+    "fileName": "쥬얼리1.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAABF0lEQVR4nO2Y0Q2CMBRFD85B13AAV/DXhDmYwDlM+HUFB3CNvj3wC6yGUOl7jdr0/kCatu9w2kIC1NTUFJr70I33oRu/XWOXEyB7clr8dO6fN1gBsyfHPtwy5/8bBFuLW+cqwyDYWEyZoxyDoLOYOrYsg5BmQmO+PIOwzYj29KsMxgpbvNyTAPenSxODCNvD/luTbHAN0goOlEscK66FA4NT7L0Hntam69SujeoJr+fD6JybYZbuj/1NVSN58ATXti0AIoL3HufcSz8tZNLAEE5EAF5A36OBVO3BEEZEEJEZ1CrqJY5Fu8Q//y1OBjz2tyb2KrE4xSqDa5AWcGCwxEuQVnBgtAdDSEs481zPh6z/E2tqahbyAH8D1wQduJjNAAAAAElFTkSuQmCC"
+  },
+  {
+    "id": "photo-jewelry-2",
+    "cat": "jewelry",
+    "name": "쥬얼리2 · 실버 더블 후프 귀걸이",
+    "color": "#c8c8cc",
+    "season": "manual",
+    "fileName": "쥬얼리2.webp",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAsCAYAAAAXb/p7AAAA7ElEQVR4nO2WwQ3DIAxFnapD9BC26CEZo4dM6QNjZBA4dAt6IrJaaJwCCpX+OzmEbz4OkSECAAAAwJkMRyZ7/wyp8XG87eb5VXvRWcsvsK5rU63KILPdFpBJYyzf19SqDDLbMM/zllTGOSM1tGqDZ7NrUFOBFlqVwVzpl+WR/PPk/BKt2mAPdG/wWiI2xhARkXNui2tr/7+C3vtkrKFEG+m+gt0b3L2FMNvw7UDLsWm6D7W0ke4rqDLonMvGskK1tSqDsjW9fyL5nGphJVq1wZgg7tIY87Hj3Pkp1R6G2YbY1GXcWgsAAACA83gBGCrDARDJHCgAAAAASUVORK5CYII="
   }
 ]

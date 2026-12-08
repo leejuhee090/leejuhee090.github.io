@@ -107,7 +107,7 @@ export function character(outfit, appearance={}) {
   box(14,29,12,14,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
   function wear(cat) {const item=outfit[cat];if(!item)return;let s=slots[cat];if(item.style==='umbrella')return;
     const img=itemSprite(item);
-    if(item.sprite){const pos={skirt:[10,39,22,20],dress:[6,29,29,26],set:[6,29,29,26],top:[7,29,26,14],outer:[4,28,32,19],bottom:[12,43,16,14],shoes:[8,55,23,5],bag:[25,37,11,12],accessory:[9,28,22,10],hat:[6,1,26,13],jewelry:[13,25,13,12],scarf:[9,28,22,10]}[cat];ctx.drawImage(img,1,1,img.width-2,img.height-2,...pos);}
+    if(item.sprite){const pos={skirt:[10,39,22,20],dress:[6,29,29,26],set:[6,29,29,26],top:[7,29,26,14],outer:[4,28,32,19],bottom:[12,43,16,14],shoes:item.id.startsWith('photo-shoes-')?[10,44,23,18]:[8,55,23,5],bag:[25,37,11,12],accessory:[9,28,22,10],hat:[6,1,26,13],jewelry:[13,25,13,12],scarf:[9,28,22,10]}[cat];ctx.drawImage(img,1,1,img.width-2,img.height-2,...pos);}
     else ctx.drawImage(img,...s);
   }
   wear('shoes');wear('bottom');wear('skirt');wear('top');wear('dress');wear('set');wear('outer');wear('bag');

@@ -5,3 +5,48 @@
 @media(max-width:670px){.wrap{width:calc(100% - 28px)}.mastin{flex-wrap:wrap;justify-content:space-between;min-height:auto;padding-top:13px}.brand img{width:27px;height:27px}.brand canvas{width:122px;height:18px}.icon-btn{width:33px;height:33px}.mast nav{width:100%;order:3;justify-content:space-around;border-top:1px solid #dfe1d3;padding:5px 0;gap:3px}.mast nav a{flex:1;padding:7px 5px;font-size:13px}.mast nav i svg{width:15px;height:15px}.pagehead{margin:22px 0 13px;align-items:center}.pagehead .date{font-size:11px}.kicker{font-size:10px;margin-bottom:5px}.todaygrid,.diarygrid,.closet-layout{grid-template-columns:minmax(0,1fr)}.rightcol{gap:12px}.weather-metrics{gap:10px}.readout>strong{font-size:43px}.wardrobe-strip{padding:12px}.strip-icon{flex:none}.wardrobe-strip small{font-size:12px}.foot{gap:8px}.foot>span:nth-child(2){display:none}.scene-btn,.land-tag{top:9px}.land-tag{left:9px}.scene-btn{right:9px}.chip{font-size:13px}.pagehead .primary{font-size:13px}.closet-panel{min-height:0}}
 
 #photoCanvas{width:100%;height:auto;max-height:none}
+
+/* Keep the wardrobe and the outfit within one portrait frame. */
+:root{background:#fff;color:#181818;--ink:#181818;--dim:#575757;--line:#ddd;--card:#fff;--green:#222;--pale:#f1f1f1}
+.mast{background:#fff}
+#today{max-width:690px;margin:26px auto;padding:22px;border:2px solid #171717;border-radius:28px;background:#fff}
+#today .pagehead{margin:0 0 16px}
+#today .todaygrid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:13px}
+#today .rightcol{grid-column:1;grid-row:1;gap:9px}
+#today .postcard{grid-column:2;grid-row:1}
+#today .card{box-shadow:none;border-color:#dedede}
+#today .scene{background:#fff}
+#today .scene canvas{aspect-ratio:123/111}
+#today .land-tag,#today .scene-btn{background:#fff;border-color:#ccc}
+#today .outfit,#today .message,#today .weather-info{padding:12px}
+#today .message{background:#fff}
+#today .outfit-row{grid-template-columns:28px minmax(32px,auto) minmax(0,1fr);gap:5px}
+#today .outfit-row canvas{width:26px;height:26px;background:#f1f1f1}
+#today .outfit-row strong{font-size:12px}
+#today .readout>strong{font-size:clamp(26px,6vw,48px)}
+.home-closet{margin-top:12px;border:1px solid #ddd;border-radius:12px;padding:12px}
+.home-closet .cardhead{margin-bottom:6px}
+#paletteTabs{flex-wrap:nowrap;overflow:auto;margin:0 0 8px;padding:4px}
+#paletteTabs .chip{white-space:nowrap;flex:none}
+#paletteTabs .chip[aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}
+#clothingPalette{display:flex;gap:7px;overflow:auto;min-height:68px;align-items:center;padding:3px}
+.palette-tile{display:grid;flex:0 0 78px;justify-items:center;gap:2px;padding:3px 4px;border:1px solid #ddd;border-radius:7px;font-size:10px;text-align:center;overflow-wrap:anywhere}
+.palette-tile[aria-pressed=true]{border-color:#171717}
+.palette-tile canvas{width:42px;height:40px}
+.fitting canvas,#recordDetail canvas,.widget canvas{max-height:210px;object-fit:contain;background:#fff}
+@media(max-width:500px){
+  #today{padding:11px;margin-top:15px;border-radius:19px}
+  #today .todaygrid{gap:7px}
+  #today .outfit,#today .message,#today .weather-info{padding:8px}
+  #today .outfit-row{grid-template-columns:22px minmax(0,1fr);gap:4px;min-height:30px}
+  #today .outfit-row canvas{width:21px;height:21px}
+  #today .outfit-row .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #today .land-tag{display:none}
+  #today .cardhead h2{font-size:17px}
+  #today .weather-title{gap:3px;font-size:12px}
+  #today .weather-line{flex-wrap:wrap;gap:2px}
+  #today .advice{font-size:12px}
+  #today .weather-metrics{font-size:10px;gap:4px}
+  #today .palette{flex-wrap:wrap}
+  #today .swatch{width:13px}
+}

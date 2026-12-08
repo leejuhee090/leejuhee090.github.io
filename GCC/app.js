@@ -23,10 +23,10 @@ function note(){
 function renderHome(){
   const rec=recommend(weather);state=rec.state;outfit=rec.outfit;
   const entry=note(),accent=data.point!=='auto'?data.point:data.note==='fortune'?entry.color[1]:null;
-  if(accent){const target=outfit.accessory||outfit.bag||outfit.top;target.color=accent}
+  if(accent){const target=outfit.accessory||outfit.scarf||outfit.bag||outfit.top;target.color=accent}
   for(const cat of Object.keys(categories)){
     const owned=data.items.filter(i=>i.cat===cat);
-    const match=owned.find(i=>i.id===data.worn[cat])||(outfit[cat]&&(owned.find(i=>i.season===state)||owned.find(i=>i.season==='all')));
+    const match=owned.find(i=>i.id===data.worn[cat])||(outfit[cat]&&(owned.find(i=>i.season===rec.season)||owned.find(i=>i.season==='all')));
     if(match)outfit[cat]=match;
   }
   $('friendName').textContent=data.name;$('weatherLocation').textContent=weather.place;$('temperature').textContent=Math.round(weather.temp)+'°';$('weatherDescription').textContent=weather.desc;
@@ -38,7 +38,7 @@ function renderHome(){
   const rows=$('outfitRows');rows.replaceChildren();
   for(const cat of Object.keys(categories)){const item=outfit[cat];if(!item&&cat!=='outer')continue;
     const row=elem('div','','outfit-row'),pic=elem('canvas');pic.setAttribute('aria-hidden','true');if(item)drawThumb(pic,item);else {pic.width=30;pic.height=29;}
-    row.append(pic,elem('span',cat==='accessory'?'소품':categories[cat],'label'),elem('strong',item?item.name:'가볍게 생략'));rows.append(row);}
+    row.append(pic,elem('span',categories[cat],'label'),elem('strong',item?item.name:'가볍게 생략'));rows.append(row);}
   $('autoDress').hidden=!Object.keys(data.worn).length;
   const colors=[...new Set(Object.values(outfit).map(x=>x.color))];$('swatches').replaceChildren(...colors.map(col=>{const s=elem('span','','swatch');s.style.background=col;s.title=col;s.setAttribute('aria-label',col);return s}));
   $('messageCard').hidden=data.note==='off';$('noteTitle').textContent=data.note==='fortune'?'오늘의 운세':'오늘의 좋은 말';$('noteText').textContent=entry.text;$('noteColor').textContent=data.note==='fortune'?'오늘의 컬러 · '+entry.color[0]+' | 재미로 보는 운세예요.':'';
@@ -65,7 +65,28 @@ function diary(){
   const pic=elem('canvas');drawScene(pic,r.outfit,r.state);pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
 }
 function nextMonth(step){const [y,m]=month.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+step,1));month=d.toISOString().slice(0,7);selected=month+'-01';diary()}
-function render(){renderHome();closet();diary()}
+let paletteCategory='top';
+function renderPalette() {
+  const tabs=$('paletteTabs');
+  tabs.replaceChildren(...Object.entries(categories).map(([cat,label])=>{
+    const tab=button(label,'chip',()=>{paletteCategory=cat;renderPalette();tabs.querySelector('[aria-pressed="true"]').focus()});
+    tab.setAttribute('aria-pressed',String(cat===paletteCategory));
+    return tab;
+  }));
+  const owned=data.items.filter(i=>i.cat===paletteCategory);
+  const recommended=outfit[paletteCategory];
+  const items=recommended&&!owned.includes(recommended)?[recommended,...owned]:owned;
+  const host=$('clothingPalette');
+  host.replaceChildren();
+  if(!items.length){host.append(elem('p',categories[paletteCategory]+' 아이템을 등록하면 여기에 표시돼요.','hint'));return}
+  for(const item of items){
+    const tile=item.id?button('','palette-tile',()=>{if(change(s=>s.worn[item.cat]=item.id)){render();toast(item.name+' 착용했어요.')}}):elem('div','','palette-tile');
+    if(item.id)tile.setAttribute('aria-pressed',String(outfit[item.cat]?.id===item.id));
+    const pic=elem('canvas');pic.setAttribute('aria-hidden','true');drawThumb(pic,item);
+    tile.append(pic,elem('span',item.name));host.append(tile);
+  }
+}
+function render(){renderHome();renderPalette();closet();diary()}
 function route(){const id=['today','wardrobe','diary'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}window.scrollTo(0,0)}
 function settings(){ $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
 $('settingsButton').onclick=settings;$('noteButton').onclick=settings;

@@ -1,5 +1,16 @@
 export const cities={'서울':[37.57,126.98],'부산':[35.18,129.08],'인천':[37.46,126.71],'대구':[35.87,128.6],'대전':[36.35,127.38],'광주':[35.16,126.85],'울산':[35.54,129.31],'세종':[36.48,127.29],'춘천':[37.88,127.73],'강릉':[37.75,128.88],'수원':[37.26,127.03],'청주':[36.64,127.49],'전주':[35.82,127.15],'제주':[33.5,126.53]};
 export const samples={mild:{label:'맑은 날',desc:'맑음',temp:18,feel:17,prob:10,rain:0,wind:2.2,code:0},rain:{label:'비 오는 날',desc:'비',temp:16,feel:14,prob:85,rain:2.8,wind:3.5,code:61},cold:{label:'추운 날',desc:'구름 조금',temp:1,feel:-4,prob:10,rain:0,wind:5.8,code:2},hot:{label:'더운 날',desc:'맑음',temp:30,feel:32,prob:5,rain:0,wind:1.4,code:0},wind:{label:'바람 부는 날',desc:'구름 많음',temp:17,feel:12,prob:15,rain:0,wind:8,code:3}};
+Object.assign(samples,{
+  cloudy:{...samples.mild,label:'흐림',desc:'흐림',code:3},
+  drizzle:{...samples.rain,label:'약한 비',desc:'약한 비',rain:.3,code:51},
+  downpour:{...samples.rain,label:'폭우',desc:'폭우',rain:12,code:65},
+  thunder:{...samples.rain,label:'천둥번개를 동반한 폭우',desc:'뇌우',rain:18,code:95},
+  snow:{...samples.cold,label:'약한 눈',desc:'약한 눈',feel:-2,rain:.5,code:71},
+  blizzard:{...samples.cold,label:'폭설',desc:'폭설',feel:-8,rain:5,code:75},
+  breeze:{...samples.mild,label:'약한 바람',desc:'약한 바람',wind:4},
+});
+samples.rain.label='적당한 비';
+samples.wind.label='강한 바람';
 export function example(key){return {...samples[key],place:'서울',source:'예시 날씨',sample:key}}
 export async function readWeather(lat,lon,place,signal){
   const fields=['temperature_2m','apparent_temperature','precipitation','weather_code','wind_speed_10m'];
@@ -12,8 +23,12 @@ export async function readWeather(lat,lon,place,signal){
 }
 const piece=(cat,name,color,style)=>({cat,name,color,style});
 export function recommend(w) {
-  const wet=w.rain>0||w.prob>=60||w.code>=51,cold=w.feel<=6,hot=w.feel>=26,wind=w.wind>=6;
-  const state=wet?'rain':cold?'cold':hot?'hot':wind?'wind':'mild';
+  const snow=(w.code>=71&&w.code<=77)||[85,86].includes(w.code);
+  const wet=!snow&&(w.rain>0||w.prob>=60||w.code>=51),cold=w.feel<=6,hot=w.feel>=26,wind=w.wind>=6;
+  const state=w.code>=95?'thunder':snow?([75,86].includes(w.code)?'blizzard':'snow'):
+    wet?(w.rain>=8||[65,82].includes(w.code)?'downpour':w.rain<=.5&&w.code<61?'drizzle':'rain'):
+    wind?'wind':hot?'hot':w.wind>=3?'breeze':w.code>=2?'cloudy':'mild';
+  const season=wet?'rain':cold?'cold':hot?'hot':'mild';
   const outfit={
     top:piece('top',cold?'도톰한 니트':hot?'반소매 티셔츠':'코튼 긴소매 티',cold?'#a8836b':hot?'#b8d3b8':'#e1caa6',hot?'tee':'long'),
     bottom:piece('bottom',hot?'린넨 반바지':cold?'기모 팬츠':'스트레이트 팬츠',hot?'#b5a482':'#687c83',hot?'shorts':'pants'),
@@ -21,8 +36,8 @@ export function recommend(w) {
   if(cold)outfit.outer=piece('outer','도톰한 패딩','#8d9d86','puffer');
   else if(wet||wind||w.feel<20)outfit.outer=piece('outer',wet?'레인코트':wind?'바람막이':'세이지 카디건',wet?'#c6a05c':wind?'#6e90a0':'#87a086','jacket');
   if(wet)outfit.accessory=piece('accessory','접이식 우산','#b97253','umbrella');
-  else if(cold)outfit.accessory=piece('accessory','울 머플러','#b87759','scarf');
+  else if(cold)outfit.scarf=piece('scarf','울 머플러','#b87759','scarf');
   else outfit.bag=piece('bag','미니 크로스백','#b67c56','bag');
   const note=cold?'체감온도가 낮아요. 도톰한 겉옷을 챙겨요.':hot?'통풍이 잘되는 얇은 옷을 입기 좋은 날이에요.':wind?'바람이 강해요. 가벼운 바람막이를 걸쳐요.':w.feel<20?'선선한 공기에 가벼운 겉옷 한 겹이 잘 어울려요.':'가벼운 상의에 편한 팬츠를 매치해요.';
-  return {outfit,state,advice:note+(wet?' 우산과 방수 신발도 챙겨요.':'')};
+  return {outfit,state,season,advice:note+(wet?' 우산과 방수 신발도 챙겨요.':'')};
 }

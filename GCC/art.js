@@ -1,3 +1,5 @@
+import {drawFashionAvatar, fashionAvatarReady} from './fashion-avatar.js';
+
 // Original PIXEL DAY artwork. All drawing uses integer pixel coordinates.
 export const categories = { top:'상의', bottom:'팬츠', skirt:'스커트', outer:'아우터', dress:'원피스', shoes:'슈즈', bag:'가방', set:'투피스', accessory:'날씨용품', hat:'모자', jewelry:'주얼리', scarf:'목도리' };
 export const shell = '#413e39';
@@ -88,73 +90,14 @@ export async function loadItemImages(items) {
 export function drawThumb(canvas,item) {
   canvas.width=40;canvas.height=38;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(itemSprite(item),4,3,32,32);
 }
-const slots={skirt:[9,36,24,23],dress:[4,24,32,36],set:[4,24,32,36],shoes:[7,49,24,18],bottom:[9,37,20,23],top:[4,23,30,25],outer:[2,22,34,29],bag:[23,35,13,15],accessory:[6,25,25,15],hat:[5,-4,29,24],jewelry:[10,23,19,20],scarf:[6,25,25,15]};
 const streetSprite = new Image();
 streetSprite.src = new URL('./assets/street-pixel.png',import.meta.url).href;
 const coffeeSprite = new Image();
 coffeeSprite.src = new URL('./assets/street-coffee.png',import.meta.url).href;
-export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffeeSprite.decode()]);
+export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffeeSprite.decode(),fashionAvatarReady]);
 
 export function character(outfit, appearance={}) {
-  const c=surface(41,65),{box,ctx,poly}=brush(c),skin=appearance.face?.color||'#f4c7a4',shadow=appearance.face?tone(skin,-.18):'#d79e80',hair=appearance.reference?.hair?'#20191b':appearance.hair?.color||'#755438';
-  const finish=appearance.hair?.finish;
-  const tied=finish==='pony'||finish==='bun';
-  const straight=finish!=='wave'&&(finish==='straight'||appearance.reference?.hair||appearance.hair?.shape==='straight');
-  const naturalLength={short:25,bob:33,medium:38,chest:44,waist:49}[appearance.hair?.shape]||45;
-  const length=tied?25:naturalLength;
-  const faceInset=appearance.face?.shape==='slim'?2:0;
-  box(13,49,5,10,skin);box(22,49,5,10,skin);box(11,58,8,3,shell);box(21,58,8,3,shell);
-  box(13,29,14,19,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
-  function wear(cat) {const item=outfit[cat];if(!item)return;let s=slots[cat];if(item.style==='umbrella')return;
-    const img=itemSprite(item);
-    if(item.sprite){const pos={skirt:[10,39,22,20],dress:[6,29,29,26],set:[6,29,29,26],top:[7,29,26,14],outer:[4,28,32,19],bottom:[12,43,16,14],shoes:item.id.startsWith('photo-shoes-')?[10,44,23,18]:[8,55,23,5],bag:[25,37,11,12],accessory:[9,28,22,10],hat:[6,1,26,13],jewelry:[13,25,13,12],scarf:[9,28,22,10]}[cat];ctx.drawImage(img,1,1,img.width-2,img.height-2,...pos);}
-    else ctx.drawImage(img,...s);
-  }
-  wear('shoes');wear('bottom');wear('skirt');wear('top');wear('dress');wear('set');wear('outer');wear('bag');
-  const photoHair=appearance.hair?.sprite&&photos.get(appearance.hair.sprite);
-  if(photoHair){
-    ctx.drawImage(photoHair,3,0,35,Math.min(44,length+4));
-  } else {
-  poly([[7,13],[11,9],[26,9],[31,14],[32,27],[35,length-2],[29,length],[25,29],[13,29],[10,length],[4,length-3],[6,25]],hair);
-  if(finish==='pony'){
-    poly([[26,12],[33,13],[36,18],[38,naturalLength-6],[34,naturalLength],[30,naturalLength-4],[30,22]],hair);
-    box(31,16,3,2,tone(hair,.4));
-  }
-  if(finish==='bun'){
-    poly([[24,5],[24,2],[27,0],[32,0],[35,3],[35,8],[30,11],[26,8]],hair);
-    box(27,2,5,1,tone(hair,.28));
-  }
-  if(straight&&!tied){
-    const lower=Math.min(30,length-3);
-    poly([[7,17],[12,18],[12,lower],[10,length-1],[5,length],[6,lower]],hair);
-    poly([[26,13],[31,13],[34,lower],[35,length-1],[29,length-1],[27,lower]],hair);
-    box(8,20,1,length-22,tone(hair,.28));box(30,20,2,length-23,tone(hair,.23));
-  }
-  for(const [x,y] of (straight?[]:[[7,22],[29,22],[6,29],[30,29],[5,36],[31,36]])){
-    const strand=Math.min(7,length-y-1);if(strand<=0)continue;
-    box(x,y,3,strand,tone(hair,.31));box(x+1,y,1,Math.min(5,strand),tone(hair,.54));
-  }
-  }
-  box(17,26,7,6,shadow);box(18,28,5,3,skin);
-  poly([[10,12],[27,12],[30,16],[30,23],[26,27],[23-faceInset,29],[16+faceInset,29],[12,27],[9,23],[9,17]],shadow);
-  poly([[10,13],[26,13],[29,16],[29,23],[25-faceInset,26],[22-faceInset,27],[15+faceInset,26],[11,23]],skin);
-  if(!photoHair){
-  poly([[6,14],[7,10],[9,9],[10,6],[15,5],[17,3],[23,3],[26,5],[29,6],[30,9],[32,12],[32,19],[29,22],[27,17],[25,16],[24,12],[21,16],[16,16],[17,13],[13,17],[9,18],[9,22],[6,20]],hair);
-  poly([[8,12],[10,8],[16,6],[22,5],[27,8],[20,7],[15,9],[12,9],[11,12]],tone(hair,.25));
-  box(17,5,5,1,tone(hair,.40));box(8,22,2,4,tone(hair,.11));box(29,22,2,5,tone(hair,.11));
-  }
-  box(12,18,5,5,'#fff5e2');box(23,18,5,5,'#fff5e2');box(13,18,3,4,'#463837');box(24,18,3,4,'#463837');box(13,18,1,1,'#fff');box(24,18,1,1,'#fff');box(15,24,3,1,'#efac8f');box(24,23,3,1,'#efac8f');box(19,24,3,1,'#9d6251');
-  wear('accessory');wear('jewelry');wear('scarf');wear('hat');
-  if(appearance.reference?.bag&&!appearance.photoParts?.bag){
-    box(28,35,10,12,'#19191d');box(27,38,12,8,'#25262d');
-    box(30,31,1,7,'#202128');box(35,31,1,7,'#202128');box(30,30,6,1,'#202128');
-    box(28,40,10,1,'#454550');box(34,42,1,1,'#b4afb1');
-  }
-  if(appearance.reference?.coffee&&!appearance.photoParts?.coffee){
-    poly([[4,32],[12,32],[11,41],[6,41]],'#b89572');box(4,31,9,2,'#eee1cf');
-    box(7,34,3,3,'#d9c6a7');box(9,27,1,5,'#8b7567');box(4,36,2,3,skin);
-  }
-  return c;
+  return drawFashionAvatar(outfit, appearance, {surface, brush, tone, itemSprite, photos});
 }
 export function drawScene(c,outfit,state,appearance) {
   c.width=123;c.height=111;
@@ -181,7 +124,7 @@ export function drawScene(c,outfit,state,appearance) {
     ctx.drawImage(uploaded,x,y,width,height);
     if(outfit.hat)ctx.drawImage(itemSprite(outfit.hat),x+width*.13,Math.max(0,y-8),width*.74,Math.min(28,height*.3));
   }else if(appearance?.face||appearance?.hair){
-    ctx.drawImage(character(outfit,appearance),31,7,59,94);
+    ctx.drawImage(character(outfit,appearance),37,2,50,101);
   }
   for(const [key,position] of [['bag',[73,57,25,28]],['coffee',[40,47,16,20]]]){
     const sprite=customParts?.[key]?.sprite;

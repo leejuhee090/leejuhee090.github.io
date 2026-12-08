@@ -57,14 +57,14 @@ function closet(){
     actions.append(wear,del);card.append(pic,elem('small',categories[item.cat]),elem('h3',item.name),actions);host.append(card);}
 }
 function saveLook(){const key=today();if(data.records[key]&&!confirm('오늘 기록을 현재 코디로 바꿀까요?'))return;
-  if(change(s=>s.records[key]={weather:{...weather},outfit:structuredClone(outfit),name:data.name,state,appearance:data.appearance})){month=key.slice(0,7);selected=key;diary();toast('오늘의 날씨와 코디를 기록했어요.');}}
+  if(change(s=>s.records[key]={weather:weather.source==='Google Maps'?{place:weather.place,source:'',desc:'',temp:null}:{...weather},outfit:structuredClone(outfit),name:data.name,state,appearance:data.appearance})){month=key.slice(0,7);selected=key;diary();toast('오늘의 날씨와 코디를 기록했어요.');}}
 function diary(){
   const [y,m]=month.split('-').map(Number),start=new Date(Date.UTC(y,m-1,1)).getUTCDay(),count=new Date(Date.UTC(y,m,0)).getUTCDate();
   $('calendarMonth').textContent=y+'년 '+m+'월';const grid=$('calendar');grid.replaceChildren(...[...'일월화수목금토'].map(x=>elem('small',x)));
   for(let n=0;n<start;n++)grid.append(elem('span'));for(let d=1;d<=count;d++){const key=month+'-'+String(d).padStart(2,'0'),b=button(d,data.records[key]?'has-record':'',()=>{selected=key;diary()});b.setAttribute('aria-pressed',String(key===selected));b.setAttribute('aria-label',key+(data.records[key]?' 기록 있음':''));grid.append(b)}
   const host=$('recordDetail');host.replaceChildren(elem('p','DAILY RECORD','kicker'),elem('h2',Number(selected.slice(5,7))+'월 '+Number(selected.slice(8))+'일'));
   const r=data.records[selected];if(!r){host.append(elem('p','저장된 코디가 없어요.','empty'));return}
-  const pic=elem('canvas');drawScene(pic,r.outfit,r.state,r.appearance);pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
+  const pic=elem('canvas');drawScene(pic,r.outfit,r.state,r.appearance);pic.setAttribute('aria-label',r.name+'의 저장된 코디');host.append(pic,elem('strong',r.weather.temp===null?r.weather.place:r.weather.place+' · '+r.weather.desc+' '+Math.round(r.weather.temp)+'°'),elem('small',' · '+r.weather.source),elem('p',Object.values(r.outfit).map(i=>i.name).join(' · ')),button('기록 삭제','text-btn',()=>{if(confirm('이 날짜의 코디 기록을 삭제할까요?')&&change(s=>delete s.records[selected]))diary()}));
 }
 function nextMonth(step){const [y,m]=month.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+step,1));month=d.toISOString().slice(0,7);selected=month+'-01';diary()}
 let paletteCategory='top';
@@ -128,13 +128,14 @@ $('settingsButton').onclick=settings;$('noteButton').onclick=settings;
 $('saveSettings').onclick=()=>{if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value})){render();$('settingsDialog').close();toast('설정을 저장했어요.')}};
 $('weatherButton').onclick=()=>{$('weatherStatus').textContent='';$('city').value=data.city;show('weatherDialog')};
 $('city').replaceChildren(...Object.keys(cities).map(c=>new Option(c,c)));
+function domesticCity(city){return ['도쿄','뉴욕','런던','파리','시드니'].includes(city)?undefined:'KR'}
 function cancelWeather(){request++;controller?.abort()}
 async function getLive(useGPS){
   cancelWeather();const id=request;controller=new AbortController();const signal=controller.signal;
   $('weatherStatus').textContent=useGPS?'현재 위치를 확인하고 있어요.':'지역 날씨를 불러오고 있어요.';
   let timeout;try{let place=$('city').value,[lat,lon]=cities[place];
     if(useGPS){if(!navigator.geolocation)throw Error('location');const p=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:9000,maximumAge:300000}));place='현재 위치';lat=p.coords.latitude;lon=p.coords.longitude;}
-    if(id!==request)return;timeout=setTimeout(()=>controller.abort(),12000);const w=await readWeather(lat,lon,place,signal);if(id!==request)return;
+    if(id!==request)return;timeout=setTimeout(()=>controller.abort(),23000);const w=await readWeather(lat,lon,place,signal,useGPS?undefined:domesticCity(place));if(id!==request)return;
     weather=w;change(s=>{if(!useGPS)s.city=place;s.worn={}});render();$('weatherDialog').close();toast('날씨에 맞춰 코디를 바꿨어요.');
   }catch(e){if(id===request)$('weatherStatus').textContent=(e?.code===1?'위치 권한을 거부했어요. 지역을 직접 선택해 주세요.':e?.code===2||e?.code===3||e.message==='location'?'현재 위치를 확인할 수 없어요. 지역을 직접 선택해 주세요.':'날씨를 받지 못했어요. 다시 시도하거나 예시 날씨를 선택해 주세요.')}
   finally{clearTimeout(timeout)}

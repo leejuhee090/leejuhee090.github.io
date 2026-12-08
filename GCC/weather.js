@@ -1,4 +1,4 @@
-export const cities={'서울':[37.57,126.98],'부산':[35.18,129.08],'인천':[37.46,126.71],'대구':[35.87,128.6],'대전':[36.35,127.38],'광주':[35.16,126.85],'울산':[35.54,129.31],'세종':[36.48,127.29],'춘천':[37.88,127.73],'강릉':[37.75,128.88],'수원':[37.26,127.03],'청주':[36.64,127.49],'전주':[35.82,127.15],'제주':[33.5,126.53]};
+export const cities={'서울':[37.57,126.98],'부산':[35.18,129.08],'인천':[37.46,126.71],'대구':[35.87,128.6],'대전':[36.35,127.38],'광주':[35.16,126.85],'울산':[35.54,129.31],'세종':[36.48,127.29],'춘천':[37.88,127.73],'강릉':[37.75,128.88],'수원':[37.26,127.03],'청주':[36.64,127.49],'전주':[35.82,127.15],'제주':[33.5,126.53],'도쿄':[35.68,139.76],'뉴욕':[40.71,-74.01],'런던':[51.51,-.13],'파리':[48.86,2.35],'시드니':[-33.87,151.21]};
 export const samples={mild:{label:'맑은 날',desc:'맑음',temp:18,feel:17,prob:10,rain:0,wind:2.2,code:0},rain:{label:'비 오는 날',desc:'비',temp:16,feel:14,prob:85,rain:2.8,wind:3.5,code:61},cold:{label:'추운 날',desc:'구름 조금',temp:1,feel:-4,prob:10,rain:0,wind:5.8,code:2},hot:{label:'더운 날',desc:'맑음',temp:30,feel:32,prob:5,rain:0,wind:1.4,code:0},wind:{label:'바람 부는 날',desc:'구름 많음',temp:17,feel:12,prob:15,rain:0,wind:8,code:3}};
 Object.assign(samples,{
   cloudy:{...samples.mild,label:'흐림',desc:'흐림',code:3},
@@ -12,7 +12,20 @@ Object.assign(samples,{
 samples.rain.label='적당한 비';
 samples.wind.label='강한 바람';
 export function example(key){return {...samples[key],place:'서울',source:'예시 날씨',sample:key}}
-export async function readWeather(lat,lon,place,signal){
+export async function readWeather(lat,lon,place,signal,country){
+  const proxy=document.querySelector('meta[name="pixelday-weather-endpoint"]')?.content;
+  if(proxy){
+    const url=new URL(proxy,location.href);
+    url.search=new URLSearchParams({lat:lat.toFixed(2),lon:lon.toFixed(2),...(country?{country}:{})});
+    const response=await fetch(url,{signal});
+    if(!response.ok)throw Error('weather');
+    const result=await response.json();
+    if(![result.temp,result.feel,result.wind,result.code].every(Number.isFinite))throw Error('weather');
+    const code=result.code;
+    const desc=code<0?'강수 없음':code===0?'맑음':code===2?'구름 조금':code===3?'흐림':code<=48?'안개':code>=95?'뇌우':(code>=71&&code<=77)||[85,86].includes(code)?'눈':'비';
+    return {...result,desc,place};
+  }
+
   const fields=['temperature_2m','apparent_temperature','precipitation','weather_code','wind_speed_10m'];
   const params=new URLSearchParams({latitude:lat.toFixed(2),longitude:lon.toFixed(2),current:fields.join(','),hourly:'precipitation_probability',wind_speed_unit:'ms',timezone:'Asia/Seoul',forecast_days:'1'});
   const res=await fetch('https://api.open-meteo.com/v1/forecast?'+params,{signal});if(!res.ok)throw Error('weather');

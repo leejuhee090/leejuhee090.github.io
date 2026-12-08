@@ -1,7 +1,7 @@
 import {surface} from './art.js';
 import {itemFromMask,selectMask} from './wardrobe.js';
 
-export function setupPhotoParts({preview,save}) {
+export function setupPhotoParts({preview,save,saveHair}) {
   const byId=id=>document.getElementById(id);
   const dialog=byId('partsDialog'), photo=byId('partsPhoto'), file=byId('partsFile');
   const part=byId('partType'), status=byId('partsStatus'), apply=byId('partsApply');
@@ -10,6 +10,7 @@ export function setupPhotoParts({preview,save}) {
   function refresh(){
     byId('partsSummary').textContent=Object.keys(pending).map(k=>labels[k]).join(', ');
     apply.disabled=!Object.keys(pending).length;
+    byId('storeHair').disabled=!pending.hair;
     return preview(byId('partsPreview'),pending);
   }
   function guide(){
@@ -25,7 +26,7 @@ export function setupPhotoParts({preview,save}) {
       const image=raw.getContext('2d').getImageData(0,0,raw.width,raw.height);
       const item=mask&&itemFromMask(image,mask);
       if(!item){status.textContent='대상을 찾지 못했습니다. 선명한 사진이나 다른 지점을 사용해 주세요.';return;}
-      const selected=key==='hair'?{color:item.color,shape:byId('partsHairShape').value}:{color:item.color,sprite:item.sprite};
+      const selected=key==='hair'?{color:item.color,shape:byId('partsHairShape').value,sprite:item.sprite}:{color:item.color,sprite:item.sprite};
       pending={...pending,[key]:selected};
       await refresh();
       if(token===revision)status.textContent=labels[key]+'을 미리보기에 추가했습니다. 다른 부분을 선택할 수 있습니다.';
@@ -68,6 +69,9 @@ export function setupPhotoParts({preview,save}) {
   byId('extractHair').onclick=()=>extract('hair',0,0);
   byId('partsHairShape').onchange=e=>{if(pending.hair){pending.hair.shape=e.target.value;refresh()}};
   byId('clearParts').onclick=()=>{revision++;pending={};refresh();guide()};
-  apply.onclick=()=>{if(save(pending))dialog.close()};
-  dialog.addEventListener('close',()=>{revision++;ready=false;raw=null;pending={};photo.width=1;photo.height=1;file.value='';apply.disabled=true;status.textContent='';byId('partsWork').hidden=true});
+  byId('storeHair').onclick=()=>{
+    if(pending.hair&&saveHair({...pending.hair,name:byId('partsHairName').value.trim()}))dialog.close();
+  };
+  apply.onclick=()=>{if(save(pending.hair?{...pending,hair:{...pending.hair,name:byId('partsHairName').value.trim()}}:pending))dialog.close()};
+  dialog.addEventListener('close',()=>{revision++;ready=false;raw=null;pending={};photo.width=1;photo.height=1;file.value='';byId('partsHairName').value='';byId('storeHair').disabled=true;apply.disabled=true;status.textContent='';byId('partsWork').hidden=true});
 }

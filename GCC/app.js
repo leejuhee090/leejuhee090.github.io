@@ -95,7 +95,7 @@ function renderPalette() {
     tile.append(pic,elem('span',item.name));host.append(tile);
   }
 }
-function render(){renderHome();renderPalette();closet();diary()}
+function render(){renderHome();renderPalette();closet();renderHairWardrobe();diary()}
 function route(){const id=['today','wardrobe','diary'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}window.scrollTo(0,0)}
 setupAvatar({
   current:()=>data.appearance,
@@ -114,7 +114,7 @@ function partAppearance(parts){
   const reference={...current.reference};
   for(const key of Object.keys(parts))reference[key]=false;
   return {...current,reference,photoParts:{...current.photoParts,...parts},
-    ...(parts.hair?{hair:{color:parts.hair.color,shape:parts.hair.shape}}:{})};
+    ...(parts.hair?{hair:{...parts.hair}}:{})};
 }
 let partPreviewRevision=0;
 setupPhotoParts({
@@ -122,6 +122,11 @@ setupPhotoParts({
     const revision=++partPreviewRevision;
     await loadItemImages(Object.values(parts));
     if(revision===partPreviewRevision)drawScene(canvas,outfit,state,partAppearance(parts));
+  },
+  saveHair:hair=>{
+    if(!change(s=>rememberHair(s,hair)))return false;
+    loadItemImages([hair]).then(render);toast('머리 스타일 옷장에 저장했어요.');
+    return true;
   },
   save:parts=>{
     if(!change(s=>{s.appearance=partAppearance(parts);if(parts.hair)rememberHair(s,parts.hair)}))return false;
@@ -131,19 +136,39 @@ setupPhotoParts({
 });
 $('openParts').onclick=()=>{$('settingsDialog').close();show('partsDialog')};
 function rememberHair(state,hair){
-  if(!state.hairLibrary.some(item=>item.shape===hair.shape&&item.color===hair.color))
+  if(hair.sprite){
+    state.hairLibrary.push({...hair,id:crypto.randomUUID(),name:hair.name||'머리 스타일 '+(state.hairLibrary.length+1)});
+  }else if(!state.hairLibrary.some(item=>!item.sprite&&item.shape===hair.shape&&item.color===hair.color)){
     state.hairLibrary.push({shape:hair.shape,color:hair.color});
+  }
 }
+function renderHairWardrobe(){
+  const host=$('hairWardrobe');host.replaceChildren();
+  if(!data.hairLibrary.length){host.append(elem('p','머리 사진을 등록하면 여기에 모여요.','hint'));return}
+  for(const [index,hair] of data.hairLibrary.entries()){
+    const card=elem('div','','piece'),title=elem('strong',hair.name||hairName[hair.shape]||'머리 스타일');
+    if(hair.sprite){const image=elem('img');image.src=hair.sprite;image.alt='';image.width=64;image.height=64;card.append(image)}
+    const use=button('적용','chip',()=>{
+      if(data.appearance.baseSprite){settings();$('hairStatus').textContent='완성 이미지의 머리를 바꾸려면 사진 기반 캐릭터로 전환해 주세요.';return}
+      if(change(s=>s.appearance={...s.appearance,reference:{...s.appearance.reference,hair:false},hair:{...hair}})){render();toast('머리 스타일을 적용했어요.')}
+    });
+    card.append(title,use);host.append(card);
+  }
+}
+$('addHair').onclick=()=>{
+  $('partType').value='hair';$('partType').dispatchEvent(new Event('change'));
+  show('partsDialog');
+};
 const hairName={straight:'긴 생머리',long:'긴 웨이브',bob:'단발',short:'짧은 머리'};
 function hairChoices(){
   const choice=$('savedHair'),finish=$('hairFinish');
   const selected=choice.value;
-  choice.replaceChildren(new Option('현재 머리',''),...data.hairLibrary.map((hair,i)=>new Option('사진 '+(i+1)+' · '+hairName[hair.shape]+' ('+hair.color+')',String(i))));
+  choice.replaceChildren(new Option('현재 머리',''),...data.hairLibrary.map((hair,i)=>new Option(hair.name||('사진 '+(i+1)+' · '+hairName[hair.shape]),String(i))));
   choice.value=selected;
   if(choice.selectedIndex<0)choice.value='';
   const hair=choice.value===''?data.appearance.hair:data.hairLibrary[Number(choice.value)];
-  const finishes=[['','기본'],['wave','웨이브']];
-  if(hair&&hair.shape!=='short')finishes.push(['pony','묶은 머리'],['bun','올림머리']);
+  const finishes=[['','기본'],...(!hair?.sprite?[['wave','웨이브']]:[])];
+  if(hair&&!hair.sprite&&hair.shape!=='short')finishes.push(['pony','묶은 머리'],['bun','올림머리']);
   finish.replaceChildren(...finishes.map(([value,label])=>new Option(label,value)));
   if(choice.value==='')finish.value=hair?.finish||'';
   $('applyHair').disabled=!hair||Boolean(data.appearance.baseSprite);
@@ -213,7 +238,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
 await streetSpriteReady;
-await loadItemImages([{sprite:data.appearance?.baseSprite},...Object.values(data.records).map(r=>({sprite:r.appearance?.baseSprite})),...data.items,...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();
+await loadItemImages([data.appearance?.hair||{},...data.hairLibrary,...Object.values(data.records).map(r=>r.appearance?.hair||{}),{sprite:data.appearance?.baseSprite},...Object.values(data.records).map(r=>({sprite:r.appearance?.baseSprite})),...data.items,...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();
 
 let scheduleBusy=false,lastScheduleAttempt=0,showingTomorrow=false;
 function localClock(offset=0){

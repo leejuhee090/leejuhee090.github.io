@@ -104,9 +104,9 @@ export function character(outfit, appearance={}) {
     else ctx.drawImage(img,...s);
   }
   wear('shoes');wear('bottom');wear('top');wear('outer');wear('bag');
-  if(!appearance.face&&!appearance.hair&&!straight&&streetSprite.naturalWidth){
-    // Use the illustrated head with the interchangeable wardrobe layers.
-    ctx.drawImage(streetSprite,265,30,460,300,4,1,33,26);
+  const photoHair=appearance.hair?.sprite&&photos.get(appearance.hair.sprite);
+  if(photoHair){
+    ctx.drawImage(photoHair,3,0,35,Math.min(44,length+4));
   } else {
   poly([[7,13],[11,9],[26,9],[31,14],[32,27],[35,length-2],[29,length],[25,29],[13,29],[10,length],[4,length-3],[6,25]],hair);
   if(finish==='pony'){
@@ -126,14 +126,16 @@ export function character(outfit, appearance={}) {
     const strand=Math.min(7,length-y-1);if(strand<=0)continue;
     box(x,y,3,strand,tone(hair,.31));box(x+1,y,1,Math.min(5,strand),tone(hair,.54));
   }
+  }
   box(17,26,7,6,shadow);box(18,28,5,3,skin);
   poly([[10,12],[27,12],[30,16],[30,23],[26,27],[23-faceInset,29],[16+faceInset,29],[12,27],[9,23],[9,17]],shadow);
   poly([[10,13],[26,13],[29,16],[29,23],[25-faceInset,26],[22-faceInset,27],[15+faceInset,26],[11,23]],skin);
+  if(!photoHair){
   poly([[6,14],[7,10],[9,9],[10,6],[15,5],[17,3],[23,3],[26,5],[29,6],[30,9],[32,12],[32,19],[29,22],[27,17],[25,16],[24,12],[21,16],[16,16],[17,13],[13,17],[9,18],[9,22],[6,20]],hair);
   poly([[8,12],[10,8],[16,6],[22,5],[27,8],[20,7],[15,9],[12,9],[11,12]],tone(hair,.25));
   box(17,5,5,1,tone(hair,.40));box(8,22,2,4,tone(hair,.11));box(29,22,2,5,tone(hair,.11));
-  box(12,18,5,5,'#fff5e2');box(23,18,5,5,'#fff5e2');box(13,18,3,4,'#463837');box(24,18,3,4,'#463837');box(13,18,1,1,'#fff');box(24,18,1,1,'#fff');box(15,24,3,1,'#efac8f');box(24,23,3,1,'#efac8f');box(19,24,3,1,'#9d6251');
   }
+  box(12,18,5,5,'#fff5e2');box(23,18,5,5,'#fff5e2');box(13,18,3,4,'#463837');box(24,18,3,4,'#463837');box(13,18,1,1,'#fff');box(24,18,1,1,'#fff');box(15,24,3,1,'#efac8f');box(24,23,3,1,'#efac8f');box(19,24,3,1,'#9d6251');
   wear('accessory');wear('jewelry');wear('scarf');wear('hat');
   if(appearance.reference?.bag&&!appearance.photoParts?.bag){
     box(28,35,10,12,'#19191d');box(27,38,12,8,'#25262d');

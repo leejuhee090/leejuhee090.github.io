@@ -6,47 +6,56 @@
 
 #photoCanvas{width:100%;height:auto;max-height:none}
 
-/* Keep the wardrobe and the outfit within one portrait frame. */
-:root{background:#fff;color:#181818;--ink:#181818;--dim:#575757;--line:#ddd;--card:#fff;--green:#222;--pale:#f1f1f1}
+/* Today: portrait on the left, outfit on the right. */
+:root{background:#fff;color:#181818;--ink:#181818;--dim:#555;--line:#deddd8;--card:#fff;--green:#222;--pale:#f4f3f0}
 .mast{background:#fff}
-#today{max-width:690px;margin:26px auto;padding:22px;border:2px solid #171717;border-radius:28px;background:#fff}
-#today .pagehead{margin:0 0 16px}
-#today .todaygrid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:13px}
-#today .rightcol{grid-column:1;grid-row:1;gap:9px}
-#today .postcard{grid-column:2;grid-row:1}
-#today .card{box-shadow:none;border-color:#dedede}
-#today .scene{background:#fff}
-#today .scene canvas{aspect-ratio:123/111}
-#today .land-tag,#today .scene-btn{background:#fff;border-color:#ccc}
-#today .outfit,#today .message,#today .weather-info{padding:12px}
-#today .message{background:#fff}
-#today .outfit-row{grid-template-columns:28px minmax(32px,auto) minmax(0,1fr);gap:5px}
-#today .outfit-row canvas{width:26px;height:26px;background:#f1f1f1}
-#today .outfit-row strong{font-size:12px}
-#today .readout>strong{font-size:clamp(26px,6vw,48px)}
-.home-closet{margin-top:12px;border:1px solid #ddd;border-radius:12px;padding:12px}
+#today{max-width:900px;margin:32px auto 0}
+#today .pagehead{margin:0 0 24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#today .todaygrid{display:grid;grid-template-columns:minmax(155px,.75fr) minmax(0,1.4fr);gap:22px 34px;align-items:start}
+.avatar-stage{display:grid;justify-items:center;gap:8px;min-width:0}
+#today .avatar-stage .scene{width:min(100%,184px);aspect-ratio:2/3;display:grid;place-items:center;isolation:isolate;overflow:hidden;position:relative;border:1px solid #e4e3df;border-radius:50%;background:#f5f4f0}
+#today .avatar-stage canvas{position:absolute;width:150%;max-width:none;height:auto;left:-25%;aspect-ratio:123/111}
+#today .avatar-stage .avatar-empty{z-index:1;padding:8px}
+.avatar-name{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:12px}
+.avatar-name .quiet-icon{width:24px;height:24px}
+.avatar-name .quiet-icon svg{width:14px}
+#today .outfit{border:1px solid #242424;border-radius:0;box-shadow:none;padding:20px;min-width:0;min-height:244px}
+#today .outfit .cardhead{margin-bottom:14px}
+#outfitRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+#today .outfit-row{display:grid;grid-template-columns:1fr;min-width:0;min-height:0;justify-items:center;text-align:center;gap:3px}
+.outfit-thumbnail,.palette-tile canvas,.piece canvas{border-radius:50%;background:#f5f4f0}
+.outfit-thumbnail{display:grid;place-items:center;width:46px;height:63px;border:1px solid #e8e7e3}
+#today .outfit-row canvas{width:40px;height:38px;background:transparent}
+#today .outfit-row strong{font-size:12px;overflow-wrap:anywhere;word-break:keep-all}
+#today .outfit-row .label{font-size:10px;color:var(--dim)}
+#today .weather-info,#today .message{padding:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:white;min-width:0}
+#today .readout>strong{font-size:clamp(27px,5vw,46px)}
+#today .weather-metrics{gap:7px}
+.home-closet{margin-top:20px;border-top:1px solid var(--line);padding:14px 0 0}
 .home-closet .cardhead{margin-bottom:6px}
 #paletteTabs{flex-wrap:nowrap;overflow:auto;margin:0 0 8px;padding:4px}
 #paletteTabs .chip{white-space:nowrap;flex:none}
 #paletteTabs .chip[aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}
-#clothingPalette{display:flex;gap:7px;overflow:auto;min-height:68px;align-items:center;padding:3px}
-.palette-tile{display:grid;flex:0 0 78px;justify-items:center;gap:2px;padding:3px 4px;border:1px solid #ddd;border-radius:7px;font-size:10px;text-align:center;overflow-wrap:anywhere}
-.palette-tile[aria-pressed=true]{border-color:#171717}
-.palette-tile canvas{width:42px;height:40px}
+#clothingPalette{display:flex;gap:8px;overflow:auto;min-height:72px;align-items:flex-start;padding:3px}
+.palette-tile{display:grid;flex:0 0 84px;justify-items:center;gap:3px;padding:4px;border:1px solid transparent;border-radius:0;font-size:11px;text-align:center;overflow-wrap:anywhere}
+.palette-tile[aria-pressed=true]{border-color:#191919}
+.palette-tile canvas{width:45px;height:61px;object-fit:contain;border:1px solid #e8e7e3}
 .fitting canvas,#recordDetail canvas,.widget canvas{max-height:210px;object-fit:contain;background:#fff}
-@media(max-width:500px){
-  #today{padding:11px;margin-top:15px;border-radius:19px}
-  #today .todaygrid{gap:7px}
-  #today .outfit,#today .message,#today .weather-info{padding:8px}
-  #today .outfit-row{grid-template-columns:22px minmax(0,1fr);gap:4px;min-height:30px}
-  #today .outfit-row canvas{width:21px;height:21px}
-  #today .outfit-row .label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  #today .land-tag{display:none}
+.avatar-details>summary{cursor:pointer;font-weight:650;margin-top:9px}
+@media(max-width:550px){
+  #today{margin-top:17px}
+  #today .pagehead{margin-bottom:13px;padding-bottom:9px}
+  #today .todaygrid{grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:15px 11px}
+  #today .outfit{padding:9px;min-height:193px}
   #today .cardhead h2{font-size:17px}
+  #outfitRows{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .outfit-thumbnail{width:34px;height:44px}
+  #today .outfit-row canvas{width:29px;height:27px}
+  #today .outfit-row strong{font-size:10px}
   #today .weather-title{gap:3px;font-size:12px}
   #today .weather-line{flex-wrap:wrap;gap:2px}
   #today .advice{font-size:12px}
-  #today .weather-metrics{font-size:10px;gap:4px}
+  #today .weather-metrics{font-size:10px}
   #today .palette{flex-wrap:wrap}
   #today .swatch{width:13px}
 }

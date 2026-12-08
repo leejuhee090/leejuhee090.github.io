@@ -1,10 +1,10 @@
 import { setupAvatar } from './avatar.js';
-import {categories,drawScene,drawThumb,loadItemImages,wordmark} from './art.js';
+import {categories,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js';
 import {setupImport} from './wardrobe.js';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id), KEY='pixelday.web.v1';
-const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',appearance:{}});
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',appearance:{reference:{hair:true,bag:true,coffee:true}}});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 let data=read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
 const format=(d,options)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...options}).format(d);
@@ -94,7 +94,14 @@ setupAvatar({
   preview:(canvas,appearance)=>drawScene(canvas,outfit,null,appearance),
   save:appearance=>{if(!change(s=>s.appearance=appearance))return false;render();toast('픽셀 친구 외형을 적용했어요.');return true}
 });
-function settings(){ $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
+const referenceParts=[...document.querySelectorAll('#referenceParts input')];
+$('applyReference').onclick=()=>{
+  const reference=Object.fromEntries(referenceParts.map(input=>[input.value,input.checked]));
+  if(change(s=>s.appearance={...s.appearance,reference})){
+    render();$('settingsDialog').close();toast('참고 사진 코디를 적용했어요.');
+  }
+};
+function settings(){ for(const input of referenceParts)input.checked=Boolean(data.appearance?.reference?.[input.value]); $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
 $('settingsButton').onclick=settings;$('noteButton').onclick=settings;
 $('saveSettings').onclick=()=>{if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value})){render();$('settingsDialog').close();toast('설정을 저장했어요.')}};
 $('weatherButton').onclick=()=>{$('weatherStatus').textContent='';$('city').value=data.city;show('weatherDialog')};
@@ -120,4 +127,5 @@ setupImport(async item=>{item.season=$('season').value;if(!change(s=>s.items.uns
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
+await streetSpriteReady;
 await loadItemImages([...data.items,...Object.values(data.records).flatMap(r=>Object.values(r.outfit))]);render();

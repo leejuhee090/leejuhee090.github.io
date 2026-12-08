@@ -39,12 +39,18 @@ function ink(c,color=shell) {
 }
 export function itemSprite(item) {
   if(item.sprite && photos.has(item.sprite)) return photos.get(item.sprite);
-  const c=surface(32,32),{box,poly,line}=brush(c), col=item.color, dim=tone(col,-.24), hi=tone(col,.32);
+  const c=surface(32,32),{box,poly,line,ctx}=brush(c), col=item.color, dim=tone(col,-.24), hi=tone(col,.32);
   if(item.cat==='top'||item.cat==='outer') {
     const sleeve=item.style==='tee'?11:15;
     poly([[11,5],[13,4],[19,4],[21,5],[24,6],[27,9],[31,sleeve+4],[26,sleeve+6],[23,15],[24,27],[9,27],[9,15],[6,sleeve+6],[1,sleeve+4],[4,10],[8,6]],col);
     box(11,24,12,2,dim);line(4,sleeve+3,7,sleeve+4,hi);line(25,sleeve+4,29,sleeve+3,hi);
     box(13,5,6,2,dim);box(14,6,4,2,hi);line(10,11,9,21,dim);line(22,13,23,24,dim);
+    if(item.style==='street-shirt') {
+      ctx.globalCompositeOperation='source-atop';
+      for(let x=5;x<29;x+=3)box(x,8,1,19,'#cbdcf3');
+      ctx.globalCompositeOperation='source-over';
+      box(13,6,2,3,'#e1ecfa');box(19,6,2,3,'#e1ecfa');
+    }
     if(item.cat==='outer'){box(15,8,2,16,dim);box(11,16,3,2,hi);box(19,16,3,2,hi);for(let y=10;y<24;y+=4)box(17,y,1,1,shell);}
     if(item.style==='puffer') for(let y=11;y<25;y+=4) {box(10,y,13,1,dim);box(11,y+1,11,1,hi)}
   } else if(item.cat==='bottom') {
@@ -76,9 +82,16 @@ export function drawThumb(canvas,item) {
   canvas.width=40;canvas.height=38;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(itemSprite(item),4,3,32,32);
 }
 const slots={shoes:[7,49,24,18],bottom:[9,37,20,23],top:[4,23,30,25],outer:[2,22,34,29],bag:[23,35,13,15],accessory:[6,25,25,15],hat:[5,-4,29,24],jewelry:[10,23,19,20],scarf:[6,25,25,15]};
+const streetSprite = new Image();
+streetSprite.src = new URL('./assets/street-pixel.png',import.meta.url).href;
+const coffeeSprite = new Image();
+coffeeSprite.src = new URL('./assets/street-coffee.png',import.meta.url).href;
+export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffeeSprite.decode()]);
+
 export function character(outfit, appearance={}) {
-  const c=surface(41,65),{box,ctx,poly}=brush(c),skin=appearance.face?.color||'#f4c7a4',shadow=appearance.face?tone(skin,-.18):'#d79e80',hair=appearance.hair?.color||'#755438';
-  const length={short:25,bob:33,long:45}[appearance.hair?.shape]||45;
+  const c=surface(41,65),{box,ctx,poly}=brush(c),skin=appearance.face?.color||'#f4c7a4',shadow=appearance.face?tone(skin,-.18):'#d79e80',hair=appearance.reference?.hair?'#20191b':appearance.hair?.color||'#755438';
+  const straight=appearance.reference?.hair||appearance.hair?.shape==='straight';
+  const length={short:25,bob:33}[appearance.hair?.shape]||45;
   const faceInset=appearance.face?.shape==='slim'?2:0;
   box(13,49,5,10,skin);box(22,49,5,10,skin);box(11,58,8,3,shell);box(21,58,8,3,shell);
   box(14,29,12,14,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
@@ -88,8 +101,17 @@ export function character(outfit, appearance={}) {
     else ctx.drawImage(img,...s);
   }
   wear('shoes');wear('bottom');wear('top');wear('outer');wear('bag');
+  if(!appearance.face&&!appearance.hair&&!straight&&streetSprite.naturalWidth){
+    // Use the illustrated head with the interchangeable wardrobe layers.
+    ctx.drawImage(streetSprite,265,30,460,300,4,1,33,26);
+  } else {
   poly([[7,13],[11,9],[26,9],[31,14],[32,27],[35,length-2],[29,length],[25,29],[13,29],[10,length],[4,length-3],[6,25]],hair);
-  for(const [x,y] of [[7,22],[29,22],[6,29],[30,29],[5,36],[31,36]]){
+  if(straight){
+    poly([[7,17],[12,18],[12,33],[10,43],[5,44],[6,28]],hair);
+    poly([[26,13],[31,13],[34,30],[35,43],[29,43],[27,28]],hair);
+    box(8,20,1,19,tone(hair,.28));box(30,20,2,18,tone(hair,.23));
+  }
+  for(const [x,y] of (straight?[]:[[7,22],[29,22],[6,29],[30,29],[5,36],[31,36]])){
     const strand=Math.min(7,length-y-1);if(strand<=0)continue;
     box(x,y,3,strand,tone(hair,.31));box(x+1,y,1,Math.min(5,strand),tone(hair,.54));
   }
@@ -100,7 +122,18 @@ export function character(outfit, appearance={}) {
   poly([[8,12],[10,8],[16,6],[22,5],[27,8],[20,7],[15,9],[12,9],[11,12]],tone(hair,.25));
   box(17,5,5,1,tone(hair,.40));box(8,22,2,4,tone(hair,.11));box(29,22,2,5,tone(hair,.11));
   box(12,18,5,5,'#fff5e2');box(23,18,5,5,'#fff5e2');box(13,18,3,4,'#463837');box(24,18,3,4,'#463837');box(13,18,1,1,'#fff');box(24,18,1,1,'#fff');box(15,24,3,1,'#efac8f');box(24,23,3,1,'#efac8f');box(19,24,3,1,'#9d6251');
-  wear('accessory');wear('jewelry');wear('scarf');wear('hat');return c;
+  }
+  wear('accessory');wear('jewelry');wear('scarf');wear('hat');
+  if(appearance.reference?.bag){
+    box(28,35,10,12,'#19191d');box(27,38,12,8,'#25262d');
+    box(30,31,1,7,'#202128');box(35,31,1,7,'#202128');box(30,30,6,1,'#202128');
+    box(28,40,10,1,'#454550');box(34,42,1,1,'#b4afb1');
+  }
+  if(appearance.reference?.coffee){
+    poly([[4,32],[12,32],[11,41],[6,41]],'#b89572');box(4,31,9,2,'#eee1cf');
+    box(7,34,3,3,'#d9c6a7');box(9,27,1,5,'#8b7567');box(4,36,2,3,skin);
+  }
+  return c;
 }
 export function drawScene(c,outfit,state,appearance) {
   c.width=123;c.height=111;
@@ -118,7 +151,18 @@ export function drawScene(c,outfit,state,appearance) {
   if(state==='thunder')poly([[101,26],[95,38],[101,38],[96,48],[110,34],[103,34],[108,26]],'#e2aa38');
   if(snow)for(let i=0;i<snow;i++){const x=7+i*29%109,y=28+i*17%68;box(x,y,2,2,'#98bfd9');if(i%3===0){box(x-1,y,4,1,'#98bfd9');box(x,y-1,1,4,'#98bfd9')}}
   if(state==='wind'||state==='breeze')for(let i=0;i<(state==='wind'?6:3);i++){const x=i%2?92:8,y=29+i*12;box(x,y,22,1,'#819eab');box(x+21,y-3,3,3,'#819eab');box(x+8,y+3,10,1,'#b2c5cd')}
-  ctx.drawImage(character(outfit,appearance),31,7,59,94);
+  const streetLook=outfit.top?.style==='street-shirt'&&outfit.bottom?.style==='street-pants'&&
+    outfit.shoes?.style==='street-heels'&&Object.keys(outfit).length===3;
+  const reference=appearance?.reference;
+  const hasReference=reference?.hair||reference?.bag||reference?.coffee;
+  const referenceLook=reference?.hair&&reference?.bag&&reference?.coffee;
+  if(streetLook&&!appearance?.face&&!appearance?.hair&&referenceLook&&coffeeSprite.naturalWidth){
+    ctx.drawImage(coffeeSprite,135,25,595,1555,42,4,40,104);
+  }else if(streetLook&&!appearance?.face&&!appearance?.hair&&!hasReference&&streetSprite.naturalWidth){
+    ctx.drawImage(streetSprite,210,25,550,1555,44,4,37,104);
+  }else{
+    ctx.drawImage(character(outfit,appearance),31,7,59,94);
+  }
   if(outfit.accessory?.style==='umbrella')ctx.drawImage(itemSprite(outfit.accessory),67,22,44,44);
 }
 export function wordmark(canvas) {

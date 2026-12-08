@@ -22,7 +22,10 @@ export function setupAvatar({current,preview,save}) {
   function appearance() {
     const result = {...current()};
     if(samples.face)result.face={color:samples.face,shape:faceShape.value};
-    if(samples.hair)result.hair={color:samples.hair,shape:hairShape.value};
+    if(samples.hair){
+      result.hair={color:samples.hair,shape:hairShape.value};
+      result.reference={...result.reference,hair:false};
+    }
     return result;
   }
   function update() {

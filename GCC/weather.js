@@ -39,5 +39,12 @@ export function recommend(w) {
   else if(cold)outfit.scarf=piece('scarf','울 머플러','#b87759','scarf');
   else outfit.bag=piece('bag','미니 크로스백','#b67c56','bag');
   const note=cold?'체감온도가 낮아요. 도톰한 겉옷을 챙겨요.':hot?'통풍이 잘되는 얇은 옷을 입기 좋은 날이에요.':wind?'바람이 강해요. 가벼운 바람막이를 걸쳐요.':w.feel<20?'선선한 공기에 가벼운 겉옷 한 겹이 잘 어울려요.':'가벼운 상의에 편한 팬츠를 매치해요.';
+  if(state==='mild'&&!cold){
+    outfit.top=piece('top','파란 줄무늬 셔츠','#7499d5','street-shirt');
+    outfit.bottom=piece('bottom','검은 와이드 팬츠','#292631','street-pants');
+    outfit.shoes=piece('shoes','검은 포인티드 힐','#24212a','street-heels');
+    delete outfit.outer;
+    delete outfit.bag;
+  }
   return {outfit,state,season,advice:note+(wet?' 우산과 방수 신발도 챙겨요.':'')};
 }

@@ -33,13 +33,19 @@
 <div class="divider"></div><h3>날씨별 코디 미리보기</h3><p class="hint">예시 날씨로 같은 친구의 옷이 어떻게 바뀌는지 확인해요.</p><div class="actions" id="examples"></div><small class="muted">웹 검증용 날씨 공급자와 추천 기준은 임시 설정입니다. <a href="https://open-meteo.com/" rel="external">Weather data by Open-Meteo</a></small></dialog>
 <dialog id="settingsDialog"><div class="dialog-head"><h2>친구 설정</h2><button data-close aria-label="닫기">×</button></div><label class="field">친구 이름<input id="friendInput" maxlength="14" placeholder="나의 픽셀 친구"></label>
 <label class="field">오늘의 메시지<select id="noteMode"><option value="good">오늘의 좋은 말</option><option value="fortune">오늘의 운세</option><option value="off">표시 끄기</option></select></label><label class="field" id="pointField">코디 포인트 색<select id="pointColor"><option value="auto">날씨에 맞추기</option><option value="#b97055">살구빛 적갈색</option><option value="#668775">세이지 그린</option><option value="#708cab">안개 블루</option><option value="#c9a354">머스터드</option></select></label>
+<fieldset class="avatar-editor"><legend>참고 사진 코디</legend>
+<div id="referenceParts"><label><input type="checkbox" value="hair"> 긴 생머리</label>
+<label><input type="checkbox" value="bag"> 검은 가방</label>
+<label><input type="checkbox" value="coffee"> 아이스 커피</label></div>
+<p class="hint">이 코디는 제공된 참고 사진에서 제작했어요.</p>
+<button class="button" id="applyReference" type="button">선택한 부분 적용</button></fieldset>
 <fieldset class="avatar-editor"><legend>사진으로 픽셀 친구 만들기</legend>
 <label class="field">바꿀 부분<select id="avatarMode"><option value="both">얼굴과 머리</option><option value="face">얼굴만</option><option value="hair">머리만</option></select></label>
 <label class="field">사진 한 장<input id="avatarFile" type="file" accept="image/*"></label>
 <p class="hint" id="avatarHelp" role="status"></p><canvas id="avatarPhoto" hidden aria-label="사진의 얼굴 또는 머리 색을 선택하는 미리보기"></canvas>
 <div id="avatarOptions" hidden>
 <label class="field" id="avatarFaceField">얼굴형<select id="avatarFaceShape"><option value="soft">둥근 얼굴</option><option value="slim">갸름한 얼굴</option></select></label>
-<label class="field" id="avatarHairField">머리 모양<select id="avatarHairShape"><option value="long">긴 웨이브</option><option value="bob">단발</option><option value="short">짧은 머리</option></select></label>
+<label class="field" id="avatarHairField">머리 모양<select id="avatarHairShape"><option value="long">긴 웨이브</option><option value="straight">긴 생머리</option><option value="bob">단발</option><option value="short">짧은 머리</option></select></label>
 <canvas id="avatarPreview" role="img" aria-label="새 픽셀 친구 미리보기"></canvas>
 <button class="button" type="button" id="avatarApply" disabled>외형 적용</button>
 </div></fieldset>

@@ -1,3 +1,4 @@
+import {setupOnboarding} from './onboarding.js';
 import {setupPhotoParts} from './photo-parts.js';
 import { setupAvatar } from './avatar.js';
 import {categories,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js';
@@ -7,7 +8,7 @@ import {icons} from './icons.js';
 const $=id=>document.getElementById(id);
 const testing=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('profile')==='test';
 const KEY=testing?'pixelday.test.wardrobe.v1':'pixelday.web.v1';
-const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[]});
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[],onboardingComplete:false});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 let data=read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
 const format=(d,options)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...options}).format(d);
@@ -151,6 +152,7 @@ const photoPartsEditor=setupPhotoParts({
 function openPhotoParts(mode){
   $('partsTitle').textContent=mode==='person'?'내 캐릭터 바꾸기':'사진에서 가져오기';
   $('partTypeField').hidden=mode==='person';
+  $('partType').querySelector('option[value=person]').disabled=data.onboardingComplete;
   $('partsApply').textContent=mode==='person'?'내 캐릭터로 저장':'선택한 부분 적용';
   $('partType').value=mode;
   $('partType').dispatchEvent(new Event('change'));
@@ -161,13 +163,13 @@ $('openParts').onclick=()=>openPhotoParts('bag');
 function rememberHair(state,hair){
   if(hair.sprite){
     state.hairLibrary.push({...hair,id:crypto.randomUUID(),name:hair.name||'머리 스타일 '+(state.hairLibrary.length+1)});
-  }else if(!state.hairLibrary.some(item=>!item.sprite&&item.shape===hair.shape&&item.color===hair.color)){
-    state.hairLibrary.push({shape:hair.shape,color:hair.color});
+  }else if(!state.hairLibrary.some(item=>!item.sprite&&item.shape===hair.shape&&item.color===hair.color&&(item.finish||'')===(hair.finish||''))){
+    state.hairLibrary.push({...hair});
   }
 }
 function renderHairWardrobe(){
   const host=$('hairWardrobe');host.replaceChildren();
-  if(!data.hairLibrary.length){host.append(elem('p','머리 사진을 등록하면 여기에 모여요.','hint'));return}
+  if(!data.hairLibrary.length){host.append(elem('p','추가한 머리 스타일을 여기에서 바꿔 쓸 수 있어요.','hint'));return}
   for(const [index,hair] of data.hairLibrary.entries()){
     const card=elem('div','','piece'),title=elem('strong',hair.name||hairName[hair.shape]||'머리 스타일');
     if(hair.sprite){const image=elem('img');image.src=hair.sprite;image.alt='';image.width=64;image.height=64;card.append(image)}
@@ -178,12 +180,13 @@ function renderHairWardrobe(){
     card.append(title,use);host.append(card);
   }
 }
-$('addHair').onclick=()=>{
+$('importHair').onclick=()=>{
+  $('partType').querySelector('option[value=person]').disabled=data.onboardingComplete;
   $('partsTitle').textContent='머리 사진 등록';$('partTypeField').hidden=false;$('partsApply').textContent='선택한 부분 적용';
   $('partType').value='hair';$('partType').dispatchEvent(new Event('change'));
   show('partsDialog');
 };
-const hairName={straight:'긴 생머리',long:'긴 웨이브',bob:'단발',short:'짧은 머리'};
+const hairName={medium:'중단발',chest:'가슴 길이',waist:'허리 길이',straight:'긴 생머리',long:'긴 웨이브',bob:'단발',short:'짧은 머리'};
 function hairChoices(){
   const choice=$('savedHair'),finish=$('hairFinish');
   const selected=choice.value;
@@ -191,10 +194,10 @@ function hairChoices(){
   choice.value=selected;
   if(choice.selectedIndex<0)choice.value='';
   const hair=choice.value===''?data.appearance.hair:data.hairLibrary[Number(choice.value)];
-  const finishes=[['','기본'],...(!hair?.sprite?[['wave','웨이브']]:[])];
+  const finishes=[['','기본'],...(!hair?.sprite?[['straight','생머리'],['wave','웨이브']]:[])];
   if(hair&&!hair.sprite&&hair.shape!=='short')finishes.push(['pony','묶은 머리'],['bun','올림머리']);
   finish.replaceChildren(...finishes.map(([value,label])=>new Option(label,value)));
-  if(choice.value==='')finish.value=hair?.finish||'';
+  finish.value=hair?.finish||'';
   $('applyHair').disabled=!hair||Boolean(data.appearance.baseSprite);
   $('switchAvatar').hidden=!(data.appearance.baseSprite&&(data.appearance.hair||data.appearance.face));
   $('restoreAvatar').hidden=!(data.appearance.previousSprite&&!data.appearance.baseSprite);
@@ -246,7 +249,10 @@ $('customSpriteFile').onchange=async event=>{
   }catch{toast('캐릭터 이미지를 열지 못했어요.')}
   finally{URL.revokeObjectURL(url)}
 };
-document.querySelectorAll('.edit-avatar').forEach(button=>button.onclick=()=>$('customSpriteFile').click());
+document.querySelectorAll('.edit-avatar').forEach(button=>button.onclick=()=>{
+  if(!data.onboardingComplete){$('customSpriteFile').click();return}
+  $('settingsDialog').close();openCharacterSetup();
+});
 function settings(){ $('savedHair').value='';hairChoices(); $('wakeTime').value=data.schedule.wake;$('leaveTime').value=data.schedule.leave;$('eveningPreview').checked=data.schedule.evening;$('eveningTime').value=data.schedule.preview; for(const input of referenceParts)input.checked=Boolean(data.appearance?.reference?.[input.value]); $('friendInput').value=data.name;$('noteMode').value=data.note;$('pointColor').value=data.point;show('settingsDialog')}
 $('settingsButton').onclick=settings;$('noteButton').onclick=settings;
 $('saveSettings').onclick=()=>{if(!$('wakeTime').reportValidity()||!$('eveningTime').reportValidity())return;if(change(s=>{s.name=$('friendInput').value.trim()||'나의 픽셀 친구';s.note=$('noteMode').value;s.point=$('pointColor').value;s.schedule={active:true,wake:$('wakeTime').value,leave:$('leaveTime').value,evening:$('eveningPreview').checked,preview:$('eveningTime').value}})){render();$('settingsDialog').close();toast('설정을 저장했어요.');checkSchedule()}};
@@ -387,3 +393,22 @@ if(restored?.weather&&restored.key===[localClock().day,data.city,data.schedule.w
 document.addEventListener('visibilitychange',checkSchedule);
 setInterval(checkSchedule,30000);
 checkSchedule();
+
+
+const openCharacterSetup=setupOnboarding({
+  read:()=>data.appearance,
+  save:appearance=>{
+    if(!change(s=>{
+      s.appearance={...s.appearance,...appearance,reference:{...s.appearance.reference,hair:false}};
+      s.onboardingComplete=true;
+      rememberHair(s,appearance.hair);
+    }))return false;
+    render();return true;
+  },
+  storeHair:hair=>{
+    if(!change(s=>rememberHair(s,hair)))return false;
+    render();toast('머리 스타일을 옷장에 추가했어요.');return true;
+  }
+});
+$('addHair').onclick=()=>openCharacterSetup(true);
+if(!data.onboardingComplete&&!hasAvatar(data.appearance))openCharacterSetup();

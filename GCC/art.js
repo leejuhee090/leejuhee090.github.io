@@ -99,12 +99,12 @@ export function character(outfit, appearance={}) {
   const c=surface(41,65),{box,ctx,poly}=brush(c),skin=appearance.face?.color||'#f4c7a4',shadow=appearance.face?tone(skin,-.18):'#d79e80',hair=appearance.reference?.hair?'#20191b':appearance.hair?.color||'#755438';
   const finish=appearance.hair?.finish;
   const tied=finish==='pony'||finish==='bun';
-  const straight=finish!=='wave'&&(appearance.reference?.hair||appearance.hair?.shape==='straight');
-  const naturalLength={short:25,bob:33}[appearance.hair?.shape]||45;
+  const straight=finish!=='wave'&&(finish==='straight'||appearance.reference?.hair||appearance.hair?.shape==='straight');
+  const naturalLength={short:25,bob:33,medium:38,chest:44,waist:49}[appearance.hair?.shape]||45;
   const length=tied?25:naturalLength;
   const faceInset=appearance.face?.shape==='slim'?2:0;
   box(13,49,5,10,skin);box(22,49,5,10,skin);box(11,58,8,3,shell);box(21,58,8,3,shell);
-  box(14,29,12,14,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
+  box(13,29,14,19,'#f5e6ce');box(5,39,4,5,shadow);box(6,39,4,4,skin);box(31,39,4,5,shadow);box(31,39,3,4,skin);
   function wear(cat) {const item=outfit[cat];if(!item)return;let s=slots[cat];if(item.style==='umbrella')return;
     const img=itemSprite(item);
     if(item.sprite){const pos={skirt:[10,39,22,20],dress:[6,29,29,26],set:[6,29,29,26],top:[7,29,26,14],outer:[4,28,32,19],bottom:[12,43,16,14],shoes:item.id.startsWith('photo-shoes-')?[10,44,23,18]:[8,55,23,5],bag:[25,37,11,12],accessory:[9,28,22,10],hat:[6,1,26,13],jewelry:[13,25,13,12],scarf:[9,28,22,10]}[cat];ctx.drawImage(img,1,1,img.width-2,img.height-2,...pos);}
@@ -125,9 +125,10 @@ export function character(outfit, appearance={}) {
     box(27,2,5,1,tone(hair,.28));
   }
   if(straight&&!tied){
-    poly([[7,17],[12,18],[12,33],[10,43],[5,44],[6,28]],hair);
-    poly([[26,13],[31,13],[34,30],[35,43],[29,43],[27,28]],hair);
-    box(8,20,1,19,tone(hair,.28));box(30,20,2,18,tone(hair,.23));
+    const lower=Math.min(30,length-3);
+    poly([[7,17],[12,18],[12,lower],[10,length-1],[5,length],[6,lower]],hair);
+    poly([[26,13],[31,13],[34,lower],[35,length-1],[29,length-1],[27,lower]],hair);
+    box(8,20,1,length-22,tone(hair,.28));box(30,20,2,length-23,tone(hair,.23));
   }
   for(const [x,y] of (straight?[]:[[7,22],[29,22],[6,29],[30,29],[5,36],[31,36]])){
     const strand=Math.min(7,length-y-1);if(strand<=0)continue;

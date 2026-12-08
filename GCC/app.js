@@ -4,7 +4,9 @@ import {categories,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady
 import {setupImport} from './wardrobe.js';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
-const $=id=>document.getElementById(id), KEY='pixelday.web.v1';
+const $=id=>document.getElementById(id);
+const testing=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('profile')==='test';
+const KEY=testing?'pixelday.test.wardrobe.v1':'pixelday.web.v1';
 const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[]});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 let data=read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
@@ -13,6 +15,11 @@ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'num
 let selected=today(),month=selected.slice(0,7);
 function toast(msg){$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').textContent='',3400)}
 function change(fn){const next=structuredClone(data);fn(next);try{localStorage.setItem(KEY,JSON.stringify(next));data=next;return true}catch{toast('브라우저에 저장할 공간이 없거나 저장이 차단됐어요.');return false}}
+function wearItem(state,item){
+  const alternatives={top:['dress','set'],bottom:['dress','set'],dress:['top','bottom','set'],set:['top','bottom','dress']};
+  for(const other of alternatives[item.cat]||[])delete state.worn[other];
+  state.worn[item.cat]=item.id;
+}
 function elem(tag,txt='',cls=''){const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
 function button(text,cls,fn){const e=elem('button',text,cls);e.type='button';e.onclick=fn;return e}
 function show(id){$(id).showModal()}
@@ -32,6 +39,7 @@ function renderHome(){
     const match=owned.find(i=>i.id===data.worn[cat])||(outfit[cat]&&(owned.find(i=>i.season===rec.season)||owned.find(i=>i.season==='all')));
     if(match)outfit[cat]=match;
   }
+  if(outfit.dress||outfit.set){delete outfit.top;delete outfit.bottom}
   $('friendName').textContent=data.name;$('weatherLocation').textContent=weather.place;$('temperature').textContent=Math.round(weather.temp)+'°';$('weatherDescription').textContent=weather.desc;
   $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice;
   $('metrics').replaceChildren(...['강수확률 '+(weather.prob===null?'정보 없음':weather.prob+'%'),'강수량 '+weather.rain+' mm','풍속 '+weather.wind+' m/s'].map(v=>elem('span',v)));
@@ -43,7 +51,7 @@ function renderHome(){
   }
   $('homeAvatarEmpty').hidden=configured;$('changeHomeAvatar').hidden=!configured;$('fittingAvatarEmpty').hidden=configured;
   $('widgetButton').hidden=!configured;
-  $('widgetTemp').textContent=weather.place+' · '+Math.round(weather.temp)+'° · '+weather.desc;$('widgetInfo').textContent=(outfit.outer||outfit.top).name+' · '+weather.source;
+  $('widgetTemp').textContent=weather.place+' · '+Math.round(weather.temp)+'° · '+weather.desc;$('widgetInfo').textContent=((outfit.outer||outfit.dress||outfit.set||outfit.top)?.name||'오늘의 코디')+' · '+weather.source;
   const rows=$('outfitRows');rows.replaceChildren();
   for(const cat of Object.keys(categories)){const item=outfit[cat];if(!item)continue;
     const row=elem('div','','outfit-row'),pic=elem('canvas');pic.setAttribute('aria-hidden','true');drawThumb(pic,item);
@@ -60,7 +68,10 @@ function closet(){
   if(!items.length){const icon=elem('i');icon.dataset.icon='hanger';host.append(icon,elem('strong',data.items.length?'이 종류의 옷은 아직 없어요.':'첫 번째 옷을 등록해 보세요.'),elem('p','옷 사진에서 만든 픽셀 아이템을 여기에 모아요.'));icons(host);return}
   for(const item of items){const card=elem('article','','piece'),pic=elem('canvas');drawThumb(pic,item);
     const worn=outfit[item.cat]?.id===item.id,actions=elem('div','','actions');
-    const wear=button(worn?'착용 중':'입히기','chip',()=>{if(change(s=>s.worn[item.cat]=item.id)){render();toast(item.name+' 착용했어요.')}});wear.setAttribute('aria-pressed',String(worn));
+    const wear=button(worn?'착용 중':'입히기','chip',()=>{if(change(s=>wearItem(s,item))){render();toast(item.name+' 착용했어요.')}});wear.setAttribute('aria-pressed',String(worn));
+    if(item.sourceUrl){
+      const source=elem('a','지그재그 상품','text-btn');source.href=item.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';actions.append(source);
+    }
     const del=button('삭제','chip',()=>{if(!confirm('옷장에서 이 아이템을 삭제할까요? 저장했던 날짜의 코디에는 남습니다.'))return;if(change(s=>{s.items=s.items.filter(i=>i.id!==item.id);if(s.worn[item.cat]===item.id)delete s.worn[item.cat]}))render()});
     actions.append(wear,del);card.append(pic,elem('small',categories[item.cat]),elem('h3',item.name),actions);host.append(card);}
 }
@@ -90,7 +101,7 @@ function renderPalette() {
   host.replaceChildren();
   if(!items.length){host.append(elem('p',categories[paletteCategory]+' 아이템을 등록하면 여기에 표시돼요.','hint'));return}
   for(const item of items){
-    const tile=item.id?button('','palette-tile',()=>{if(change(s=>s.worn[item.cat]=item.id)){render();toast(item.name+' 착용했어요.')}}):elem('div','','palette-tile');
+    const tile=item.id?button('','palette-tile',()=>{if(change(s=>wearItem(s,item))){render();toast(item.name+' 착용했어요.')}}):elem('div','','palette-tile');
     if(item.id)tile.setAttribute('aria-pressed',String(outfit[item.cat]?.id===item.id));
     const pic=elem('canvas');pic.setAttribute('aria-hidden','true');drawThumb(pic,item);
     tile.append(pic,elem('span',item.name));host.append(tile);
@@ -262,6 +273,32 @@ $('addItem').onclick=()=>{$('itemCategory').selectedIndex=0;$('season').value='a
 setupImport(async item=>{item.season=$('season').value;if(!change(s=>s.items.unshift(item)))return;$('importDialog').close();await loadItemImages([item]);filter='all';render();toast('내 옷장에 저장했어요.')});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('clearData').onclick=()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
+if(testing){
+  $('testWardrobe').hidden=false;
+  $('testRankingStatus').textContent='확인한 지그재그 상품 목록을 가져올 수 있어요.';
+  $('testRankingFile').onchange=async event=>{
+    const file=event.target.files[0];event.target.value='';
+    if(!file)return;
+    try{
+      if(file.size>180000)throw Error('size');
+      const list=JSON.parse(await file.text()), cats=['top','bottom','outer','dress','shoes','bag','set','jewelry'];
+      if(!Array.isArray(list)||list.length!==40)throw Error('count');
+      const ids=new Set();
+      const items=list.map(row=>{
+        const url=new URL(row.url);
+        if(url.protocol!=='https:'||url.hostname!=='zigzag.kr'||!cats.includes(row.cat)||
+          !Number.isInteger(row.rank)||row.rank<1||row.rank>5||typeof row.name!=='string'||!row.name.trim()||row.name.length>180||
+          !/^#[0-9a-f]{6}$/i.test(row.color))throw Error('row');
+        const id='zigzag-'+row.cat+'-'+row.rank;
+        if(ids.has(id))throw Error('duplicate');ids.add(id);
+        return {id,cat:row.cat,name:row.name.trim(),color:row.color,rank:row.rank,sourceUrl:url.href,season:'manual'};
+      }).sort((a,b)=>cats.indexOf(a.cat)-cats.indexOf(b.cat)||a.rank-b.rank);
+      if(change(s=>{s.items=[...s.items.filter(i=>!i.id.startsWith('zigzag-')),...items];
+        for(const [cat,id] of Object.entries(s.worn))if(id.startsWith('zigzag-'))delete s.worn[cat];
+      })){$('testRankingStatus').textContent='8개 카테고리, 40개 상품을 가져왔어요.';render()}
+    }catch{$('testRankingStatus').textContent='지그재그 상품 40개가 필요해요. 각 카테고리에 1~5위를 하나씩 넣어 주세요.'}
+  };
+}
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
 await streetSpriteReady;
 await loadItemImages([data.appearance?.hair||{},...data.hairLibrary,...Object.values(data.records).map(r=>r.appearance?.hair||{}),{sprite:data.appearance?.baseSprite},...Object.values(data.records).map(r=>({sprite:r.appearance?.baseSprite})),...data.items,...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();

@@ -1,6 +1,7 @@
 import {categories, surface, tone} from './art.js';
 const $=id=>document.getElementById(id);
 let canvas, imageCanvas, source, mask, selectionPoints=[], mode='auto', generation=0, engineJob, currentSprite;
+let fullPhoto, focusStart;
 function message(text){$('importStatus').textContent=text}
 function hex(rgb){return '#'+rgb.map(n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,'0')).join('')}
 function isolate(candidate,w,h,x,y) {
@@ -29,6 +30,10 @@ function redraw(){
   if(!source)return;const ctx=canvas.getContext('2d');ctx.drawImage(imageCanvas,0,0);const w=canvas.width;
   if(mask){const overlay=ctx.getImageData(0,0,w,canvas.height);for(let i=0;i<mask.length;i++){if(!mask[i]){for(let ch=0;ch<3;ch++)overlay.data[i*4+ch]=overlay.data[i*4+ch]*.45+23}}
     ctx.putImageData(overlay,0,0);}
+  if(focusStart){
+    ctx.strokeStyle='#ffdf7b';ctx.lineWidth=2;
+    ctx.strokeRect(focusStart[0]-4,focusStart[1]-4,8,8);
+  }
   if(selectionPoints.length){ctx.strokeStyle='#ffdf7b';ctx.lineWidth=Math.max(2,w/130);ctx.beginPath();selectionPoints.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
     ctx.fillStyle='#ffdf7b';selectionPoints.forEach(([x,y])=>ctx.fillRect(x-2,y-2,5,5));}
 }
@@ -77,6 +82,19 @@ function finish(next){
 }
 async function pick(x,y){
   if(!source)return;
+  if(mode==='focus'){
+    if(!focusStart){focusStart=[x,y];redraw();message('선택할 물건을 둘러싸도록 반대쪽 모서리를 눌러 주세요.');return}
+    const [firstX,firstY]=focusStart;
+    const width=Math.abs(x-firstX)+1,height=Math.abs(y-firstY)+1;
+    if(width<8||height<8){focusStart=null;redraw();message('영역이 너무 작아요. 두 모서리를 다시 선택해 주세요.');return}
+    const scale=600/Math.max(width,height);
+    const crop=surface(Math.round(width*scale),Math.round(height*scale));
+    crop.getContext('2d').drawImage(imageCanvas,Math.min(x,firstX),Math.min(y,firstY),width,height,0,0,crop.width,crop.height);
+    showPhoto(crop);
+    $('undoFocus').hidden=false;
+    setMode('auto');message('확대한 사진에서 모자나 티셔츠 안쪽을 눌러 주세요.');
+    return;
+  }
   if(mode==='trace'){selectionPoints.push([x,y]);$('closeOutline').disabled=selectionPoints.length<3;redraw();return}
   const token=++generation;resetResult();redraw();message('옷의 윤곽을 찾고 있어요. 처음에는 모델을 불러옵니다.');
   try{
@@ -90,9 +108,14 @@ async function pick(x,y){
   }catch{if(token===generation){setMode('trace');message('자동 분리를 실행할 수 없어요. 옷 둘레를 차례로 누른 뒤 윤곽 완성을 선택해 주세요.')}}
 }
 function setMode(next){
-  generation++;mode=next;selectionPoints=[];$('closeOutline').hidden=next!=='trace';$('closeOutline').disabled=true;
+  generation++;mode=next;focusStart=null;$('focusPick').setAttribute('aria-pressed',String(next==='focus'));selectionPoints=[];$('closeOutline').hidden=next!=='trace';$('closeOutline').disabled=true;
   $('autoPick').setAttribute('aria-pressed',String(next==='auto'));$('tracePick').setAttribute('aria-pressed',String(next==='trace'));
-  redraw();message(next==='auto'?'사진 속 옷 안쪽을 눌러 주세요.':'옷 둘레를 차례로 눌러 주세요. 마지막 점을 찍은 뒤 윤곽 완성을 선택하세요.');
+  redraw();message(next==='focus'?'원하는 물건이 들어갈 사각형의 첫 번째 모서리를 눌러 주세요.':next==='auto'?'사진 속 옷 안쪽을 눌러 주세요.':'옷 둘레를 차례로 눌러 주세요. 마지막 점을 찍은 뒤 윤곽 완성을 선택하세요.');
+}
+function showPhoto(photo){
+  imageCanvas=photo;canvas.width=photo.width;canvas.height=photo.height;
+  source=photo.getContext('2d').getImageData(0,0,photo.width,photo.height);
+  resetResult();
 }
 async function chooseFile(file) {
   if(!file)return;const token=++generation;const url=URL.createObjectURL(file);
@@ -101,7 +124,7 @@ async function chooseFile(file) {
     const image=new Image();image.src=url;await image.decode();if(token!==generation)return;
     const k=Math.min(1,600/Math.max(image.width,image.height));canvas.width=Math.max(1,Math.round(image.width*k));canvas.height=Math.max(1,Math.round(image.height*k));
     imageCanvas=surface(canvas.width,canvas.height);const g=imageCanvas.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,canvas.width,canvas.height);
-    source=g.getImageData(0,0,canvas.width,canvas.height);$('photoWork').hidden=false;$('itemName').value='';setMode('auto');
+    fullPhoto=imageCanvas;showPhoto(fullPhoto);$('undoFocus').hidden=true;$('photoWork').hidden=false;$('itemName').value='';setMode('auto');
   }catch{if(token===generation)message('이 사진을 열 수 없어요. JPEG, PNG 또는 WebP 사진을 선택해 주세요.')}
   finally{URL.revokeObjectURL(url)}
 }
@@ -114,8 +137,10 @@ export function setupImport(onSave){
     if(dirs[e.key]){e.preventDefault();cursor=cursor.map((v,k)=>Math.min(.99,Math.max(.01,v+dirs[e.key][k])));redraw();const g=canvas.getContext('2d');g.strokeStyle='#ffdc6e';g.strokeRect(cursor[0]*canvas.width-3,cursor[1]*canvas.height-3,6,6)}
     if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(Math.floor(cursor[0]*canvas.width),Math.floor(cursor[1]*canvas.height))}
   };
+  $('focusPick').onclick=()=>setMode('focus');
+  $('undoFocus').onclick=()=>{if(!fullPhoto)return;showPhoto(fullPhoto);$('undoFocus').hidden=true;setMode('auto')};
   $('autoPick').onclick=()=>setMode('auto');$('tracePick').onclick=()=>setMode('trace');
   $('closeOutline').onclick=()=>{if(selectionPoints.length<3)return;const c=surface(canvas.width,canvas.height),ctx=c.getContext('2d');ctx.beginPath();selectionPoints.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();const data=ctx.getImageData(0,0,c.width,c.height).data;finish(Uint8Array.from({length:c.width*c.height},(_,i)=>data[i*4+3]>127?1:0));$('closeOutline').disabled=true};
   $('saveItem').onclick=()=>{if(!currentSprite)return;const cat=$('itemCategory').value;const item={id:crypto.randomUUID(),cat,name:$('itemName').value.trim()||'내 '+categories[cat],color:currentSprite.color,sprite:currentSprite.sprite};onSave(item)};
-  $('importDialog').addEventListener('close',()=>{generation++;source=null;imageCanvas=null;selectionPoints=[];currentSprite=null;mask=null;canvas.width=1;canvas.height=1;$('photoWork').hidden=true;$('saveItem').disabled=true;message('');cursor=[.5,.5]});
+  $('importDialog').addEventListener('close',()=>{generation++;source=null;imageCanvas=null;fullPhoto=null;focusStart=null;selectionPoints=[];currentSprite=null;mask=null;canvas.width=1;canvas.height=1;$('photoWork').hidden=true;$('saveItem').disabled=true;message('');cursor=[.5,.5]});
 }

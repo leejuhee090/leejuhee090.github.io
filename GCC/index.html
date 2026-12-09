@@ -8,14 +8,14 @@
 <body>
 <a class="skip" href="#content">본문으로 건너뛰기</a>
 <header class="mast"><div class="wrap mastin"><a href="#today" class="brand" aria-label="PIXEL DAY 홈"><img src="./assets/sun.png" width="33" height="33" alt=""><canvas id="brand" aria-hidden="true"></canvas></a>
-<nav aria-label="주 메뉴"><a href="#today" data-nav="today"><i data-icon="sun"></i>오늘</a><a href="#wardrobe" data-nav="wardrobe"><i data-icon="hanger"></i>내 옷장</a><a href="#diary" data-nav="diary"><i data-icon="book"></i>코디 기록</a></nav>
+<nav aria-label="주 메뉴"><a href="#today" data-nav="today"><i data-icon="sun"></i>오늘</a><a href="#wardrobe" data-nav="wardrobe"><i data-icon="hanger"></i>내 옷장</a><a href="#diary" data-nav="diary"><i data-icon="book"></i>코디 기록</a><a href="#plans" data-nav="plans">코디 계획</a></nav>
 <button class="icon-btn" id="settingsButton" aria-label="캐릭터와 메시지 설정"><i data-icon="settings"></i></button></div></header>
 <main class="wrap" id="content">
 <section id="today">
 <div class="pagehead"><h1>오늘의 코디</h1><span class="date" id="todayDate"></span></div>
 <div class="todaygrid">
 <article class="avatar-stage" aria-label="내 캐릭터">
-<div class="scene">
+<div class="scene"><div class="room-window"><canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas></div>
 <div id="homeAvatarEmpty" class="avatar-empty" hidden><button class="button edit-avatar">사진 선택</button></div>
 <canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas>
 </div>
@@ -23,17 +23,35 @@
 <button class="text-btn edit-avatar" id="changeHomeAvatar">내 캐릭터 바꾸기</button>
 </article>
 <section class="card outfit"><div class="cardhead"><h2>오늘 입은 옷</h2><button class="quiet-icon" id="saveLook" aria-label="오늘의 코디 기록하기" title="오늘의 코디 기록하기"><i data-icon="bookmark"></i></button></div>
-<div id="outfitRows"></div><button id="autoDress" class="text-btn" hidden>날씨 추천으로 돌아가기</button><div class="palette"><span>오늘의 배색</span><div id="swatches"></div></div></section>
+<button id="favoriteLook" class="text-btn" type="button">즐겨찾기 저장</button><div id="outfitRows"></div><button id="autoDress" class="text-btn" hidden>날씨 추천으로 돌아가기</button><div class="palette"><span>오늘의 배색</span><div id="swatches"></div></div></section>
 <section class="weather-info" aria-label="오늘 날씨"><div class="weather-line"><div class="weather-title"><span id="weatherLocation">서울</span><span class="separator">/</span><strong id="weatherDescription"></strong></div><button class="text-btn" id="weatherButton">날씨 설정 <i data-icon="sliders"></i></button></div>
 <div class="readout"><strong id="temperature"></strong><div><span id="feels"></span><span class="weather-source" id="weatherSource"></span></div></div>
-<p id="advice" class="advice"></p><div class="weather-metrics" id="metrics"></div><p id="scheduleStatus" role="status" hidden></p><button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button></section>
+<p id="advice" class="advice"></p><div class="weather-metrics" id="metrics"></div><button id="applyWeatherLook" type="button" class="button">날씨 추천 입어보기</button><p id="scheduleStatus" role="status" hidden></p><button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button></section>
 <section class="card message" id="messageCard"><div class="cardhead"><h2 id="noteTitle"></h2><button class="quiet-icon" id="noteButton" aria-label="메시지 설정"><i data-icon="sliders"></i></button></div><p id="noteText"></p><small id="noteColor"></small></section>
 </div>
 <section class="home-closet" aria-labelledby="paletteTitle"><div class="cardhead"><h2 id="paletteTitle">내 옷장</h2><a class="text-btn" href="#wardrobe">옷장 관리 →</a></div><div id="paletteTabs" class="filters" aria-label="옷 종류"></div><div id="clothingPalette" aria-live="polite"></div></section>
 </section>
 <section id="wardrobe" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> WARDROBE</p><h1>내 옷장</h1></div><button class="primary" id="addItem"><i data-icon="plus"></i>옷 등록</button></div>
-<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><section id="testWardrobe" class="home-closet" hidden><h2>지그재그 테스트 옷장</h2><label class="field">랭킹 목록 JSON 가져오기<input id="testRankingFile" type="file" accept=".json,application/json"></label><p class="hint" id="testRankingStatus" role="status"></p></section><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="items"></div><section class="home-closet"><div class="cardhead"><h2>머리 스타일 옷장</h2><button class="button" id="addHair">머리 스타일 추가</button></div><button class="text-btn" id="importHair" type="button">머리 사진 등록</button><div class="itemgrid" id="hairWardrobe"></div></section></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><div id="fittingAvatarEmpty" class="avatar-empty" hidden>내 캐릭터를 설정하면 착용 모습을 볼 수 있어요.</div><button class="text-btn edit-avatar">내 캐릭터 바꾸기</button><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
+<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><section id="testWardrobe" class="home-closet" hidden><h2>지그재그 테스트 옷장</h2><label class="field">랭킹 목록 JSON 가져오기<input id="testRankingFile" type="file" accept=".json,application/json"></label><p class="hint" id="testRankingStatus" role="status"></p></section><div class="filters" id="ownershipFilters" aria-label="옷장 구분"><button type="button" class="chip" id="ownedTab">내가 가진 옷</button><button type="button" class="chip" id="wishlistTab">사고 싶은 옷</button></div><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="items"></div><button type="button" class="button" id="moreItems" hidden>옷 더 보기</button><section class="home-closet"><div class="cardhead"><h2>머리 스타일 옷장</h2><button class="button" id="addHair">머리 스타일 추가</button></div><button class="text-btn" id="importHair" type="button">머리 사진 등록</button><div class="itemgrid" id="hairWardrobe"></div></section></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><div id="fittingAvatarEmpty" class="avatar-empty" hidden>내 캐릭터를 설정하면 착용 모습을 볼 수 있어요.</div><button class="text-btn edit-avatar">내 캐릭터 바꾸기</button><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
 <section id="diary" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> LOOK DIARY</p><h1>코디 기록</h1></div><button class="primary" id="saveToday"><i data-icon="bookmark"></i>오늘 기록하기</button></div><div class="diarygrid"><div class="card diary-card"><div class="cardhead"><h2 id="calendarMonth"></h2><div><button class="quiet-icon" id="prevMonth" aria-label="이전 달">‹</button><button class="quiet-icon" id="nextMonth" aria-label="다음 달">›</button></div></div><div id="calendar"></div></div><div class="card diary-card" id="recordDetail" aria-live="polite"></div></div></section>
+<section id="plans" hidden>
+<div class="pagehead"><h1>코디 계획</h1></div>
+<div class="filters" aria-label="코디 계획 메뉴"><button type="button" class="chip" id="weekPlan">일주일 코디</button><button type="button" class="chip" id="tripPlan">여행 코디</button><button type="button" class="chip" id="savedPlan">저장한 코디</button><button type="button" class="chip" id="partnerPlan">제휴 쇼핑 존</button></div>
+<form id="planForm" class="card plan-card">
+<div id="tripFields" class="twofields" hidden>
+<label class="field">여행지<select id="tripCity"></select></label>
+<label class="field">활동<select id="tripActivity"><option value="everyday">일상과 관광</option><option value="outdoor">야외 활동</option><option value="active">많이 걷는 일정</option></select></label>
+</div>
+<div class="twofields"><label class="field">시작일<input required id="planStart" type="date"></label><label class="field" id="planEndField" hidden>마지막 날<input id="planEnd" type="date"></label></div>
+<label class="field">예상 날씨<select id="planClimate"><option value="mild">선선함</option><option value="hot">더움</option><option value="cold">추움</option><option value="rain">비</option></select></label>
+<label><input id="planRepeats" type="checkbox"> 조합이 부족하면 다시 입기</label>
+<fieldset id="capsuleField"><legend>일주일 동안 쓸 내 옷</legend><div id="capsuleItems" class="capsule-items"></div></fieldset>
+<p id="planStatus" role="status"></p><button type="submit" class="primary" id="generatePlan">코디 만들기</button>
+</form>
+<div id="planResults" aria-live="polite"></div>
+<section id="favoriteList" class="card plan-card" hidden><h2>저장한 코디</h2><div id="favoriteCards"></div></section>
+<section id="partnerZone" class="card plan-card" hidden><h2>제휴 쇼핑 존</h2><p>아직 등록된 제휴 상품이 없어요.</p><a href="#wardrobe" class="button">내 옷장 열기</a></section>
+</section>
 </main>
 <footer class="wrap foot"><span>PIXEL DAY</span><span>A little friend for your everyday.</span><a href="./privacy.html">개인정보 안내</a><a href="./assets/credits.txt">오픈소스 고지</a></footer>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -43,9 +61,9 @@
 <dialog id="settingsDialog"><div class="dialog-head"><h2>설정</h2><button data-close aria-label="닫기">×</button></div><label class="field">친구 이름<input id="friendInput" maxlength="14" placeholder="나의 픽셀 친구"></label>
 <label class="field">오늘의 메시지<select id="noteMode"><option value="good">오늘의 좋은 말</option><option value="fortune">오늘의 운세</option><option value="off">표시 끄기</option></select></label><label class="field" id="pointField">코디 포인트 색<select id="pointColor"><option value="auto">날씨에 맞추기</option><option value="#b97055">살구빛 적갈색</option><option value="#668775">세이지 그린</option><option value="#708cab">안개 블루</option><option value="#c9a354">머스터드</option></select></label>
 <fieldset class="avatar-editor"><legend>내 캐릭터</legend>
-<button class="button edit-avatar" type="button">캐릭터 사진 선택</button>
+<div class="actions"><button class="button edit-avatar" type="button">머리와 피부색 바꾸기</button><button id="chooseCustomSprite" class="button" type="button">캐릭터 이미지 가져오기</button></div>
 <input id="customSpriteFile" type="file" accept="image/*" hidden>
-<p class="hint">일반 사진은 인물을 선택한 뒤 적용하고, 투명 캐릭터 이미지는 바로 등록할 수 있어요.</p>
+<p class="hint">완성한 투명 픽셀 이미지를 등록하거나 로컬 CPU 앱에서 전신 사진을 다시 그릴 수 있어요.</p>
 <details class="avatar-details"><summary>머리 스타일 설정</summary>
 <label class="field">저장한 사진 머리<select id="savedHair"></select></label>
 <label class="field">머리 연출<select id="hairFinish"></select></label>
@@ -66,7 +84,7 @@
 <label class="field">사진 한 장<input id="avatarFile" type="file" accept="image/*"></label>
 <p class="hint" id="avatarHelp" role="status"></p><canvas id="avatarPhoto" hidden aria-label="사진의 얼굴 또는 머리 색을 선택하는 미리보기"></canvas>
 <div id="avatarOptions" hidden>
-<label class="field" id="avatarFaceField">얼굴형<select id="avatarFaceShape"><option value="soft">둥근 얼굴</option><option value="slim">갸름한 얼굴</option></select></label>
+
 <label class="field" id="avatarHairField">머리 모양<select id="avatarHairShape"><option value="long">긴 웨이브</option><option value="straight">긴 생머리</option><option value="bob">단발</option><option value="short">짧은 머리</option></select></label>
 <canvas id="avatarPreview" role="img" aria-label="새 픽셀 친구 미리보기"></canvas>
 <button class="button" type="button" id="avatarApply" disabled>외형 적용</button>
@@ -79,7 +97,7 @@
 <p class="hint">이 웹에서는 페이지가 열려 있거나 다시 열릴 때 확인합니다.</p>
 </fieldset><p class="hint">친구의 외형과 자체 배색은 웹 시안입니다. 설정과 옷장, 코디 기록은 이 브라우저에 저장돼요.</p><button class="primary" id="saveSettings">설정 저장</button><div class="divider"></div><button id="clearData" class="text-btn">이 기기의 PIXEL DAY 데이터 전체 삭제</button></dialog>
 <dialog id="widgetDialog"><div class="dialog-head"><h2>위젯 미리보기</h2><button data-close aria-label="닫기">×</button></div><p class="hint">휴대폰 홈 화면을 가정한 웹 미리보기예요.</p><button class="widget" id="widgetDetail"><canvas id="widgetCanvas" aria-hidden="true"></canvas><strong id="widgetTemp"></strong><span id="widgetInfo"></span></button></dialog>
-<dialog id="importDialog"><div class="dialog-head"><h2>내 옷 등록</h2><button data-close aria-label="닫기">×</button></div><p class="hint">직접 찍었거나 사용 권한이 있는 옷 사진을 골라 주세요. 원본은 이 기기에서만 처리하고, 옷장에는 픽셀 아이템만 보관해요.</p>
+<dialog id="importDialog"><div class="dialog-head"><h2 id="importTitle">내 옷 등록</h2><button data-close aria-label="닫기">×</button></div><p class="hint">직접 찍었거나 사용 권한이 있는 옷 사진을 골라 주세요. 원본은 이 기기에서만 처리하고, 옷장에는 축소 사진과 픽셀 아이템을 보관해요.</p>
 <div class="actions"><button id="openAlbum" class="primary"><i data-icon="image"></i>앨범에서 선택</button><button id="openCamera" class="button"><i data-icon="camera"></i>사진 찍기</button></div><input type="file" hidden id="album" accept="image/*"><input type="file" hidden id="camera" capture="environment" accept="image/*">
 <div id="photoWork" hidden><h3>옷 영역 선택</h3><div class="actions"><button class="chip" id="autoPick">자동 분리</button><button class="chip" id="focusPick">선택할 부분 확대</button><button class="button" id="undoFocus" hidden>전체 사진 보기</button><button class="chip" id="tracePick">윤곽 직접 지정</button><button class="button" id="closeOutline" hidden>윤곽 완성</button></div><canvas id="photoCanvas" tabindex="0" aria-label="옷 영역 선택. 방향키로 위치를 옮기고 Enter로 점을 찍으세요."></canvas>
 <div class="resultline"><canvas id="itemOutput" width="32" height="32" role="img" aria-label="분리한 픽셀 아이템"></canvas><div><strong>픽셀 아이템</strong><small id="detectedColor"></small></div></div>
@@ -97,9 +115,9 @@
 <dialog id="characterSetup" aria-labelledby="characterSetupTitle">
   <div class="setup-heading"><span id="setupStep" class="hint"></span><button id="setupClose" class="button" type="button" hidden>닫기</button></div>
   <h2 id="characterSetupTitle" tabindex="-1"></h2>
-  <canvas id="setupAvatarPreview" role="img" aria-label="내 캐릭터 미리보기"></canvas>
+  <canvas id="characterPreview" role="img" aria-label="내 캐릭터 미리보기"></canvas>
   <div id="hairLengthStep"><div id="hairLengths" class="setup-options"></div></div>
-  <div id="hairStyleStep" hidden><div id="hairStyles" class="setup-options hairstyle-options"></div></div>
+  <div id="hairStyleStep" hidden><div id="hairStyles" class="setup-options hairstyle-options"></div><label class="field">머리 색<select id="setupHairColor"><option value="#231d21">블랙</option><option value="#755438">브라운</option><option value="#ae7855">라이트 브라운</option><option value="#d8b571">블론드</option><option value="#793d47">버건디</option><option value="#8b8990">애시 그레이</option></select></label></div>
   <div id="skinStep" hidden>
     <label class="field" for="skinPalette">피부색 팔레트</label>
     <input id="skinPalette" type="range" min="0" value="2" step="1">

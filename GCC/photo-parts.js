@@ -66,7 +66,7 @@ export function setupPhotoParts({preview,save,saveHair}) {
     byId('storeHair').disabled=!pending.hair;
     return preview(byId('partsPreview'),pending);
   }
-  function pixelPerson(image,mask){
+  function cropPerson(image,mask){
     const {width,height,data}=image;
     if(!mask)return null;
     let left=width,top=height,right=-1,bottom=-1;
@@ -81,44 +81,38 @@ export function setupPhotoParts({preview,save,saveHair}) {
     if(right-left<8||bottom-top<12)return null;
     ctx.putImageData(isolated,0,0);
     const widthInPhoto=right-left+1,heightInPhoto=bottom-top+1;
-    const scale=Math.min(72/heightInPhoto,72/widthInPhoto,1);
-    const sprite=surface(Math.max(1,Math.round(widthInPhoto*scale))+2,Math.max(1,Math.round(heightInPhoto*scale))+2);
-    const out=sprite.getContext('2d');
-    out.drawImage(cutout,left,top,widthInPhoto,heightInPhoto,1,1,sprite.width-2,sprite.height-2);
-    const pixels=out.getImageData(0,0,sprite.width,sprite.height);
-    for(let i=0;i<pixels.data.length;i+=4){
-      if(pixels.data[i+3]<144){pixels.data.fill(0,i,i+4);continue}
-      for(let c=0;c<3;c++)pixels.data[i+c]=Math.min(255,Math.round(pixels.data[i+c]/16)*16);
-      pixels.data[i+3]=255;
-    }
-    out.putImageData(pixels,0,0);
     const cropped=surface(widthInPhoto,heightInPhoto);
     cropped.getContext('2d').drawImage(cutout,left,top,widthInPhoto,heightInPhoto,0,0,widthInPhoto,heightInPhoto);
-    return {sprite:sprite.toDataURL('image/png'),cropped};
+    return cropped;
   }
   function guide(){
-    status.textContent=part.value==='person'?'사진에서 본인의 몸통을 눌러 주세요. 선택한 영역만 캐릭터로 만들어요.':part.value==='hair'?'머리 자동 분리를 눌러 주세요.':'사진에서 '+labels[part.value]+' 안쪽을 눌러 주세요.';
+    status.textContent=part.value==='person'?(redrawAvailable?'사진에서 본인의 몸통을 눌러 주세요. 선택한 인물만 다시 그려요.':'전신 다시 그리기는 모델이 연결된 로컬 CPU 앱에서 사용할 수 있어요.'):part.value==='hair'?'머리 자동 분리를 눌러 주세요.':'사진에서 '+labels[part.value]+' 안쪽을 눌러 주세요.';
   }
   async function extract(key,x,y){
     if(!ready)return;
-    if(key==='person')cancelRedraw();
+    if(key==='person'){
+      if(!redrawAvailable){status.textContent='전신 다시 그리기는 모델이 연결된 로컬 CPU 앱에서 사용할 수 있어요.';return;}
+      cancelRedraw();
+      delete pending.person;
+      refresh();
+    }
     const token=++revision;
     status.textContent=labels[key]+' 영역을 분리하는 중입니다.';
     try{
       const mask=await selectMask(raw,x,y,key==='hair');
       if(token!==revision)return;
       const image=raw.getContext('2d').getImageData(0,0,raw.width,raw.height);
-      const item=key==='person'?pixelPerson(image,mask):mask&&itemFromMask(image,mask);
+      const item=key==='person'?cropPerson(image,mask):mask&&itemFromMask(image,mask);
       if(!item){status.textContent='대상을 찾지 못했습니다. 선명한 사진이나 다른 지점을 사용해 주세요.';return;}
-      const selected=key==='person'?item:key==='hair'?{color:item.color,shape:byId('partsHairShape').value,sprite:item.sprite}:{color:item.color,sprite:item.sprite};
       if(key==='person'){
-        const cropped=await new Promise(resolve=>item.cropped.toBlob(resolve,'image/png'));
+        const cropped=await new Promise(resolve=>item.toBlob(resolve,'image/png'));
         if(token!==revision)return;
         personPhoto=cropped;
-        delete selected.cropped;
         updateRedraw();
+        status.textContent='사람을 분리했어요. 다시 그리기를 눌러 픽셀 캐릭터를 만들어 주세요.';
+        return;
       }
-      pending={...pending,[key]:selected};
+      pending={...pending,[key]:key==='hair'?{color:item.color,shape:byId('partsHairShape').value,sprite:item.sprite}:{color:item.color,sprite:item.sprite}};
       await refresh();
       if(token===revision)status.textContent=labels[key]+'을 미리보기에 추가했습니다. 다른 부분을 선택할 수 있습니다.';
     }catch{
@@ -161,10 +155,10 @@ export function setupPhotoParts({preview,save,saveHair}) {
   byId('extractHair').onclick=()=>extract('hair',0,0);
   byId('partsHairShape').onchange=e=>{if(pending.hair){pending.hair.shape=e.target.value;refresh()}};
   byId('clearParts').onclick=()=>{revision++;cancelRedraw();pending={};refresh();guide()};
-  byId('storeHair').onclick=()=>{
-    if(pending.hair&&saveHair({...pending.hair,name:byId('partsHairName').value.trim()}))dialog.close();
+  byId('storeHair').onclick=async()=>{
+    if(pending.hair&&await saveHair({...pending.hair,name:byId('partsHairName').value.trim()}))dialog.close();
   };
-  apply.onclick=()=>{if(save(pending.hair?{...pending,hair:{...pending.hair,name:byId('partsHairName').value.trim()}}:pending))dialog.close()};
+  apply.onclick=async()=>{if(await save(pending.hair?{...pending,hair:{...pending.hair,name:byId('partsHairName').value.trim()}}:pending))dialog.close()};
   dialog.addEventListener('close',()=>{revision++;cancelRedraw();ready=false;raw=null;pending={};photo.width=1;photo.height=1;file.value='';byId('partsHairName').value='';byId('storeHair').disabled=true;apply.disabled=true;status.textContent='';byId('partsWork').hidden=true});
   return {openFile};
 }

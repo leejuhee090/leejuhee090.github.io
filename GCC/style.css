@@ -74,7 +74,7 @@
 #characterSetupTitle{margin:5px 0 12px;font-size:clamp(19px,5vw,24px)}
 .setup-heading,.setup-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .setup-actions{justify-content:flex-end;margin-top:18px}
-#setupAvatarPreview{display:block;width:88px;height:178px;image-rendering:pixelated;margin:12px auto}
+#characterPreview{display:block;width:88px;height:178px;image-rendering:pixelated;margin:12px auto}
 .setup-options{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
 .setup-options button{min-height:44px}
 .setup-options button[aria-pressed=true]{background:#e5eee6;border-color:#426650;color:#254734}
@@ -84,3 +84,21 @@
 #skinPalette::-moz-range-thumb{width:18px;height:32px;border:2px solid #fff;border-radius:6px;box-shadow:0 0 0 2px #362921;background:transparent}
 #skinSwatch{display:block;width:28px;height:28px;border-radius:50%;border:1px solid #9b7d6a;margin:8px auto}
 #skinTouchHint{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 28px);margin:0;padding:10px 14px;border-radius:7px;background:#000;color:#fff;z-index:1;pointer-events:none}
+
+/* Diary room and planning views */
+#today .avatar-stage .scene {position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#faf0dc 0 74%,transparent 74%),repeating-linear-gradient(0deg,#bd997b 0 1px,#e2bb94 1px 9px)}
+.avatar-stage .scene::after {content:"";position:absolute;z-index:-1;bottom:6%;left:22%;width:57%;height:12%;background:#f9e3bb;border:3px double #ae8765;border-radius:8px}
+.room-window {position:absolute;z-index:-1;right:9%;top:9%;width:35%;border:4px solid #a77d5a;background:#dceaf3;box-shadow:0 3px #856248;line-height:0}
+.room-window::after {content:"";position:absolute;left:49%;inset-block:0;width:4px;background:#a77d5a}
+#today .room-window #weatherWindow {position:static;display:block;width:100%;height:auto;aspect-ratio:123/83;image-rendering:pixelated}
+.plan-card {padding:clamp(14px,3vw,26px);margin-block:1rem}
+.capsule-items {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem;max-height:17rem;overflow:auto}
+.plan-card fieldset {margin:1rem 0;border:1px solid #cbc7bb}
+.plan-rows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}
+.plan-look {padding:14px}
+.plan-look canvas {width:100px;display:block;image-rendering:pixelated}
+#moreItems {margin-block:1rem}
+#ownershipFilters {margin-bottom:.5rem}
+@media(max-width:530px){.mastin nav a{padding-inline:6px}.mastin nav a i{display:none}}
+#items details img {display:block;max-width:100%;height:auto;margin-top:4px}
+#items summary {cursor:pointer;font-size:.8rem}

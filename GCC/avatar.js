@@ -7,7 +7,6 @@ export function setupAvatar({current,preview,save}) {
   const help = $('avatarHelp');
   const options = $('avatarOptions');
   const apply = $('avatarApply');
-  const faceShape = $('avatarFaceShape');
   const hairShape = $('avatarHairShape');
   let samples = {};
   let revision = 0;
@@ -21,7 +20,8 @@ export function setupAvatar({current,preview,save}) {
   }
   function appearance() {
     const result = {...current()};
-    if(samples.face)result.face={color:samples.face,shape:faceShape.value};
+    if(samples.face)result.face={color:samples.face,shape:result.face?.shape||'soft'};
+    if(samples.face||samples.hair)delete result.baseSprite;
     if(samples.hair){
       result.hair={color:samples.hair,shape:hairShape.value};
       result.reference={...result.reference,hair:false};
@@ -30,7 +30,6 @@ export function setupAvatar({current,preview,save}) {
   }
   function update() {
     const needed=nextPart();
-    $('avatarFaceField').hidden=!targets().includes('face');
     $('avatarHairField').hidden=!targets().includes('hair');
     help.textContent=!ready?'얼굴과 머리가 잘 보이는 사진을 골라 주세요.':
       needed==='face'?'사진에서 그림자가 적은 볼이나 이마를 눌러 주세요.':
@@ -41,7 +40,6 @@ export function setupAvatar({current,preview,save}) {
   }
   function restart() {
     samples={};
-    faceShape.value=current().face?.shape||'soft';
     hairShape.value=current().hair?.shape||'long';
     update();
   }
@@ -80,9 +78,8 @@ export function setupAvatar({current,preview,save}) {
     update();
   };
   mode.onchange=restart;
-  faceShape.onchange=update;
   hairShape.onchange=update;
-  apply.onclick=()=>{if(!apply.disabled&&save(appearance()))$('settingsDialog').close()};
+  apply.onclick=async()=>{if(!apply.disabled&&await save(appearance()))$('settingsDialog').close()};
   $('settingsDialog').addEventListener('close',()=>{
     revision++;ready=false;input.value='';photo.width=1;photo.height=1;photo.hidden=true;options.hidden=true;restart();
   });

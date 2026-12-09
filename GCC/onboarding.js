@@ -14,10 +14,10 @@ export function setupOnboarding({save,storeHair,read}) {
   const get=id=>document.getElementById(id);
   const dialog=get('characterSetup'), palette=get('skinPalette');
   const lengthOptions=get('hairLengths'), styleOptions=get('hairStyles');
-  const preview=get('setupAvatarPreview'), titles=['머리 길이를 골라 주세요','머리 스타일을 골라 주세요','피부색을 골라 주세요'];
-  const hint=get('skinTouchHint');
+  const preview=get('characterPreview'), titles=['머리 길이를 골라 주세요','머리 스타일을 골라 주세요','피부색을 골라 주세요'];
+  const hint=get('skinTouchHint'), color=get('setupHairColor');
   let step=0, length='bob',finish='straight', tone=2,timer, hairOnly=false, canClose=false;
-  const selectedHair=()=>({shape:length,finish,color:'#755438',name:finishes[length][finish]});
+  const selectedHair=()=>({shape:length,finish,color:color.value,name:finishes[length][finish]});
   const appearance=()=>({hair:selectedHair(),face:{shape:'soft',color:tones[tone]}});
   const draw=(canvas, options)=>{
     const sprite=character({},options);
@@ -75,6 +75,7 @@ export function setupOnboarding({save,storeHair,read}) {
   palette.max=String(tones.length-1);
   palette.style.setProperty('--skin-colors',tones.join(','));
   palette.oninput=updateTone;
+  color.onchange=()=>show(1);
   function pickTone(event){
     const {left,width}=palette.getBoundingClientRect();
     palette.value=String(Math.round(Math.max(0,Math.min(1,(event.clientX-left)/width))*(tones.length-1)));
@@ -87,10 +88,10 @@ export function setupOnboarding({save,storeHair,read}) {
   palette.onpointermove=event=>{if(palette.hasPointerCapture(event.pointerId))pickTone(event)};
   palette.onpointerup=event=>{if(palette.hasPointerCapture(event.pointerId))pickTone(event)};
 
-  get('setupNext').onclick=()=>{
-    if(hairOnly&&step===1){if(storeHair(selectedHair()))dialog.close();return}
+  get('setupNext').onclick=async()=>{
+    if(hairOnly&&step===1){if(await storeHair(selectedHair()))dialog.close();return}
     if(step<2){show(step+1);get('characterSetupTitle').focus();return}
-    if(save(appearance()))dialog.close();
+    if(await save(appearance()))dialog.close();
   };
   get('setupBack').onclick=()=>{show(step-1);get('characterSetupTitle').focus()};
   get('setupClose').onclick=()=>dialog.close();
@@ -103,6 +104,8 @@ export function setupOnboarding({save,storeHair,read}) {
     canClose=hairOnly||Boolean(current.hair||current.face);
     length=Object.hasOwn(lengths,current.hair?.shape)?current.hair.shape:'bob';
     finish=Object.hasOwn(finishes[length],current.hair?.finish)?current.hair.finish:'straight';
+    color.value=current.hair?.color||'#755438';
+    if(!color.value)color.value='#755438';
     tone=tones.indexOf(current.face?.color);if(tone<0)tone=2;
     show(0);dialog.showModal();get('characterSetupTitle').focus();
   }

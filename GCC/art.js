@@ -99,9 +99,11 @@ export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffe
 export function character(outfit, appearance={}) {
   return drawFashionAvatar(outfit, appearance, {surface, brush, tone, itemSprite, photos});
 }
-export function drawScene(c,outfit,state,appearance) {
-  c.width=123;c.height=111;
-  const {box,poly,line,ctx}=brush(c);
+export function drawWindow(c,state) {
+  c.width=123;c.height=83;
+  const {box,poly,line}=brush(c);
+  box(0,0,123,83,state==='hot'?'#f2d7ac':state==='thunder'?'#aab0c8':'#dceaf3');
+  poly([[0,79],[23,60],[49,76],[72,63],[100,76],[123,59],[123,83],[0,83]],'#b6c6ab');
   function cloud(x,y,color){box(x,y+4,25,6,color);box(x+4,y+1,16,6,color);box(x+8,y,8,5,color)}
   const rain={drizzle:10,rain:20,downpour:36,thunder:40}[state];
   const snow={snow:10,blizzard:26}[state];
@@ -115,6 +117,10 @@ export function drawScene(c,outfit,state,appearance) {
   if(state==='thunder')poly([[101,26],[95,38],[101,38],[96,48],[110,34],[103,34],[108,26]],'#e2aa38');
   if(snow)for(let i=0;i<snow;i++){const x=7+i*29%109,y=28+i*17%68;box(x,y,2,2,'#98bfd9');if(i%3===0){box(x-1,y,4,1,'#98bfd9');box(x,y-1,1,4,'#98bfd9')}}
   if(state==='wind'||state==='breeze')for(let i=0;i<(state==='wind'?6:3);i++){const x=i%2?92:8,y=29+i*12;box(x,y,22,1,'#819eab');box(x+21,y-3,3,3,'#819eab');box(x+8,y+3,10,1,'#b2c5cd')}
+}
+export function drawScene(c,outfit,state,appearance) {
+  c.width=123;c.height=111;
+  const {ctx}=brush(c);
   const uploaded=appearance?.baseSprite&&photos.get(appearance.baseSprite);
   const customParts=appearance?.photoParts;
   if(uploaded){

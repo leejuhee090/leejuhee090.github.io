@@ -154,6 +154,13 @@ export function setupImport(onSave){
   $('undoFocus').onclick=()=>{if(!fullPhoto)return;showPhoto(fullPhoto);$('undoFocus').hidden=true;setMode('auto')};
   $('autoPick').onclick=()=>setMode('auto');$('tracePick').onclick=()=>setMode('trace');
   $('closeOutline').onclick=()=>{if(selectionPoints.length<3)return;const c=surface(canvas.width,canvas.height),ctx=c.getContext('2d');ctx.beginPath();selectionPoints.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();const data=ctx.getImageData(0,0,c.width,c.height).data;finish(Uint8Array.from({length:c.width*c.height},(_,i)=>data[i*4+3]>127?1:0));$('closeOutline').disabled=true};
-  $('saveItem').onclick=()=>{if(!currentSprite)return;const cat=$('itemCategory').value;const item={id:crypto.randomUUID(),cat,name:$('itemName').value.trim()||'내 '+categories[cat],color:currentSprite.color,sprite:currentSprite.sprite};onSave(item)};
+  $('saveItem').onclick=async()=>{if(!currentSprite||$('saveItem').disabled)return;$('saveItem').disabled=true;const cat=$('itemCategory').value;const item={id:crypto.randomUUID(),cat,name:$('itemName').value.trim()||'내 '+categories[cat],color:currentSprite.color,sprite:currentSprite.sprite};
+    if(fullPhoto){
+      const scale=Math.min(1,240/Math.max(fullPhoto.width,fullPhoto.height));
+      const photo=surface(Math.max(1,Math.round(fullPhoto.width*scale)),Math.max(1,Math.round(fullPhoto.height*scale)));
+      photo.getContext('2d').drawImage(fullPhoto,0,0,photo.width,photo.height);
+      item.photo=photo.toDataURL('image/webp',.76);
+    }
+    try{await onSave(item)}finally{if(currentSprite)$('saveItem').disabled=false}};
   $('importDialog').addEventListener('close',()=>{generation++;source=null;imageCanvas=null;fullPhoto=null;focusStart=null;selectionPoints=[];currentSprite=null;mask=null;canvas.width=1;canvas.height=1;$('photoWork').hidden=true;$('saveItem').disabled=true;message('');cursor=[.5,.5]});
 }

@@ -8,7 +8,7 @@ import {setupImport} from './wardrobe.js';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id);
-const testing=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).get('profile')==='test';
+const testing=new URLSearchParams(location.search).get('profile')==='test';
 const KEY=testing?'pixelday.test.wardrobe.v1':'pixelday.web.v1';
 const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[],onboardingComplete:false,favorites:[]});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
@@ -358,14 +358,21 @@ if(testing){
     const response=await fetch('./assets/test-garments.json');
     if(!response.ok)throw Error('wardrobe');
     const supplied=await response.json();
-    const newCategories=['dress','shoes','bag','jewelry'];
-    if(!data.photoGarmentsLoaded||!data.photoAccessoriesLoaded)await change(s=>{
-      const pending=supplied.filter(item=>newCategories.includes(item.cat)?!s.photoAccessoriesLoaded:!s.photoGarmentsLoaded);
-      s.items.push(...pending.filter(item=>!s.items.some(entry=>entry.id===item.id)));
+    const twoSamples=new Set(['dress','shoes','bag','jewelry']);
+    const items=supplied.filter(item=>!twoSamples.has(item.cat)||/[12]$/.test(item.id));
+    if(!data.testSampleCountsUpdated)await change(s=>{
+      const excess=new Set(supplied.filter(item=>!items.includes(item)).map(item=>item.id));
+      s.items=s.items.filter(item=>!excess.has(item.id));
+      if(!s.photoGarmentsLoaded||!s.photoAccessoriesLoaded){
+        const seeded=new Set(s.items.map(item=>item.id));
+        s.items.push(...items.filter(item=>!seeded.has(item.id)));
+      }
+      for(const [cat,id] of Object.entries(s.worn))if(excess.has(id))delete s.worn[cat];
       s.photoGarmentsLoaded=true;
       s.photoAccessoriesLoaded=true;
+      s.testSampleCountsUpdated=true;
     });
-    $('testRankingStatus').textContent=`첨부 사진 픽셀 아이템 ${supplied.length}개 · 주얼리 2개 포함`;
+    $('testRankingStatus').textContent=`첨부 사진 픽셀 아이템 ${items.length}개 · 원피스, 슈즈, 가방, 주얼리 각 2개`;
   }catch{toast('사진 의류 테스트 목록을 불러오지 못했어요.')}
   $('testRankingFile').onchange=async event=>{
     const file=event.target.files[0];event.target.value='';

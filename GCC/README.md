@@ -1,6 +1,6 @@
 # PIXEL DAY · GCC
 
-[웹 앱](https://leejuhee090.github.io/GCC/)
+[웹 앱](https://leejuhee090.github.io/GCC/) · [첨부 옷으로 테스트하기](https://leejuhee090.github.io/GCC/?profile=test)
 
 | 기능 | 사용 경로 |
 | --- | --- |

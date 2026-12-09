@@ -540,7 +540,18 @@ setPlanMode('week');
 drawRoom($('roomFurniture'));
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
 await streetSpriteReady;
-await loadItemImages([data.appearance?.hair||{},...data.hairLibrary,...Object.values(data.records).map(r=>r.appearance?.hair||{}),{sprite:data.appearance?.baseSprite},...Object.values(data.records).map(r=>({sprite:r.appearance?.baseSprite})),...data.items,...data.favorites.flatMap(look=>[...Object.values(look.outfit),look.appearance?.hair||{},{sprite:look.appearance?.baseSprite},...Object.values(look.appearance?.photoParts||{})]),...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();
+const savedLooks=[...Object.values(data.records),...data.favorites];
+const startupSprites=[
+  ...data.items,
+  ...savedLooks.flatMap(look=>[
+    ...Object.values(look.outfit),
+    look.appearance?.hair,
+    {sprite:look.appearance?.baseSprite},
+    ...Object.values(look.appearance?.photoParts||{})
+  ])
+];
+await Promise.allSettled(startupSprites.map(item=>loadItemImages([item])));
+render();
 
 let scheduleBusy=false,lastScheduleAttempt=0,showingTomorrow=false;
 function localClock(offset=0){

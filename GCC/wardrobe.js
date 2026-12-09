@@ -1,4 +1,4 @@
-import {categories, surface, tone} from './art.js';
+import {categories, surface, tone} from './art.js?v=room-a';
 const $=id=>document.getElementById(id);
 let canvas, imageCanvas, source, mask, selectionPoints=[], mode='auto', generation=0, engineJob, currentSprite;
 let fullPhoto, focusStart;

@@ -147,7 +147,7 @@ export function drawFashionAvatar(outfit, appearance, {surface, brush, tone, ite
     strand([[56,23],[61,31],[59,43],[63+drift,51],[62,end-2],[57,end],[56,end-8],[58+drift,53],[55,43]],[[58,35,57,43],[57,43,60+drift,52],[60+drift,53,59,end-7]]);
   }
   const head=recolorPortrait(surface,skin,hair,hairPhoto?'external':style==='short'?'short':'bob');
-  if(head)ctx.drawImage(head,24,1,39,35);
+  if(head)ctx.drawImage(head,27,4,33,32);
   else poly([[29,10],[37,5],[52,6],[59,13],[57,27],[50,34],[38,34],[30,27]],skin);
   for (const category of ['accessory','jewelry','scarf','hat'])wear(category);
   return canvas;

@@ -1,4 +1,4 @@
-import {drawFashionAvatar, fashionAvatarReady} from './fashion-avatar.js';
+import {drawFashionAvatar, fashionAvatarReady} from './fashion-avatar.js?v=room-a';
 
 // Original PIXEL DAY artwork. All drawing uses integer pixel coordinates.
 export const categories = { top:'상의', bottom:'팬츠', skirt:'스커트', outer:'아우터', dress:'원피스', shoes:'슈즈', bag:'가방', set:'투피스', accessory:'날씨용품', hat:'모자', jewelry:'주얼리', scarf:'목도리' };
@@ -98,6 +98,25 @@ export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffe
 
 export function character(outfit, appearance={}) {
   return drawFashionAvatar(outfit, appearance, {surface, brush, tone, itemSprite, photos});
+}
+export function drawRoom(canvas) {
+  canvas.width=256;canvas.height=108;
+  const {box,line,poly}=brush(canvas);
+  box(0,79,256,29,'#f4f4f4');
+  for(const y of [79,87,98,107])box(0,y,256,1,'#dadada');
+  for(const [x,y] of [[17,79],[73,87],[190,79],[222,98]])line(x,y,x-4,y+8,'#dadada');
+  poly([[56,87],[138,87],[160,106],[38,106]],'#dddddd');
+  poly([[58,89],[137,89],[153,104],[44,104]],'#fafafa');
+  box(4,52,42,2,'#a7a29a');box(6,54,38,32,'#f6f5f3');
+  for(const y of [55,65,75]){
+    box(7,y,36,9,'#c7c2ba');box(8,y+1,34,7,'#efeeeb');box(23,y+4,5,1,'#88837b');
+  }
+  box(9,86,3,2,'#a7a29a');box(38,86,3,2,'#a7a29a');
+  box(13,43,10,9,'#a5a29c');box(14,44,8,7,'#dedbd5');
+  poly([[17,43],[10,36],[12,32],[17,35],[19,42]],'#82907b');
+  poly([[18,43],[19,35],[23,31],[26,34],[23,39]],'#667b62');
+  box(22,14,16,18,'#a7a29a');box(23,15,14,16,'#f8f8f8');
+  poly([[24,27],[28,22],[31,25],[36,20],[36,29],[24,29]],'#c0ccbc');
 }
 export function drawWindow(c,state) {
   c.width=123;c.height=83;

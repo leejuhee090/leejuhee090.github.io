@@ -102,3 +102,63 @@
 @media(max-width:530px){.mastin nav a{padding-inline:6px}.mastin nav a i{display:none}}
 #items details img {display:block;max-width:100%;height:auto;margin-top:4px}
 #items summary {cursor:pointer;font-size:.8rem}
+
+/* A안 · 흰색 다이어리 */
+:root {--paper:#fff;--bg:#fff}
+body,.mast {background:#fff}
+#today h2 {font-size:1rem}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#today {max-width:720px;margin:22px auto 0}
+#today .todaygrid {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+#today .avatar-stage {display:block;overflow:hidden;background:white;border:1px solid var(--line);border-radius:14px}
+#today .avatar-stage .scene {display:block;width:100%;height:auto;aspect-ratio:2.35;min-height:155px;max-height:310px;border:0;border-radius:0;background:#fff}
+#today .avatar-stage .scene::after {display:none}
+#today .avatar-stage .scene canvas {aspect-ratio:auto;max-width:none;image-rendering:pixelated}
+#today #roomFurniture {position:absolute;width:100%;height:100%;inset:0}
+#today #landscape {position:absolute;height:91%;width:auto;max-width:54%;object-fit:contain;left:19%;bottom:2%}
+#today .room-window {z-index:auto;right:8%;top:12%;width:26%;max-width:172px;border:4px solid #9b9a94;box-shadow:0 3px #cbcac4}
+#today .room-window #weatherWindow {width:100%;height:auto;position:static}
+#today .room-window strong {position:absolute;right:5%;bottom:8%;z-index:1;padding:.3em .25em;background:#fff;color:#202b2e;font-size:clamp(11px,2vw,19px);line-height:1}
+#today #messageCard {position:absolute;left:42%;top:17%;width:22%;padding:7px;box-shadow:none;border:1px solid #a6a6a6;border-radius:9px;background:#fff;font-size:clamp(10px,1.6vw,13px);line-height:1.4}
+#today #messageCard h2 {font-size:inherit}
+#today #messageCard p {margin:4px 0}
+#today #messageCard .quiet-icon {width:19px;height:19px}
+#today #messageCard .quiet-icon svg {width:12px}
+#today .room-caption {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid var(--line)}
+#today .room-caption .date {color:#343434;font-size:.8rem}
+#today .room-caption .avatar-name {justify-content:flex-start}
+#today .room-caption .avatar-empty,#today .scene .avatar-empty {position:absolute;top:35%;left:13%;max-width:33%}
+#today .outfit,#today .weather-info,#today .home-closet {padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:none;min-height:0}
+#today .home-closet {margin-top:14px}
+#today .outfit .cardhead,#today .weather-info .cardhead {margin:0 0 7px}
+#today #favoriteLook {margin:0 0 6px}
+.rack-layout {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px}
+#today #outfitRows {display:flex;position:relative;gap:7px;overflow-x:auto;padding:13px 6px 5px;background:linear-gradient(#949895,#949895) 0 7px/100% 2px no-repeat;border-inline:2px solid #949895}
+#today .outfit-row {flex:0 0 clamp(49px,10vw,76px);position:relative;margin-top:5px;gap:1px}
+#today .outfit-row::before {content:"";position:absolute;top:-12px;left:calc(50% - 4px);width:7px;height:10px;border:1px solid #525952;border-bottom:0;border-radius:8px 8px 0 0}
+#today .outfit-thumbnail,#today .palette-tile canvas {background:white}
+#today .outfit-row strong {font-size:clamp(9px,1.5vw,12px);overflow-wrap:anywhere}
+#today .palette {margin:0;padding:4px 0;border:0;max-width:104px}
+#today #swatches {gap:4px}
+#today .weather-line {margin:0;min-height:0}
+.weather-detail {color:#525854;font-size:.83rem}
+#today .weather-metrics {margin:5px 0 9px}
+#weatherLooks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.weather-look {display:flex;align-items:center;gap:4px;padding:8px 6px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.weather-look canvas {width:clamp(42px,10vw,85px);flex:none;image-rendering:pixelated}
+.weather-look h3 {margin:0;font-size:clamp(11px,2.2vw,14px)}
+.weather-look small {display:block;margin:3px 0 5px;color:#555}
+.weather-look .button {min-height:36px;padding:3px 8px;font-size:.76rem}
+#today #clothingPalette {display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:8px;overflow:visible}
+#today .palette-tile {border:1px solid var(--line);border-radius:8px;padding:5px;min-width:0;background:#fff}
+#today .palette-tile[aria-pressed=true] {border-color:#45624f;background:#f4f8f5}
+@media(max-width:420px){
+  #today #messageCard {left:43%;width:23%;top:16%}
+  #today #landscape {left:15%}
+  #today .room-window {right:5%}
+  #today .palette {max-width:65px}
+}
+#today #messageCard p {font-size:inherit;line-height:1.38;overflow-wrap:anywhere}
+#today .weather-detail>div {display:flex;gap:.45rem}
+#roomMemoForm {flex:1 0 100%;display:flex;gap:5px}
+#roomMemo {min-width:0;flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}

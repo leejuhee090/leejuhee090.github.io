@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="pixelday-weather-endpoint" content=""><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f5ec"><meta name="description" content="오늘 날씨에 맞춰 옷을 입는 나만의 픽셀 친구. 내 옷을 픽셀 아이템으로 만들고 하루의 코디를 기록해요.">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/icon-192.png"><title>PIXEL DAY · 오늘의 픽셀 친구</title><link rel="icon" href="./assets/sun.png"><link rel="stylesheet" href="./style.css">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/icon-192.png"><title>PIXEL DAY · 오늘의 픽셀 친구</title><link rel="icon" href="./assets/sun.png"><link rel="stylesheet" href="./style.css?v=room-a">
 </head>
 <body>
 <a class="skip" href="#content">본문으로 건너뛰기</a>
@@ -12,22 +12,23 @@
 <button class="icon-btn" id="settingsButton" aria-label="캐릭터와 메시지 설정"><i data-icon="settings"></i></button></div></header>
 <main class="wrap" id="content">
 <section id="today">
-<div class="pagehead"><h1>오늘의 코디</h1><span class="date" id="todayDate"></span></div>
+<h1 class="sr-only">오늘의 코디</h1>
 <div class="todaygrid">
 <article class="avatar-stage" aria-label="내 캐릭터">
-<div class="scene"><div class="room-window"><canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas></div>
+<div class="scene"><canvas id="roomFurniture" aria-hidden="true"></canvas><div class="room-window"><canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas><strong id="temperature"></strong></div>
 <div id="homeAvatarEmpty" class="avatar-empty" hidden><button class="button edit-avatar">사진 선택</button></div>
 <canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas>
+<section class="message" id="messageCard"><div class="cardhead"><h2 id="noteTitle"></h2><button class="quiet-icon" id="noteButton" aria-label="메시지 설정"><i data-icon="sliders"></i></button></div><p id="noteText"></p><small id="noteColor"></small></section>
 </div>
-<div class="avatar-name"><span id="friendName">나의 픽셀 친구</span><button class="quiet-icon" id="widgetButton" aria-label="위젯 미리보기" title="위젯 미리보기"><i data-icon="widget"></i></button></div>
-<button class="text-btn edit-avatar" id="changeHomeAvatar">내 캐릭터 바꾸기</button>
+<div class="room-caption"><div class="avatar-name"><span class="date" id="todayDate"></span><span id="friendName">나의 픽셀 친구</span><button class="quiet-icon" id="widgetButton" aria-label="위젯 미리보기" title="위젯 미리보기"><i data-icon="widget"></i></button></div>
+<button class="text-btn edit-avatar" id="changeHomeAvatar">내 캐릭터 바꾸기</button><form id="roomMemoForm"><label class="sr-only" for="roomMemo">오늘의 한 줄 메모</label><input id="roomMemo" maxlength="80" placeholder="오늘의 기분 & 한 줄 메모"><button type="submit" class="text-btn">저장</button></form></div>
 </article>
-<section class="card outfit"><div class="cardhead"><h2>오늘 입은 옷</h2><button class="quiet-icon" id="saveLook" aria-label="오늘의 코디 기록하기" title="오늘의 코디 기록하기"><i data-icon="bookmark"></i></button></div>
-<button id="favoriteLook" class="text-btn" type="button">즐겨찾기 저장</button><div id="outfitRows"></div><button id="autoDress" class="text-btn" hidden>날씨 추천으로 돌아가기</button><div class="palette"><span>오늘의 배색</span><div id="swatches"></div></div></section>
-<section class="weather-info" aria-label="오늘 날씨"><div class="weather-line"><div class="weather-title"><span id="weatherLocation">서울</span><span class="separator">/</span><strong id="weatherDescription"></strong></div><button class="text-btn" id="weatherButton">날씨 설정 <i data-icon="sliders"></i></button></div>
-<div class="readout"><strong id="temperature"></strong><div><span id="feels"></span><span class="weather-source" id="weatherSource"></span></div></div>
-<p id="advice" class="advice"></p><div class="weather-metrics" id="metrics"></div><button id="applyWeatherLook" type="button" class="button">날씨 추천 입어보기</button><p id="scheduleStatus" role="status" hidden></p><button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button></section>
-<section class="card message" id="messageCard"><div class="cardhead"><h2 id="noteTitle"></h2><button class="quiet-icon" id="noteButton" aria-label="메시지 설정"><i data-icon="sliders"></i></button></div><p id="noteText"></p><small id="noteColor"></small></section>
+<section class="card outfit"><div class="cardhead"><h2>오늘의 코디 아이템</h2><button class="quiet-icon" id="saveLook" aria-label="오늘의 코디 기록하기" title="오늘의 코디 기록하기"><i data-icon="bookmark"></i></button></div>
+<button id="favoriteLook" class="text-btn" type="button">즐겨찾기 저장</button><div class="rack-layout"><div id="outfitRows"></div><div class="palette"><span>오늘의 배색</span><div id="swatches"></div></div></div><button id="autoDress" class="text-btn" hidden>날씨 추천으로 돌아가기</button></section>
+<section class="card weather-info" aria-labelledby="weatherLooksTitle"><div class="cardhead"><h2 id="weatherLooksTitle">날씨 맞춤 추천 코디</h2><button class="text-btn" id="weatherButton">날씨 설정 <i data-icon="sliders"></i></button></div><div class="weather-line"><div class="weather-title"><span id="weatherLocation">서울</span><span class="separator">/</span><strong id="weatherDescription"></strong></div></div>
+<div class="weather-detail"><div><span id="feels"></span><span class="weather-source" id="weatherSource"></span></div></div>
+<p id="advice" class="advice"></p><div class="weather-metrics" id="metrics"></div><div id="weatherLooks"></div><p id="scheduleStatus" role="status" hidden></p><button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button></section>
+
 </div>
 <section class="home-closet" aria-labelledby="paletteTitle"><div class="cardhead"><h2 id="paletteTitle">내 옷장</h2><a class="text-btn" href="#wardrobe">옷장 관리 →</a></div><div id="paletteTabs" class="filters" aria-label="옷 종류"></div><div id="clothingPalette" aria-live="polite"></div></section>
 </section>
@@ -126,5 +127,5 @@
   </div>
   <div class="setup-actions"><button id="setupBack" class="button" type="button" hidden>이전</button><button id="setupNext" class="primary" type="button">다음</button></div>
 </dialog>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=room-a"></script>
 </body></html>

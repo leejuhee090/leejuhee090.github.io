@@ -1,16 +1,16 @@
 import {dateRange,planOutfits,travelForecast} from './planner.js';
 import {openState} from './storage.js';
-import {setupOnboarding} from './onboarding.js';
-import {setupPhotoParts} from './photo-parts.js';
+import {setupOnboarding} from './onboarding.js?v=room-a';
+import {setupPhotoParts} from './photo-parts.js?v=room-a';
 import { setupAvatar } from './avatar.js';
-import {categories,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js';
-import {setupImport} from './wardrobe.js';
+import {categories,surface,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=room-a';
+import {setupImport} from './wardrobe.js?v=room-a';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id);
 const testing=new URLSearchParams(location.search).get('profile')==='test';
 const KEY=testing?'pixelday.test.wardrobe.v1':'pixelday.web.v1';
-const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[],onboardingComplete:false,favorites:[]});
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[],onboardingComplete:false,favorites:[],memos:{}});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 const storage=await openState(KEY,initial).catch(()=>null);
 let data=storage?.initial||read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
@@ -54,6 +54,7 @@ function renderHome(){
   const [suggested]=planOutfits(owned,[{feel:weather.feel,rain:weather.rain>0||weather.prob>=60,activity:'everyday'}]);
   const hasSuggestion=Boolean(suggested.items.length);
   outfit=hasSuggestion?Object.fromEntries(suggested.items.map(item=>[item.cat,item])):rec.outfit;
+  const mainLook=structuredClone(outfit);
   const preview=Object.values(data.worn).length;
   if(fittedLook) outfit=structuredClone(fittedLook);
   else if(preview){
@@ -68,11 +69,41 @@ function renderHome(){
   }
   drawWindow($('weatherWindow'),state);
   $('weatherWindow').setAttribute('aria-label','창밖 · '+weather.desc);
-  $('applyWeatherLook').textContent=hasSuggestion?'추천 코디 입어보기':'예시 코디 입어보기';
+  const usedIds=new Set(suggested.items.filter(item=>item.cat!=='shoes').map(item=>item.id));
+  const [second]=planOutfits(owned,[{feel:weather.feel,rain:weather.rain>0||weather.prob>=60,activity:'outdoor'}]);
+  const different=second.items.some(item=>item.cat!=='shoes'&&!usedIds.has(item.id));
+  const layer=rec.outfit.outer||{cat:'outer',name:'가벼운 재킷',color:'#77887b',style:'jacket'};
+  const alternate=hasSuggestion&&different?Object.fromEntries(second.items.map(item=>[item.cat,item])):
+    {...rec.outfit,outer:layer, ...(!rec.outfit.outer?{}:{bag:{cat:'bag',name:'데일리 숄더백',color:'#595553',style:'bag'}})};
+  const looks=$('weatherLooks');looks.replaceChildren();
+  const heading=weather.feel<8?'따뜻한 데일리 룩':weather.feel>=26?'가벼운 데일리 룩':'캐주얼 룩';
+  const selected=Object.entries(fittedLook||{}).map(([cat,item])=>cat+':'+item.name).join('|');
+  const variants=[
+    [Math.round(weather.temp)+'°C '+heading,hasSuggestion?'내 옷 조합':'예시 코디',mainLook],
+    [weather.feel>=26?'얇은 겉옷 레이어드':'외출용 레이어드',hasSuggestion&&different?'내 옷 조합':'예시 코디',alternate]
+  ];
+  variants.forEach(([title,source,look],index)=>{
+    const card=elem('article','','weather-look'), visual=elem('canvas');
+    visual.setAttribute('aria-hidden','true');
+    if(hasAvatar(data.appearance)){
+      const scene=surface(123,111);
+      drawScene(scene,look,null,data.appearance);
+      visual.width=72;visual.height=111;
+      visual.getContext('2d').drawImage(scene,28,0,72,111,0,0,72,111);
+    }
+    else drawThumb(visual,look.outer||look.top||look.dress||look.set);
+    const details=elem('div');details.append(elem('h3',title),elem('small',source));
+    const chosen=selected===Object.entries(look).map(([cat,item])=>cat+':'+item.name).join('|');
+    const tryOn=button(chosen?'착용 중':'입어보기','button',()=>{
+      fitPreview(look);$('weatherLooks').querySelectorAll('button')[index]?.focus();
+    });
+    tryOn.setAttribute('aria-pressed',String(chosen));
+    details.append(tryOn);card.append(visual,details);looks.append(card);
+  });
   const entry=note(),accent=data.point!=='auto'?data.point:data.note==='fortune'?entry.color[1]:null;
   if(accent&&!fittedLook&&!hasSuggestion&&!preview){const target=outfit.accessory||outfit.scarf||outfit.bag||outfit.top;if(target)target.color=accent}
   if(outfit.dress||outfit.set){delete outfit.top;delete outfit.bottom;delete outfit.skirt}else if(outfit.skirt)delete outfit.bottom
-  $('friendName').textContent=data.name;$('weatherLocation').textContent=weather.place;$('temperature').textContent=Math.round(weather.temp)+'°';$('weatherDescription').textContent=weather.desc;
+  $('friendName').textContent=data.name;$('weatherLocation').textContent=weather.place;$('temperature').textContent=Math.round(weather.temp)+'°C';$('weatherDescription').textContent=weather.desc;
   $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice+(hasSuggestion?'':' 보유 옷에서 상·하의나 원피스 조합을 만들 수 없어 예시 코디를 표시해요.');
   $('metrics').replaceChildren(...['강수확률 '+(weather.prob===null?'정보 없음':weather.prob+'%'),'강수량 '+weather.rain+' mm','풍속 '+weather.wind+' m/s'].map(v=>elem('span',v)));
   $('landscape').setAttribute('aria-label',data.name+' · '+weather.desc+' · '+Object.values(outfit).map(v=>v.name).join(', '));
@@ -92,6 +123,7 @@ function renderHome(){
   $('autoDress').hidden=!preview&&!fittedLook;
   const colors=[...new Set(Object.values(outfit).map(x=>x.color))];$('swatches').replaceChildren(...colors.map(col=>{const s=elem('span','','swatch');s.style.background=col;s.title=col;s.setAttribute('aria-label',col);return s}));
   $('messageCard').hidden=data.note==='off';$('noteTitle').textContent=data.note==='fortune'?'오늘의 운세':'오늘의 좋은 말';$('noteText').textContent=entry.text;$('noteColor').textContent=data.note==='fortune'?'오늘의 컬러 · '+entry.color[0]+' | 재미로 보는 운세예요.':'';
+  if(!$('roomMemo').matches(':focus'))$('roomMemo').value=data.memos[today()]||'';
   $('todayDate').textContent=format(new Date(),{month:'long',day:'numeric',weekday:'long'});
 }
 function closet(){
@@ -339,7 +371,7 @@ async function getLive(useGPS){
 $('weatherDialog').addEventListener('close',cancelWeather);$('loadCity').onclick=()=>getLive(false);$('useLocation').onclick=()=>getLive(true);
 $('examples').replaceChildren(...Object.entries(samples).map(([k,v])=>button(v.label,'chip',async()=>{cancelWeather();weather=example(k);fittedLook=null;await change(s=>s.worn={});render();$('weatherDialog').close()})));
 $('widgetButton').onclick=()=>show('widgetDialog');$('widgetDetail').onclick=()=>{$('widgetDialog').close();$('saveLook').focus()};
-$('autoDress').onclick=$('applyWeatherLook').onclick=async()=>{
+$('autoDress').onclick=async()=>{
   fittedLook=null;
   if(await change(s=>s.worn={}))render();
 };
@@ -448,6 +480,11 @@ function renderFavorites(){
     host.append(card);
   }
 }
+$('roomMemoForm').onsubmit=async event=>{
+  event.preventDefault();
+  const value=$('roomMemo').value.trim(),date=today();
+  if(await change(s=>{if(value)s.memos[date]=value;else delete s.memos[date]}))toast('오늘 메모를 저장했어요.');
+};
 $('favoriteLook').onclick=async()=>{
   if(!Object.keys(outfit).length)return;
   const look={id:crypto.randomUUID(),name:today()+' 코디',outfit:structuredClone(outfitSnapshot(outfit)),appearance:structuredClone(data.appearance)};
@@ -498,6 +535,7 @@ $('planForm').onsubmit=async event=>{
   host.append(rows);
 };
 setPlanMode('week');
+drawRoom($('roomFurniture'));
 window.addEventListener('hashchange',route);icons();wordmark($('brand'));route();
 await streetSpriteReady;
 await loadItemImages([data.appearance?.hair||{},...data.hairLibrary,...Object.values(data.records).map(r=>r.appearance?.hair||{}),{sprite:data.appearance?.baseSprite},...Object.values(data.records).map(r=>({sprite:r.appearance?.baseSprite})),...data.items,...data.favorites.flatMap(look=>[...Object.values(look.outfit),look.appearance?.hair||{},{sprite:look.appearance?.baseSprite},...Object.values(look.appearance?.photoParts||{})]),...Object.values(data.appearance?.photoParts||{}),...Object.values(data.records).flatMap(r=>[...Object.values(r.outfit),...Object.values(r.appearance?.photoParts||{})])]);render();

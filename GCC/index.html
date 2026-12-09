@@ -16,7 +16,7 @@
 <div class="todaygrid">
 <article class="avatar-stage" aria-label="내 캐릭터">
 <div class="scene"><canvas id="roomFurniture" aria-hidden="true"></canvas><div class="room-window"><canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas><strong id="temperature"></strong></div>
-<div id="homeAvatarEmpty" class="avatar-empty" hidden><button class="button edit-avatar">사진 선택</button></div>
+
 <canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas>
 <section class="message" id="messageCard"><div class="cardhead"><h2 id="noteTitle"></h2><button class="quiet-icon" id="noteButton" aria-label="메시지 설정"><i data-icon="sliders"></i></button></div><p id="noteText"></p><small id="noteColor"></small></section>
 </div>
@@ -33,7 +33,7 @@
 <section class="home-closet" aria-labelledby="paletteTitle"><div class="cardhead"><h2 id="paletteTitle">내 옷장</h2><a class="text-btn" href="#wardrobe">옷장 관리 →</a></div><div id="paletteTabs" class="filters" aria-label="옷 종류"></div><div id="clothingPalette" aria-live="polite"></div></section>
 </section>
 <section id="wardrobe" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> WARDROBE</p><h1>내 옷장</h1></div><button class="primary" id="addItem"><i data-icon="plus"></i>옷 등록</button></div>
-<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><section id="testWardrobe" class="home-closet" hidden><h2>지그재그 테스트 옷장</h2><label class="field">랭킹 목록 JSON 가져오기<input id="testRankingFile" type="file" accept=".json,application/json"></label><p class="hint" id="testRankingStatus" role="status"></p></section><div class="filters" id="ownershipFilters" aria-label="옷장 구분"><button type="button" class="chip" id="ownedTab">내가 가진 옷</button><button type="button" class="chip" id="wishlistTab">사고 싶은 옷</button></div><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="items"></div><button type="button" class="button" id="moreItems" hidden>옷 더 보기</button><section class="home-closet"><div class="cardhead"><h2>머리 스타일 옷장</h2><button class="button" id="addHair">머리 스타일 추가</button></div><button class="text-btn" id="importHair" type="button">머리 사진 등록</button><div class="itemgrid" id="hairWardrobe"></div></section></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><div id="fittingAvatarEmpty" class="avatar-empty" hidden>내 캐릭터를 설정하면 착용 모습을 볼 수 있어요.</div><button class="text-btn edit-avatar">내 캐릭터 바꾸기</button><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
+<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><section id="testWardrobe" class="home-closet" hidden><h2>지그재그 테스트 옷장</h2><label class="field">랭킹 목록 JSON 가져오기<input id="testRankingFile" type="file" accept=".json,application/json"></label><p class="hint" id="testRankingStatus" role="status"></p></section><div class="filters" id="ownershipFilters" aria-label="옷장 구분"><button type="button" class="chip" id="ownedTab">내가 가진 옷</button><button type="button" class="chip" id="wishlistTab">사고 싶은 옷</button></div><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="items"></div><button type="button" class="button" id="moreItems" hidden>옷 더 보기</button><section class="home-closet"><div class="cardhead"><h2>머리 스타일 옷장</h2><button class="button" id="addHair">머리 스타일 추가</button></div><button class="text-btn" id="importHair" hidden inert type="button">머리 사진 등록</button><div class="itemgrid" id="hairWardrobe"></div></section></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><button class="text-btn edit-avatar">내 캐릭터 바꾸기</button><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
 <section id="diary" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> LOOK DIARY</p><h1>코디 기록</h1></div><button class="primary" id="saveToday"><i data-icon="bookmark"></i>오늘 기록하기</button></div><div class="diarygrid"><div class="card diary-card"><div class="cardhead"><h2 id="calendarMonth"></h2><div><button class="quiet-icon" id="prevMonth" aria-label="이전 달">‹</button><button class="quiet-icon" id="nextMonth" aria-label="다음 달">›</button></div></div><div id="calendar"></div></div><div class="card diary-card" id="recordDetail" aria-live="polite"></div></div></section>
 <section id="plans" hidden>
 <div class="pagehead"><h1>코디 계획</h1></div>
@@ -62,11 +62,11 @@
 <dialog id="settingsDialog"><div class="dialog-head"><h2>설정</h2><button data-close aria-label="닫기">×</button></div><label class="field">친구 이름<input id="friendInput" maxlength="14" placeholder="나의 픽셀 친구"></label>
 <label class="field">오늘의 메시지<select id="noteMode"><option value="good">오늘의 좋은 말</option><option value="fortune">오늘의 운세</option><option value="off">표시 끄기</option></select></label><label class="field" id="pointField">코디 포인트 색<select id="pointColor"><option value="auto">날씨에 맞추기</option><option value="#b97055">살구빛 적갈색</option><option value="#668775">세이지 그린</option><option value="#708cab">안개 블루</option><option value="#c9a354">머스터드</option></select></label>
 <fieldset class="avatar-editor"><legend>내 캐릭터</legend>
-<div class="actions"><button class="button edit-avatar" type="button">머리와 피부색 바꾸기</button><button id="chooseCustomSprite" class="button" type="button">캐릭터 이미지 가져오기</button></div>
+<div class="actions"><button class="button edit-avatar" type="button">머리와 피부색 바꾸기</button><button id="chooseCustomSprite" hidden inert class="button" type="button">캐릭터 이미지 가져오기</button></div>
 <input id="customSpriteFile" type="file" accept="image/*" hidden>
-<p class="hint">완성한 투명 픽셀 이미지를 등록하거나 로컬 CPU 앱에서 전신 사진을 다시 그릴 수 있어요.</p>
+
 <details class="avatar-details"><summary>머리 스타일 설정</summary>
-<label class="field">저장한 사진 머리<select id="savedHair"></select></label>
+<label class="field">저장한 머리 스타일<select id="savedHair"></select></label>
 <label class="field">머리 연출<select id="hairFinish"></select></label>
 <button class="button" id="applyHair" type="button">머리 설정 적용</button>
 <button class="button" id="switchAvatar" type="button" hidden>사진 기반 캐릭터로 전환</button>
@@ -79,8 +79,8 @@
 <label><input type="checkbox" value="coffee"> 아이스 커피</label></div>
 <p class="hint">이 코디는 제공된 참고 사진에서 제작했어요.</p>
 <button class="button" id="applyReference" type="button">선택한 부분 적용</button>
-<button class="button" id="openParts" type="button">내 사진에서 가져오기</button></fieldset>
-<fieldset class="avatar-editor"><legend>사진으로 픽셀 친구 만들기</legend>
+<button class="button" id="openParts" hidden inert type="button">내 사진에서 가져오기</button></fieldset>
+<fieldset class="avatar-editor" hidden inert><legend>사진으로 픽셀 친구 만들기</legend>
 <label class="field">바꿀 부분<select id="avatarMode"><option value="both">얼굴과 머리</option><option value="face">얼굴만</option><option value="hair">머리만</option></select></label>
 <label class="field">사진 한 장<input id="avatarFile" type="file" accept="image/*"></label>
 <p class="hint" id="avatarHelp" role="status"></p><canvas id="avatarPhoto" hidden aria-label="사진의 얼굴 또는 머리 색을 선택하는 미리보기"></canvas>
@@ -127,5 +127,5 @@
   </div>
   <div class="setup-actions"><button id="setupBack" class="button" type="button" hidden>이전</button><button id="setupNext" class="primary" type="button">다음</button></div>
 </dialog>
-<script type="module" src="./app.js?v=room-a"></script>
+<script type="module" src="./app.js?v=default-avatar"></script>
 </body></html>

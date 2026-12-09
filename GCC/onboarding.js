@@ -1,4 +1,4 @@
-import {character} from './art.js?v=room-a';
+import {character} from './art.js?v=approved-avatar';
 
 const lengths={short:'숏',bob:'단발',medium:'중단발',chest:'가슴',waist:'허리'};
 const finishes={

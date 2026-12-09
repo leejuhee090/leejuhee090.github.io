@@ -1,10 +1,10 @@
 import {dateRange,planOutfits,travelForecast} from './planner.js';
 import {openState} from './storage.js';
-import {setupOnboarding} from './onboarding.js?v=room-a';
-import {setupPhotoParts} from './photo-parts.js?v=room-a';
+import {setupOnboarding} from './onboarding.js?v=approved-avatar';
+import {setupPhotoParts} from './photo-parts.js?v=approved-avatar';
 import { setupAvatar } from './avatar.js';
-import {categories,surface,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=room-a';
-import {setupImport} from './wardrobe.js?v=room-a';
+import {categories,surface,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=approved-avatar';
+import {setupImport} from './wardrobe.js?v=approved-avatar';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id);

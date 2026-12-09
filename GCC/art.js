@@ -94,7 +94,19 @@ const streetSprite = new Image();
 streetSprite.src = new URL('./assets/street-pixel.png',import.meta.url).href;
 const coffeeSprite = new Image();
 coffeeSprite.src = new URL('./assets/street-coffee.png',import.meta.url).href;
-export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffeeSprite.decode(),fashionAvatarReady]);
+const approvedDefault = new Image();
+approvedDefault.src = new URL('./assets/approved-default.png',import.meta.url).href;
+export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffeeSprite.decode(),fashionAvatarReady,approvedDefault.decode()]);
+
+function usesApprovedDefault(outfit, appearance) {
+  return approvedDefault.naturalWidth > 0 &&
+    appearance.face?.color === '#edbf9d' && appearance.hair?.color === '#755438' &&
+    appearance.hair?.shape === 'waist' && appearance.hair?.finish === 'wave' &&
+    !Object.values(appearance.reference || {}).some(Boolean) &&
+    !Object.keys(appearance.photoParts || {}).length &&
+    Object.keys(outfit).length === 3 && outfit.top?.style === 'street-shirt' &&
+    outfit.bottom?.style === 'street-pants' && outfit.shoes?.style === 'street-heels';
+}
 
 export function character(outfit, appearance={}) {
   return drawFashionAvatar(outfit, appearance, {surface, brush, tone, itemSprite, photos});
@@ -148,6 +160,8 @@ export function drawScene(c,outfit,state,appearance) {
     const x=Math.round((123-width)/2),y=102-height;
     ctx.drawImage(uploaded,x,y,width,height);
     if(outfit.hat)ctx.drawImage(itemSprite(outfit.hat),x+width*.13,Math.max(0,y-8),width*.74,Math.min(28,height*.3));
+  }else if(appearance&&usesApprovedDefault(outfit,appearance)){
+    ctx.drawImage(approvedDefault,39,1,45,106);
   }else if(appearance?.face||appearance?.hair){
     ctx.drawImage(character(outfit,appearance),37,2,50,101);
   }

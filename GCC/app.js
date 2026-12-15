@@ -107,7 +107,7 @@ function renderHome(){
   const primary=hasSuggestion?suggested:sampleLook;
   const lookFrom=items=>Object.fromEntries(items.map(item=>[item.cat,item]));
   const variants=[];
-  const labelFor=(sample,items)=>!sample?'내 옷 조합':items.some(affiliateLink)?'광고·제휴 상품':'옷 샘플 미리보기';
+  const labelFor=(sample,items)=>!sample?'내 옷 조합':items.some(affiliateLink)?'광고·제휴 상품':'샘플 코디';
   const displayName=item=>item.name.replace(/^[^·]+ · /,'');
   if(primary.items.length){
     variants.push([Math.round(weather.temp)+'°C '+heading,labelFor(!hasSuggestion,primary.items),lookFrom(primary.items)]);
@@ -139,7 +139,16 @@ function renderHome(){
       fitPreview(look);$('weatherLooks').querySelectorAll('button')[index]?.focus();
     });
     tryOn.setAttribute('aria-pressed',String(chosen));
-    details.append(tryOn);
+    const garments=elem('ul','','weather-garments');
+    garments.setAttribute('aria-label','코디에 사용한 옷');
+    for(const item of Object.values(look)){
+      const tile=elem('li'), thumb=elem('canvas');
+      thumb.setAttribute('aria-hidden','true');
+      drawThumb(thumb,item);
+      tile.append(thumb,elem('span',source==='내 옷 조합'?item.name:displayName(item)));
+      garments.append(tile);
+    }
+    details.append(garments,tryOn);
     const links=Object.values(look).flatMap(item=>{
       const url=affiliateLink(item);
       if(!url)return [];

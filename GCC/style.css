@@ -166,3 +166,9 @@ body,.mast {background:#fff}
 
 .weather-shop-links {display:grid;gap:4px;margin-top:6px}
 .weather-shop-links a {overflow-wrap:anywhere}
+
+.weather-look {align-items:flex-start}
+.weather-look > div {flex:1;min-width:0}
+.weather-garments {list-style:none;padding:0;margin:6px 0 8px;display:grid;gap:3px}
+.weather-garments li {display:flex;align-items:center;gap:5px;font-size:.72rem;line-height:1.25;overflow-wrap:anywhere}
+.weather-garments li canvas {width:23px;height:auto}

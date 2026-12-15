@@ -144,6 +144,7 @@ body,.mast {background:#fff}
 .weather-detail {color:#525854;font-size:.83rem}
 #today .weather-metrics {margin:5px 0 9px}
 #weatherLooks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#weatherLooks > :only-child {grid-column:1 / -1}
 .weather-look {display:flex;align-items:center;gap:4px;padding:8px 6px;border:1px solid var(--line);border-radius:9px;background:#fff}
 .weather-look canvas {width:clamp(42px,10vw,85px);flex:none;image-rendering:pixelated}
 .weather-look h3 {margin:0;font-size:clamp(11px,2.2vw,14px)}

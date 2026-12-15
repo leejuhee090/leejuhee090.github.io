@@ -63,7 +63,8 @@ function renderHome(){
   const appearance=activeAppearance();
   const rec=recommend(weather);state=rec.state;
   const owned=ownedItems();
-  const [suggested]=planOutfits(owned,[{feel:weather.feel,rain:weather.rain>0||weather.prob>=60,activity:'everyday'}]);
+  const conditions={feel:weather.feel,rain:weather.rain>0||weather.prob>=60};
+  const [suggested]=planOutfits(owned,[{...conditions,activity:'everyday'}]);
   const hasSuggestion=Boolean(suggested.items.length);
   outfit=hasSuggestion?Object.fromEntries(suggested.items.map(item=>[item.cat,item])):rec.outfit;
   const mainLook=structuredClone(outfit);
@@ -81,19 +82,18 @@ function renderHome(){
   }
   drawWindow($('weatherWindow'),state);
   $('weatherWindow').setAttribute('aria-label','창밖 · '+weather.desc);
-  const usedIds=new Set(suggested.items.filter(item=>item.cat!=='shoes').map(item=>item.id));
-  const [second]=planOutfits(owned,[{feel:weather.feel,rain:weather.rain>0||weather.prob>=60,activity:'outdoor'}]);
-  const different=second.items.some(item=>item.cat!=='shoes'&&!usedIds.has(item.id));
-  const layer=rec.outfit.outer||{cat:'outer',name:'가벼운 재킷',color:'#77887b',style:'jacket'};
-  const alternate=hasSuggestion&&different?Object.fromEntries(second.items.map(item=>[item.cat,item])):
-    {...rec.outfit,outer:layer, ...(!rec.outfit.outer?{}:{bag:{cat:'bag',name:'데일리 숄더백',color:'#595553',style:'bag'}})};
   const looks=$('weatherLooks');looks.replaceChildren();
   const heading=weather.feel<8?'따뜻한 데일리 룩':weather.feel>=26?'가벼운 데일리 룩':'캐주얼 룩';
   const selected=Object.entries(fittedLook||{}).map(([cat,item])=>cat+':'+item.name).join('|');
-  const variants=[
-    [Math.round(weather.temp)+'°C '+heading,hasSuggestion?'내 옷 조합':'예시 코디',mainLook],
-    [weather.feel>=26?'얇은 겉옷 레이어드':'외출용 레이어드',hasSuggestion&&different?'내 옷 조합':'예시 코디',alternate]
-  ];
+  const variants=[[Math.round(weather.temp)+'°C '+heading,hasSuggestion?'내 옷 조합':'예시 코디',mainLook]];
+  if(hasSuggestion&&weather.feel<26&&owned.some(item=>item.cat==='outer')){
+    const [second]=planOutfits(owned,[{...conditions,activity:'outdoor'}]);
+    const layer=second.items.find(item=>item.cat==='outer');
+    if(layer&&layer.id!==mainLook.outer?.id){
+      const alternate=Object.fromEntries(second.items.map(item=>[item.cat,item]));
+      variants.push([layer.name+' 코디','내 옷 조합',alternate]);
+    }
+  }
   variants.forEach(([title,source,look],index)=>{
     const card=elem('article','','weather-look'), visual=elem('canvas');
     visual.setAttribute('aria-hidden','true');

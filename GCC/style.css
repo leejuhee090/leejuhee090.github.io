@@ -163,3 +163,6 @@ body,.mast {background:#fff}
 #today .weather-detail>div {display:flex;gap:.45rem}
 #roomMemoForm {flex:1 0 100%;display:flex;gap:5px}
 #roomMemo {min-width:0;flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+
+.weather-shop-links {display:grid;gap:4px;margin-top:6px}
+.weather-shop-links a {overflow-wrap:anywhere}

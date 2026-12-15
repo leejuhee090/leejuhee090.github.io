@@ -59,15 +59,26 @@ function activeAppearance(appearance=data.appearance){
     reference:appearance?.reference
   };
 }
+const lightSampleIds=new Set(['photo-dress-1','photo-dress-2','photo-outer-3']);
+const coldSampleIds=new Set(['photo-outer-1','photo-outer-2','photo-outer-4','photo-outer-5']);
+let recommendationSamples=[];
+const affiliateStores=new Set(['에이블리','무신사','29CM','W컨셉','지그재그']);
+function affiliateLink(item){
+  if(!affiliateStores.has(item.affiliateStore))return null;
+  try{
+    const url=new URL(item.affiliateUrl);
+    if(url.protocol==='https:'&&!url.username&&!url.password)return url.href;
+  }catch{}
+  return null;
+}
 function renderHome(){
   const appearance=activeAppearance();
   const rec=recommend(weather);state=rec.state;
-  const owned=ownedItems();
+  const owned=ownedItems().filter(item=>!recommendationSamples.some(sample=>sample.id===item.id));
   const conditions={feel:weather.feel,rain:weather.rain>0||weather.prob>=60};
   const [suggested]=planOutfits(owned,[{...conditions,activity:'everyday'}]);
   const hasSuggestion=Boolean(suggested.items.length);
   outfit=hasSuggestion?Object.fromEntries(suggested.items.map(item=>[item.cat,item])):rec.outfit;
-  const mainLook=structuredClone(outfit);
   const preview=Object.values(data.worn).length;
   if(fittedLook) outfit=structuredClone(fittedLook);
   else if(preview){
@@ -85,13 +96,34 @@ function renderHome(){
   const looks=$('weatherLooks');looks.replaceChildren();
   const heading=weather.feel<8?'따뜻한 데일리 룩':weather.feel>=26?'가벼운 데일리 룩':'캐주얼 룩';
   const selected=Object.entries(fittedLook||{}).map(([cat,item])=>cat+':'+item.name).join('|');
-  const variants=[[Math.round(weather.temp)+'°C '+heading,hasSuggestion?'내 옷 조합':'예시 코디',mainLook]];
-  if(hasSuggestion&&weather.feel<26&&owned.some(item=>item.cat==='outer')){
-    const [second]=planOutfits(owned,[{...conditions,activity:'outdoor'}]);
-    const layer=second.items.find(item=>item.cat==='outer');
-    if(layer&&layer.id!==mainLook.outer?.id){
-      const alternate=Object.fromEntries(second.items.map(item=>[item.cat,item]));
-      variants.push([layer.name+' 코디','내 옷 조합',alternate]);
+  const daily={...conditions,activity:'everyday'};
+  const outdoor={...conditions,activity:'outdoor'};
+  const samplePool=recommendationSamples.filter(item=>{
+    if(weather.feel>=26)return lightSampleIds.has(item.id)&&item.cat!=='outer';
+    if(item.cat!=='outer')return true;
+    return weather.feel<8?coldSampleIds.has(item.id):lightSampleIds.has(item.id);
+  });
+  const [sampleLook]=planOutfits(samplePool,[daily]);
+  const primary=hasSuggestion?suggested:sampleLook;
+  const lookFrom=items=>Object.fromEntries(items.map(item=>[item.cat,item]));
+  const variants=[];
+  const labelFor=(sample,items)=>!sample?'내 옷 조합':items.some(affiliateLink)?'광고·제휴 상품':'옷 샘플 미리보기';
+  const displayName=item=>item.name.replace(/^[^·]+ · /,'');
+  if(primary.items.length){
+    variants.push([Math.round(weather.temp)+'°C '+heading,labelFor(!hasSuggestion,primary.items),lookFrom(primary.items)]);
+  }else{
+    looks.append(elem('p','지금 날씨에 맞는 추천 코디가 없어요.','hint'));
+  }
+  if(primary.items.length&&weather.feel<26){
+    const currentLayer=primary.items.find(item=>item.cat==='outer');
+    for(const [pool,isSample] of [[owned,false],[samplePool,true]]){
+      if(!hasSuggestion&&!isSample)continue;
+      const [second]=planOutfits(pool,[outdoor]);
+      const layer=second.items.find(item=>item.cat==='outer');
+      if(layer&&layer.id!==currentLayer?.id){
+        variants.push([(isSample?displayName(layer):layer.name)+' 코디',labelFor(isSample,second.items),lookFrom(second.items)]);
+        break;
+      }
     }
   }
   variants.forEach(([title,source,look],index)=>{
@@ -107,13 +139,26 @@ function renderHome(){
       fitPreview(look);$('weatherLooks').querySelectorAll('button')[index]?.focus();
     });
     tryOn.setAttribute('aria-pressed',String(chosen));
-    details.append(tryOn);card.append(visual,details);looks.append(card);
+    details.append(tryOn);
+    const links=Object.values(look).flatMap(item=>{
+      const url=affiliateLink(item);
+      if(!url)return [];
+      const link=elem('a',item.affiliateStore+' · '+displayName(item)+' 보기','text-btn');
+      link.href=url;link.target='_blank';link.rel='sponsored noopener noreferrer';
+      return [link];
+    });
+    if(links.length){
+      const shopping=elem('div','','weather-shop-links');
+      shopping.append(elem('small','광고·제휴 링크로 구매하면 수수료를 받을 수 있어요.'),...links);
+      details.append(shopping);
+    }
+    card.append(visual,details);looks.append(card);
   });
   const entry=note(),accent=data.point!=='auto'?data.point:data.note==='fortune'?entry.color[1]:null;
   if(accent&&!fittedLook&&!hasSuggestion&&!preview){const target=outfit.accessory||outfit.scarf||outfit.bag||outfit.top;if(target)target.color=accent}
   if(outfit.dress||outfit.set){delete outfit.top;delete outfit.bottom;delete outfit.skirt}else if(outfit.skirt)delete outfit.bottom
   $('friendName').textContent=data.name;$('weatherLocation').textContent=weather.place;$('temperature').textContent=Math.round(weather.temp)+'°C';$('weatherDescription').textContent=weather.desc;
-  $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice+(hasSuggestion?'':' 보유 옷에서 상·하의나 원피스 조합을 만들 수 없어 예시 코디를 표시해요.');
+  $('feels').textContent='체감 '+Math.round(weather.feel)+'°C';$('weatherSource').textContent=weather.source;$('advice').textContent=rec.advice+(hasSuggestion||!sampleLook.items.length?'':' 보유 옷으로 조합이 어려워 제공한 옷 샘플에서 추천해요.');
   $('metrics').replaceChildren(...['강수확률 '+(weather.prob===null?'정보 없음':weather.prob+'%'),'강수량 '+weather.rain+' mm','풍속 '+weather.wind+' m/s'].map(v=>elem('span',v)));
   $('landscape').setAttribute('aria-label',data.name+' · '+weather.desc+' · '+Object.values(outfit).map(v=>v.name).join(', '));
   for(const id of ['landscape','fittingCanvas','widgetCanvas']){
@@ -386,14 +431,21 @@ $('addItem').onclick=()=>{$('importTitle').textContent=ownership==='wishlist'?'�
 setupImport(async item=>{item.season=$('season').value;item.ownership=ownership;if(!await change(s=>s.items.unshift(item)))return;$('importDialog').close();await loadItemImages([item]);filter='all';render();toast(ownership==='wishlist'?'사고 싶은 옷에 저장했어요.':'내 옷장에 저장했어요.')});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('clearData').onclick=async()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{await storage?.clear();localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
+let supplied=[];
+try{
+  const response=await fetch('./assets/test-garments.json');
+  if(response.ok)supplied=await response.json();
+}catch{}
+const twoSampleCategories=new Set(['dress','shoes','bag','jewelry']);
+const selectedSamples=supplied.filter(item=>!twoSampleCategories.has(item.cat)||/[12]$/.test(item.id));
+recommendationSamples=selectedSamples.map(item=>({
+  ...item,season:coldSampleIds.has(item.id)?'cold':item.cat==='dress'&&lightSampleIds.has(item.id)?'hot':'all'
+}));
 if(testing){
   $('testWardrobe').hidden=false;
   try{
-    const response=await fetch('./assets/test-garments.json');
-    if(!response.ok)throw Error('wardrobe');
-    const supplied=await response.json();
-    const twoSamples=new Set(['dress','shoes','bag','jewelry']);
-    const items=supplied.filter(item=>!twoSamples.has(item.cat)||/[12]$/.test(item.id));
+    if(!supplied.length)throw Error('wardrobe');
+    const items=selectedSamples;
     if(!data.testSampleCountsUpdated)await change(s=>{
       const excess=new Set(supplied.filter(item=>!items.includes(item)).map(item=>item.id));
       s.items=s.items.filter(item=>!excess.has(item.id));
@@ -543,6 +595,7 @@ await streetSpriteReady;
 const savedLooks=[...Object.values(data.records),...data.favorites];
 const startupSprites=[
   ...data.items,
+  ...recommendationSamples,
   ...savedLooks.flatMap(look=>[
     ...Object.values(look.outfit),
     look.appearance?.hair,
@@ -645,4 +698,3 @@ const openCharacterSetup=setupOnboarding({
   }
 });
 $('addHair').onclick=()=>openCharacterSetup(true);
-

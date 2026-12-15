@@ -115,11 +115,11 @@ body,.mast {background:#fff}
 #today .avatar-stage .scene::after {display:none}
 #today .avatar-stage .scene canvas {aspect-ratio:auto;max-width:none;image-rendering:pixelated}
 #today #roomFurniture {position:absolute;width:100%;height:100%;inset:0}
-#today #landscape {position:absolute;height:91%;width:auto;max-width:54%;object-fit:contain;left:19%;bottom:2%}
+#today #landscape {position:absolute;height:91%;width:auto;max-width:54%;object-fit:contain;left:32%;transform:translateX(-50%);bottom:2%}
 #today .room-window {z-index:auto;right:8%;top:12%;width:26%;max-width:172px;border:4px solid #9b9a94;box-shadow:0 3px #cbcac4}
 #today .room-window #weatherWindow {width:100%;height:auto;position:static}
 #today .room-window strong {position:absolute;right:5%;bottom:8%;z-index:1;padding:.3em .25em;background:#fff;color:#202b2e;font-size:clamp(11px,2vw,19px);line-height:1}
-#today #messageCard {position:absolute;left:42%;top:17%;width:22%;padding:7px;box-shadow:none;border:1px solid #a6a6a6;border-radius:9px;background:#fff;font-size:clamp(10px,1.6vw,13px);line-height:1.4}
+#today #messageCard {position:absolute;left:43%;top:17%;width:22%;padding:7px;box-shadow:none;border:1px solid #a6a6a6;border-radius:9px;background:#fff;font-size:clamp(10px,1.6vw,13px);line-height:1.4}
 #today #messageCard h2 {font-size:inherit}
 #today #messageCard p {margin:4px 0}
 #today #messageCard .quiet-icon {width:19px;height:19px}
@@ -155,7 +155,6 @@ body,.mast {background:#fff}
 #today .palette-tile[aria-pressed=true] {border-color:#45624f;background:#f4f8f5}
 @media(max-width:420px){
   #today #messageCard {left:43%;width:23%;top:16%}
-  #today #landscape {left:15%}
   #today .room-window {right:5%}
   #today .palette {max-width:65px}
 }

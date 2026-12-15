@@ -43,7 +43,7 @@ function recolorPortrait(surface, skin, hair, cropHair) {
   return layer;
 }
 
-function inkBounds(image, surface) {
+export function inkBounds(image, surface) {
   if (croppedItems.has(image)) return croppedItems.get(image);
   const width = image.width, height = image.height;
   const temp = surface(width, height), ctx = temp.getContext('2d');

@@ -3,7 +3,7 @@ import {openState} from './storage.js';
 import {setupOnboarding} from './onboarding.js?v=approved-avatar';
 import {setupPhotoParts} from './photo-parts.js?v=approved-avatar';
 import { setupAvatar } from './avatar.js';
-import {categories,surface,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=approved-avatar';
+import {categories,surface,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=wardrobe-layers';
 import {setupImport} from './wardrobe.js?v=approved-avatar';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
@@ -114,6 +114,7 @@ function renderHome(){
   }else{
     looks.append(elem('p','지금 날씨에 맞는 추천 코디가 없어요.','hint'));
   }
+  let includesSample=!hasSuggestion;
   if(primary.items.length&&weather.feel<26){
     const currentLayer=primary.items.find(item=>item.cat==='outer');
     for(const [pool,isSample] of [[owned,false],[samplePool,true]]){
@@ -122,9 +123,13 @@ function renderHome(){
       const layer=second.items.find(item=>item.cat==='outer');
       if(layer&&layer.id!==currentLayer?.id){
         variants.push([(isSample?displayName(layer):layer.name)+' 코디',labelFor(isSample,second.items),lookFrom(second.items)]);
+        includesSample ||= isSample;
         break;
       }
     }
+  }
+  if(!includesSample && sampleLook.items.length){
+    variants.push(['샘플 추천 코디',labelFor(true,sampleLook.items),lookFrom(sampleLook.items)]);
   }
   variants.forEach(([title,source,look],index)=>{
     const card=elem('article','','weather-look'), visual=elem('canvas');

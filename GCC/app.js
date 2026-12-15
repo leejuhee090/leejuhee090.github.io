@@ -3,8 +3,8 @@ import {openState} from './storage.js';
 import {setupOnboarding} from './onboarding.js?v=approved-avatar';
 import {setupPhotoParts} from './photo-parts.js?v=approved-avatar';
 import { setupAvatar } from './avatar.js';
-import {categories,surface,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=wardrobe-layers';
-import {setupImport} from './wardrobe.js?v=approved-avatar';
+import {categories,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=fitting-samples';
+import {setupImport} from './wardrobe.js?v=fitting-samples';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id);
@@ -54,13 +54,14 @@ const defaultAppearance = {
 };
 function activeAppearance(appearance=data.appearance){
   return {
+    ...appearance,
     face:appearance?.face||defaultAppearance.face,
-    hair:appearance?.hair&&!appearance.hair.sprite?appearance.hair:defaultAppearance.hair,
-    reference:appearance?.reference
+    hair:appearance?.hair||defaultAppearance.hair
   };
 }
 const lightSampleIds=new Set(['photo-dress-1','photo-dress-2','photo-outer-3']);
 const coldSampleIds=new Set(['photo-outer-1','photo-outer-2','photo-outer-4','photo-outer-5']);
+const redrawnSampleIds=['photo-dress-1','photo-outer-3','photo-shoes-1'];
 let recommendationSamples=[];
 const affiliateStores=new Set(['에이블리','무신사','29CM','W컨셉','지그재그']);
 function affiliateLink(item){
@@ -183,13 +184,20 @@ function renderHome(){
   if(!includesSample&&sampleLook.items.length){
     variants.push(['샘플 추천 코디',labelFor(true,sampleLook.items),lookFrom(sampleLook.items)]);
   }
+  if (weather.feel >= 8 && weather.feel < 26 && !conditions.rain) {
+    const dressLook = redrawnSampleIds.map(id => samplePool.find(item => item.id === id));
+    if (dressLook.every(Boolean) && !variants.some(([, , look]) =>
+      Object.keys(look).length === dressLook.length && dressLook.every(item => look[item.cat]?.id === item.id)
+    )) {
+      variants.push(['원피스와 가디건 코디',labelFor(true,dressLook),lookFrom(dressLook)]);
+    }
+  }
+  const canTryOn = !appearance.baseSprite;
   variants.forEach(([title,source,look],index)=>{
     const card=elem('article','','weather-look'), visual=elem('canvas');
     visual.setAttribute('aria-hidden','true');
-    const scene=surface(123,111);
-    drawScene(scene,look,null,appearance);
-    visual.width=72;visual.height=111;
-    visual.getContext('2d').drawImage(scene,28,0,72,111,0,0,72,111);
+    drawScene(visual,look,null,appearance);
+    visual.className='weather-avatar';
     const details=elem('div');details.append(elem('h3',title),elem('small',source));
     const chosen=selected===Object.entries(look).map(([cat,item])=>cat+':'+item.name).join('|');
     const tryOn=button(chosen?'착용 중':'입어보기','button',()=>{
@@ -204,6 +212,10 @@ function renderHome(){
       drawThumb(thumb,item);
       tile.append(thumb,elem('span',source==='내 옷 조합'?item.name:displayName(item)));
       garments.append(tile);
+    }
+    if (!canTryOn) {
+      tryOn.disabled=true;
+      details.append(elem('small','전신 이미지의 옷은 한 장에 합쳐져 있어요. 내 캐릭터 바꾸기에서 편집 가능한 캐릭터를 선택하면 입어볼 수 있어요.'));
     }
     details.append(garments,tryOn);
     const links=Object.values(look).flatMap(item=>{
@@ -499,7 +511,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('clearData').onclick=async()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{await storage?.clear();localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
 let supplied=[];
 try{
-  const response=await fetch('./assets/test-garments.json');
+  const response=await fetch('./assets/test-garments.json?v=fitting-samples');
   if(response.ok)supplied=await response.json();
 }catch{}
 const twoSampleCategories=new Set(['dress','shoes','bag','jewelry']);
@@ -524,6 +536,14 @@ if(testing){
       s.photoAccessoriesLoaded=true;
       s.testSampleCountsUpdated=true;
     });
+    const updatedSprites = new Map(items.filter(item => redrawnSampleIds.includes(item.id)).map(item => [item.id,item.sprite]));
+    if (data.items.some(item => updatedSprites.has(item.id) && updatedSprites.get(item.id) !== item.sprite)) {
+      await change(s => {
+        for (const item of s.items) {
+          if (updatedSprites.has(item.id)) item.sprite = updatedSprites.get(item.id);
+        }
+      });
+    }
     $('testRankingStatus').textContent=`첨부 사진 픽셀 아이템 ${items.length}개 · 원피스, 슈즈, 가방, 주얼리 각 2개`;
   }catch{toast('사진 의류 테스트 목록을 불러오지 못했어요.')}
   $('testRankingFile').onchange=async event=>{
@@ -574,6 +594,10 @@ function setPlanMode(mode){
   if(mode==='saved')renderFavorites();
 }
 function fitPreview(look){
+  if (activeAppearance().baseSprite) {
+    toast('내 캐릭터 바꾸기에서 편집 가능한 캐릭터를 선택하면 코디를 입어볼 수 있어요.');
+    return;
+  }
   fittedLook=structuredClone(outfitSnapshot(look));render();
   location.hash='today';toast('코디를 입혀봤어요.');
 }
@@ -662,6 +686,9 @@ const savedLooks=[...Object.values(data.records),...data.favorites];
 const startupSprites=[
   ...data.items,
   ...recommendationSamples,
+  data.appearance.hair,
+  {sprite:data.appearance.baseSprite},
+  ...Object.values(data.appearance.photoParts||{}),
   ...savedLooks.flatMap(look=>[
     ...Object.values(look.outfit),
     look.appearance?.hair,

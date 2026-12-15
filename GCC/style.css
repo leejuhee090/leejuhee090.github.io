@@ -146,7 +146,7 @@ body,.mast {background:#fff}
 #weatherLooks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #weatherLooks > :only-child {grid-column:1 / -1}
 .weather-look {display:flex;align-items:center;gap:4px;padding:8px 6px;border:1px solid var(--line);border-radius:9px;background:#fff}
-.weather-look canvas {width:clamp(42px,10vw,85px);flex:none;image-rendering:pixelated}
+.weather-look .weather-avatar {width:clamp(68px,18vw,123px);flex:none;image-rendering:pixelated}
 .weather-look h3 {margin:0;font-size:clamp(11px,2.2vw,14px)}
 .weather-look small {display:block;margin:3px 0 5px;color:#555}
 .weather-look .button {min-height:36px;padding:3px 8px;font-size:.76rem}

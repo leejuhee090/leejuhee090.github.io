@@ -1,4 +1,4 @@
-import {drawFashionAvatar, fashionAvatarReady, inkBounds} from './fashion-avatar.js?v=wardrobe-layers';
+import {drawFashionAvatar, fashionAvatarReady, inkBounds} from './fashion-avatar.js?v=fitting-samples';
 
 // Original PIXEL DAY artwork. All drawing uses integer pixel coordinates.
 export const categories = { top:'상의', bottom:'팬츠', skirt:'스커트', outer:'아우터', dress:'원피스', shoes:'슈즈', bag:'가방', set:'투피스', accessory:'날씨용품', hat:'모자', jewelry:'주얼리', scarf:'목도리' };
@@ -138,7 +138,8 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
     if (!item || item.style === 'umbrella') return;
     const sprite = itemSprite(item);
     const bounds = inkBounds(sprite,surface);
-    if (bounds) ctx.drawImage(sprite,...bounds,x,y,w,h);
+    if (!bounds) return;
+    ctx.drawImage(sprite,...bounds,x,y,w,h);
   }
   if (originalTop && originalPants && originalShoes && !outfit.outer) {
     ctx.drawImage(base,0,0);
@@ -148,7 +149,7 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
     ctx.fillRect(19,29,6,9);
     for (const x of [14,25]) ctx.fillRect(x,65,5,34);
     if (originalShoes) ctx.drawImage(base,0,97,45,9,0,97,45,9);
-    else if (outfit.shoes?.id === 'photo-shoes-1') wear('shoes',8,82,23,22);
+    else if (outfit.shoes?.id === 'photo-shoes-1') wear('shoes',9,73,27,32);
     else wear('shoes',8,89,24,15);
     if (originalPants) ctx.drawImage(base,9,52,27,45,9,52,27,45);
     else wear('bottom',9,51,27,47);

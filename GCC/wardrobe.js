@@ -1,4 +1,4 @@
-import {categories, surface, tone} from './art.js?v=approved-avatar';
+import {categories, surface, tone} from './art.js?v=fitting-samples';
 const $=id=>document.getElementById(id);
 let canvas, imageCanvas, source, mask, selectionPoints=[], mode='auto', generation=0, engineJob, currentSprite;
 let fullPhoto, focusStart;
@@ -56,7 +56,7 @@ function redraw(){
     ctx.fillStyle='#ffdf7b';selectionPoints.forEach(([x,y])=>ctx.fillRect(x-2,y-2,5,5));}
 }
 function resetResult(){mask=null;currentSprite=null;$('saveItem').disabled=true;$('itemOutput').getContext('2d').clearRect(0,0,32,32);$('detectedColor').textContent='옷을 선택하면 표시됩니다.'}
-export function itemFromMask(source,mask){
+export function itemFromMask(source,mask,{preserveDetails=false}={}){
   const {width:w,height:h,data:p}=source;
   let left=w,right=0,top=h,bottom=0,total=0;const colors=new Map();
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!mask[i]||p[i*4+3]<80)continue;
@@ -68,31 +68,46 @@ export function itemFromMask(source,mask){
   const ranked=[...colors.values()].sort((a,b)=>b.count-a.count).map(b=>({count:b.count,rgb:b.rgb.map(v=>v/b.count)}));
   const primary=ranked[0].rgb;
   const contrast=ranked.find(b=>b.count/total>.07 && b.rgb.reduce((s,v,k)=>s+(v-primary[k])**2,0)>7800);
+  const palette=preserveDetails
+    ? ranked.filter(swatch=>swatch.count/total>=.012 && swatch.rgb.reduce((sum,value,k)=>sum+(value-primary[k])**2,0)>4200).slice(0,2)
+    : contrast?[contrast]:[];
+  const paletteColors=palette.map(swatch=>hex(swatch.rgb));
   const main=hex(primary),dark=tone(main,-.5),light=tone(main,.22),shade=tone(main,-.16);
   const c=surface(32,32),ctx=c.getContext('2d'), bw=right-left+1,bh=bottom-top+1,scale=28/Math.max(bw,bh);
   const sw=Math.max(1,Math.round(bw*scale)),sh=Math.max(1,Math.round(bh*scale)),ox=Math.round((32-sw)/2),oy=Math.round((32-sh)/2);
   const shape=new Uint8Array(32*32),accent=new Uint8Array(32*32);
   for(let sy=0;sy<sh;sy++)for(let sx=0;sx<sw;sx++){
-    let fg=0,a=0,samples=0;
+    let fg=0,samples=0;const colorVotes=[0,0];
     for(let u=0;u<4;u++)for(let v=0;v<4;v++){
       const x=Math.min(right,left+Math.floor((sx+(u+.5)/4)*bw/sw)),y=Math.min(bottom,top+Math.floor((sy+(v+.5)/4)*bh/sh)),i=y*w+x;
       samples++;if(!mask[i]||p[i*4+3]<80)continue;fg++;
-      if(contrast){let d1=0,d2=0;for(let k=0;k<3;k++){d1+=(p[i*4+k]-primary[k])**2;d2+=(p[i*4+k]-contrast.rgb[k])**2}if(d2<d1*.78)a++}
+      let nearest=-1;
+      let distance=primary.reduce((sum,value,k)=>sum+(p[i*4+k]-value)**2,0)*.78;
+      for(let color=0;color<palette.length;color++){
+        const candidate=palette[color].rgb.reduce((sum,value,k)=>sum+(p[i*4+k]-value)**2,0);
+        if(candidate<distance){distance=candidate;nearest=color}
+      }
+      if(nearest>=0)colorVotes[nearest]++;
     }
-    const i=(sy+oy)*32+sx+ox;if(fg/samples>=.5){shape[i]=1;accent[i]=a>fg*.58?1:0}
+    const i=(sy+oy)*32+sx+ox;
+    if(fg/samples>=.5){
+      shape[i]=1;
+      const color=colorVotes[1]>colorVotes[0]?1:0;
+      if(colorVotes[color]>fg*(preserveDetails ? .32 : .58))accent[i]=color+1;
+    }
   }
   // Re-ink the isolated silhouette. Fabrics use flat colour regions and hand-set edge lighting.
   for(let y=1;y<31;y++)for(let x=1;x<31;x++){const i=y*32+x;
     if(!shape[i])continue;
     ctx.fillStyle=(!shape[i-1]||!shape[i+1]||!shape[i-32]||!shape[i+32])?dark:
-      accent[i]&&contrast?hex(contrast.rgb):(!shape[i-2]||!shape[i-64])?light:(!shape[i+2]||!shape[i+64])?shade:main;
+      accent[i]?paletteColors[accent[i]-1]:(!shape[i-2]||!shape[i-64])?light:(!shape[i+2]||!shape[i+64])?shade:main;
     ctx.fillRect(x,y,1,1);
   }
   return {sprite:c.toDataURL('image/png'),color:main,preview:c};
 }
 function finish(next){
   if(!next){message('옷을 찾지 못했어요. 옷 안쪽을 다시 누르거나 윤곽을 직접 지정해 주세요.');return}
-  mask=next;currentSprite=itemFromMask(source,mask);
+  mask=next;currentSprite=itemFromMask(source,mask,{preserveDetails:true});
   if(!currentSprite){resetResult();message('선택 영역이 너무 작아요. 다시 선택해 주세요.');redraw();return}
   const out=$('itemOutput').getContext('2d');out.clearRect(0,0,32,32);out.drawImage(currentSprite.preview,0,0);
   $('detectedColor').textContent='대표색 '+currentSprite.color.toUpperCase();$('saveItem').disabled=false;

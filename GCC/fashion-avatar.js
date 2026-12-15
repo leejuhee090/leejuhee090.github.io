@@ -127,7 +127,9 @@ export function drawFashionAvatar(outfit, appearance, {surface, brush, tone, ite
     if(!item || item.style === 'umbrella')return;
     const sprite=itemSprite(item);
     const bounds=inkBounds(sprite,surface);
-    if(bounds)ctx.drawImage(sprite,...bounds,...placements[category]);
+    if (!bounds) return;
+    const [x,y,w,h] = category==='shoes' && item.id==='photo-shoes-1' ? [20,118,43,53] : placements[category];
+    ctx.drawImage(sprite,...bounds,x,y,w,h);
   }
   for (const category of ['shoes','bottom','skirt','top','dress','set','outer','bag'])wear(category);
   if(refBag) {

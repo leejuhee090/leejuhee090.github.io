@@ -10,7 +10,7 @@ import {icons} from './icons.js';
 const $=id=>document.getElementById(id);
 const testing=new URLSearchParams(location.search).get('profile')==='test';
 const KEY=testing?'pixelday.test.wardrobe.v1':'pixelday.web.v1';
-const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[],onboardingComplete:false,favorites:[],memos:{}});
+const initial=()=>({name:'나의 픽셀 친구',note:'good',point:'auto',items:[],worn:{},records:{},city:'서울',schedule:{active:false,wake:'06:00',leave:'',evening:false,preview:'21:00'},appearance:{},hairLibrary:[],onboardingComplete:false,favorites:[],memos:{},channelLikes:{},channelRequests:{}});
 function read(){try{return {...initial(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{return initial()}}
 const storage=await openState(KEY,initial).catch(()=>null);
 let data=storage?.initial||read(),weather=example('mild'),filter='all',outfit,state,timer,request=0,controller;
@@ -71,6 +71,58 @@ function affiliateLink(item){
   }catch{}
   return null;
 }
+const channelCollections=[
+  {id:'office-layer',title:'가디건을 걸친 출근룩',items:['photo-dress-1','photo-outer-3','photo-shoes-1']},
+  {id:'weekend-denim',title:'데님으로 가볍게, 주말 외출룩',items:['photo-top-5','photo-bottom-3','photo-shoes-2','photo-bag-1']},
+  {id:'cold-afternoon',title:'패딩을 챙기는 추운 날 코디',items:['photo-top-1','photo-bottom-1','photo-outer-5','photo-shoes-1']}
+];
+function renderChannel(){
+  const host=$('channelLooks'), inventory=new Map(recommendationSamples.map(item=>[item.id,item]));
+  host.replaceChildren();
+  for(const collection of channelCollections){
+    const items=collection.items.map(id=>inventory.get(id));
+    if(items.some(item=>!item))continue;
+    const look=Object.fromEntries(items.map(item=>[item.cat,item]));
+    const card=elem('article','','card channel-look'), title=elem('h2',collection.title), canvas=elem('canvas');
+    canvas.setAttribute('aria-hidden','true');
+    drawScene(canvas,look,null,activeAppearance());
+    const liked=Boolean(data.channelLikes[collection.id]);
+    const like=button('따봉 · '+Number(liked),'chip',async()=>{
+      if(!await change(d=>{d.channelLikes[collection.id]=!d.channelLikes[collection.id]}))return;
+      like.setAttribute('aria-pressed',String(Boolean(data.channelLikes[collection.id])));
+      like.textContent='따봉 · '+Number(Boolean(data.channelLikes[collection.id]));
+    });
+    like.setAttribute('aria-pressed',String(liked));
+    const actions=elem('div','','channel-actions');
+    actions.append(like,button('내 캐릭터에 입히기','button',()=>fitPreview(look)));
+    const list=elem('ul','','channel-items');
+    for(const item of items){
+      const name=item.name.replace(/^[^·]+ · /,'');
+      const row=elem('li'), pic=elem('canvas'), info=elem('div');
+      pic.setAttribute('aria-hidden','true');drawThumb(pic,item);
+      info.append(elem('strong',name));
+      const url=affiliateLink(item);
+      if(url){
+        const link=elem('a',item.affiliateMatch==='similar'?'비슷한 상품 보기':'착용 상품 구매하기','text-btn');
+        link.href=url;link.target='_blank';link.rel='sponsored noopener noreferrer';
+        info.append(link,elem('small','광고·제휴 링크로 구매하면 수수료를 받을 수 있어요.'));
+      }else{
+        const requestKey=collection.id+'/'+item.id;
+        const requested=()=>Boolean(data.channelRequests[requestKey]);
+        const request=button(requested()?'정보 관심 표시됨':'어디서 샀어요?','text-btn',async()=>{
+          if(!await change(d=>{d.channelRequests[requestKey]=!d.channelRequests[requestKey]}))return;
+          request.textContent=requested()?'정보 관심 표시됨':'어디서 샀어요?';
+          request.setAttribute('aria-pressed',String(requested()));
+        });
+        request.setAttribute('aria-pressed',String(requested()));
+        info.append(request);
+      }
+      row.append(pic,info);list.append(row);
+    }
+    card.append(title,canvas,actions,list);host.append(card);
+  }
+  if(!host.childElementCount)host.append(elem('p','코디를 불러오지 못했어요. 잠시 후 다시 열어 주세요.','hint'));
+}
 function renderHome(){
   const appearance=activeAppearance();
   const rec=recommend(weather);state=rec.state;
@@ -128,7 +180,7 @@ function renderHome(){
       }
     }
   }
-  if(!includesSample && sampleLook.items.length){
+  if(!includesSample&&sampleLook.items.length){
     variants.push(['샘플 추천 코디',labelFor(true,sampleLook.items),lookFrom(sampleLook.items)]);
   }
   variants.forEach(([title,source,look],index)=>{
@@ -270,8 +322,8 @@ function renderPalette() {
     tile.append(pic,elem('span',item.name));host.append(tile);
   }
 }
-function render(){renderHome();renderPalette();closet();renderHairWardrobe();diary();if(location.hash==='#plans')renderPlanChoices()}
-function route(){const id=['today','wardrobe','diary','plans'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}if(id==='plans')renderPlanChoices();window.scrollTo(0,0)}
+function render(){renderHome();renderPalette();closet();renderHairWardrobe();diary();if(location.hash==='#plans')renderPlanChoices();if(location.hash==='#channel')renderChannel()}
+function route(){const id=['today','wardrobe','diary','plans','channel'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}if(id==='plans')renderPlanChoices();if(id==='channel')renderChannel();window.scrollTo(0,0)}
 setupAvatar({
   current:()=>data.appearance,
   preview:(canvas,appearance)=>drawScene(canvas,outfit,null,appearance),
@@ -498,7 +550,7 @@ if(testing){
   };
 }
 let planMode='week', planRequest, capsuleIds=new Set();
-const planModes={week:'weekPlan',trip:'tripPlan',saved:'savedPlan',partner:'partnerPlan'};
+const planModes={week:'weekPlan',trip:'tripPlan',saved:'savedPlan'};
 function renderPlanChoices(){
   if(planMode!=='week')return;
   const host=$('capsuleItems');
@@ -516,7 +568,7 @@ function setPlanMode(mode){
   for(const [key,id] of Object.entries(planModes))$(id).setAttribute('aria-pressed',String(mode===key));
   $('tripFields').hidden=!trip;$('planEndField').hidden=!trip;$('planEnd').required=trip;
   $('capsuleField').hidden=trip;$('planForm').hidden=!trip&&mode!=='week';
-  $('favoriteList').hidden=mode!=='saved';$('partnerZone').hidden=mode!=='partner';
+  $('favoriteList').hidden=mode!=='saved';
   $('planResults').replaceChildren();$('planStatus').textContent='';$('generatePlan').disabled=false;
   renderPlanChoices();
   if(mode==='saved')renderFavorites();

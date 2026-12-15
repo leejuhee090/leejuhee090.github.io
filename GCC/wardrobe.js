@@ -1,4 +1,4 @@
-import {categories, surface, tone} from './art.js?v=fitting-samples';
+import {categories, surface, tone} from './art.js?v=character-setup';
 const $=id=>document.getElementById(id);
 let canvas, imageCanvas, source, mask, selectionPoints=[], mode='auto', generation=0, engineJob, currentSprite;
 let fullPhoto, focusStart;

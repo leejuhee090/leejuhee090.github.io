@@ -1,5 +1,3 @@
-import {character} from './art.js?v=approved-avatar';
-
 const lengths={short:'숏',bob:'단발',medium:'중단발',chest:'가슴',waist:'허리'};
 const finishes={
   short:{straight:'깔끔한 숏컷',wave:'텍스처 숏컷'},
@@ -10,21 +8,21 @@ const finishes={
 };
 const tones=['#fff0df','#f7d9c0','#edbf9d','#daa37d','#c28963','#a76d4f','#89563e','#6d4132','#503127'];
 
-export function setupOnboarding({save,storeHair,read}) {
+export function setupOnboarding({save,storeHair,read,preview:renderPreview}) {
   const get=id=>document.getElementById(id);
   const dialog=get('characterSetup'), palette=get('skinPalette');
   const lengthOptions=get('hairLengths'), styleOptions=get('hairStyles');
   const preview=get('characterPreview'), titles=['머리 길이를 골라 주세요','머리 스타일을 골라 주세요','피부색을 골라 주세요'];
   const hint=get('skinTouchHint'), color=get('setupHairColor');
-  let step=0, length='bob',finish='straight', tone=2,timer, hairOnly=false, canClose=false;
+  let step=0, length='waist',finish='wave', tone=2,timer, hairOnly=false, canClose=false;
+  let current={},hairChanged=false,skinChanged=false;
   const selectedHair=()=>({shape:length,finish,color:color.value,name:finishes[length][finish]});
-  const appearance=()=>({hair:selectedHair(),face:{shape:'soft',color:tones[tone]}});
-  const draw=(canvas, options)=>{
-    const sprite=character({},options);
-    canvas.width=sprite.width;canvas.height=sprite.height;
-    canvas.getContext('2d').drawImage(sprite,0,0);
-  };
-  const drawPreview=()=>draw(preview,appearance());
+  const appearance=()=>({
+    hair:hairChanged||!current.hair?selectedHair():current.hair,
+    face:skinChanged||!current.face?{shape:current.face?.shape||'soft',color:tones[tone]}:current.face,
+    hairChanged
+  });
+  const drawPreview=()=>renderPreview(preview,appearance());
 
   function options(host,entries,current,pick,thumbnails=false){
     const focus=host.contains(document.activeElement)?document.activeElement.dataset.value:null;
@@ -34,7 +32,7 @@ export function setupOnboarding({save,storeHair,read}) {
       option.setAttribute('aria-pressed',String(value===current));
       if(thumbnails){
         const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
-        draw(canvas,{...appearance(),hair:{...selectedHair(),finish:value}});option.append(canvas);
+        renderPreview(canvas,{...appearance(),hair:{...selectedHair(),finish:value},hairChanged:true});option.append(canvas);
       }
       option.append(name);option.onclick=()=>pick(value);
       return option;
@@ -54,10 +52,10 @@ export function setupOnboarding({save,storeHair,read}) {
     get('setupClose').hidden=!canClose;
     clearTimeout(timer);hint.hidden=true;
     if(index===0)options(lengthOptions,lengths,length,value=>{
-      if(length!==value){length=value;finish='straight'}
+      if(length!==value){length=value;finish='straight';hairChanged=true}
       show(0);
     });
-    if(index===1)options(styleOptions,finishes[length],finish,value=>{finish=value;show(1)},true);
+    if(index===1)options(styleOptions,finishes[length],finish,value=>{finish=value;hairChanged=true;show(1)},true);
     if(index===2){
       palette.value=String(tone);updateTone();
       hint.hidden=false;timer=setTimeout(()=>{hint.hidden=true},500);
@@ -68,18 +66,18 @@ export function setupOnboarding({save,storeHair,read}) {
   function updateTone(){
     tone=Number(palette.value);
     palette.setAttribute('aria-valuetext',`피부색 ${tone+1} / ${tones.length}`);
-    get('skinSwatch').style.backgroundColor=tones[tone];
+    get('skinSwatch').style.backgroundColor=appearance().face.color;
     drawPreview();
   }
 
   palette.max=String(tones.length-1);
   palette.style.setProperty('--skin-colors',tones.join(','));
-  palette.oninput=updateTone;
-  color.onchange=()=>show(1);
+  palette.oninput=()=>{skinChanged=true;updateTone()};
+  color.onchange=()=>{hairChanged=true;show(1)};
   function pickTone(event){
     const {left,width}=palette.getBoundingClientRect();
     palette.value=String(Math.round(Math.max(0,Math.min(1,(event.clientX-left)/width))*(tones.length-1)));
-    updateTone();
+    skinChanged=true;updateTone();
   }
   palette.onpointerdown=event=>{
     if(event.button!==0)return;
@@ -100,10 +98,11 @@ export function setupOnboarding({save,storeHair,read}) {
 
   function open(hairWardrobe=false){
     hairOnly=hairWardrobe;
-    const current=read();
-    canClose=hairOnly||Boolean(current.hair||current.face);
-    length=Object.hasOwn(lengths,current.hair?.shape)?current.hair.shape:'bob';
-    finish=Object.hasOwn(finishes[length],current.hair?.finish)?current.hair.finish:'straight';
+    current=read();
+    hairChanged=hairOnly;skinChanged=false;
+    canClose=hairOnly||Boolean(current.hair||current.face||current.baseSprite);
+    length=Object.hasOwn(lengths,current.hair?.shape)?current.hair.shape:'waist';
+    finish=Object.hasOwn(finishes[length],current.hair?.finish)?current.hair.finish:length==='waist'?'wave':'straight';
     color.value=current.hair?.color||'#755438';
     if(!color.value)color.value='#755438';
     tone=tones.indexOf(current.face?.color);if(tone<0)tone=2;

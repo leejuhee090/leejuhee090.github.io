@@ -1,4 +1,4 @@
-import {drawFashionAvatar, fashionAvatarReady, inkBounds} from './fashion-avatar.js?v=fitting-samples';
+import {drawFashionAvatar, fashionAvatarReady, inkBounds} from './fashion-avatar.js?v=character-setup';
 
 // Original PIXEL DAY artwork. All drawing uses integer pixel coordinates.
 export const categories = { top:'상의', bottom:'팬츠', skirt:'스커트', outer:'아우터', dress:'원피스', shoes:'슈즈', bag:'가방', set:'투피스', accessory:'날씨용품', hat:'모자', jewelry:'주얼리', scarf:'목도리' };
@@ -102,8 +102,7 @@ function usesApprovedPortrait(appearance) {
   return approvedDefault.naturalWidth > 0 &&
     appearance.face?.color === '#edbf9d' && appearance.hair?.color === '#755438' &&
     appearance.hair?.shape === 'waist' && appearance.hair?.finish === 'wave' &&
-    !appearance.hair.sprite && !Object.values(appearance.reference || {}).some(Boolean) &&
-    !Object.keys(appearance.photoParts || {}).length;
+    !appearance.hair.sprite && !appearance.reference?.hair;
 }
 
 // All layers share the original 45 × 106 pixel grid. Keep the portrait and the
@@ -167,6 +166,21 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
     wear('outer',7,31,31,29);
     ctx.drawImage(portrait,0,0);
   }
+  if (appearance.reference?.bag && !outfit.bag && !appearance.photoParts?.bag) {
+    ctx.fillStyle='#302931';
+    ctx.fillRect(32,49,2,8);
+    ctx.fillRect(36,49,2,8);
+    ctx.fillRect(32,49,6,2);
+    ctx.fillRect(30,54,10,13);
+    ctx.fillStyle='#62505a';
+    ctx.fillRect(31,55,8,2);
+  }
+  if (appearance.reference?.coffee && !appearance.photoParts?.coffee) {
+    ctx.fillStyle='#a37255';
+    ctx.fillRect(4,55,5,8);
+    ctx.fillStyle='#e1d6c3';
+    ctx.fillRect(3,54,7,2);
+  }
   wear('bag',31,48,14,20);
   wear('accessory',31,54,12,16);
   wear('jewelry',18,32,9,7);
@@ -220,7 +234,8 @@ export function drawScene(c,outfit,state,appearance) {
   c.width=123;c.height=111;
   const {ctx}=brush(c);
   const uploaded=appearance?.baseSprite&&photos.get(appearance.baseSprite);
-  const customParts=appearance?.photoParts;
+  if (!appearance?.face && !appearance?.hair && !uploaded) return;
+  const customParts=appearance.photoParts;
   if(uploaded){
     const scale=Math.min(65/uploaded.width,94/uploaded.height);
     const width=Math.round(uploaded.width*scale),height=Math.round(uploaded.height*scale);

@@ -1,10 +1,10 @@
 import {dateRange,planOutfits,travelForecast} from './planner.js';
 import {openState} from './storage.js';
-import {setupOnboarding} from './onboarding.js?v=approved-avatar';
-import {setupPhotoParts} from './photo-parts.js?v=approved-avatar';
+import {setupOnboarding} from './onboarding.js?v=character-setup';
+import {setupPhotoParts} from './photo-parts.js?v=character-setup';
 import { setupAvatar } from './avatar.js';
-import {categories,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=fitting-samples';
-import {setupImport} from './wardrobe.js?v=fitting-samples';
+import {categories,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=character-setup';
+import {setupImport} from './wardrobe.js?v=character-setup';
 import {cities,samples,example,readWeather,recommend} from './weather.js';
 import {icons} from './icons.js';
 const $=id=>document.getElementById(id);
@@ -48,16 +48,8 @@ function note(){
   return {text:data.note==='fortune'?fortune[day%fortune.length]:good[day%good.length],color:colors[day%colors.length]};
 }
 function hasAvatar(appearance){return Boolean(appearance?.baseSprite||appearance?.face||appearance?.hair)}
-const defaultAppearance = {
-  face:{shape:'soft',color:'#edbf9d'},
-  hair:{shape:'waist',finish:'wave',color:'#755438'}
-};
-function activeAppearance(appearance=data.appearance){
-  return {
-    ...appearance,
-    face:appearance?.face||defaultAppearance.face,
-    hair:appearance?.hair||defaultAppearance.hair
-  };
+function activeAppearance(){
+  return data.appearance;
 }
 const lightSampleIds=new Set(['photo-dress-1','photo-dress-2','photo-outer-3']);
 const coldSampleIds=new Set(['photo-outer-1','photo-outer-2','photo-outer-4','photo-outer-5']);
@@ -192,7 +184,7 @@ function renderHome(){
       variants.push(['원피스와 가디건 코디',labelFor(true,dressLook),lookFrom(dressLook)]);
     }
   }
-  const canTryOn = !appearance.baseSprite;
+  const canTryOn = hasAvatar(appearance) && !appearance.baseSprite;
   variants.forEach(([title,source,look],index)=>{
     const card=elem('article','','weather-look'), visual=elem('canvas');
     visual.setAttribute('aria-hidden','true');
@@ -215,7 +207,9 @@ function renderHome(){
     }
     if (!canTryOn) {
       tryOn.disabled=true;
-      details.append(elem('small','전신 이미지의 옷은 한 장에 합쳐져 있어요. 내 캐릭터 바꾸기에서 편집 가능한 캐릭터를 선택하면 입어볼 수 있어요.'));
+      details.append(elem('small',appearance.baseSprite ?
+        '전신 이미지의 옷은 한 장에 합쳐져 있어요. 편집 가능한 캐릭터를 선택하면 입어볼 수 있어요.' :
+        '내 캐릭터를 설정하면 추천 옷을 입어볼 수 있어요.'));
     }
     details.append(garments,tryOn);
     const links=Object.values(look).flatMap(item=>{
@@ -388,6 +382,7 @@ $('openParts').onclick=()=>openPhotoParts('bag');
 
 function rememberHair(state,hair){
   if(hair.sprite){
+    if (state.hairLibrary.some(item=>item.sprite===hair.sprite && item.shape===hair.shape)) return;
     state.hairLibrary.push({...hair,id:crypto.randomUUID(),name:hair.name||'머리 스타일 '+(state.hairLibrary.length+1)});
   }else if(!state.hairLibrary.some(item=>!item.sprite&&item.shape===hair.shape&&item.color===hair.color&&(item.finish||'')===(hair.finish||''))){
     state.hairLibrary.push({...hair});
@@ -395,11 +390,11 @@ function rememberHair(state,hair){
 }
 function renderHairWardrobe(){
   const host=$('hairWardrobe');host.replaceChildren();
-  if(!data.hairLibrary.some(hair=>!hair.sprite)){host.append(elem('p','추가한 머리 스타일을 여기에서 바꿔 쓸 수 있어요.','hint'));return}
+  if(!data.hairLibrary.length){host.append(elem('p','추가한 머리 스타일을 여기에서 바꿔 쓸 수 있어요.','hint'));return}
   for(const [index,hair] of data.hairLibrary.entries()){
     const card=elem('div','','piece'),title=elem('strong',hair.name||hairName[hair.shape]||'머리 스타일');
-    if(hair.sprite)continue;
     const use=button('적용','chip',async()=>{
+      if(hair.sprite)await loadItemImages([hair]);
       if(await change(s=>s.appearance={...s.appearance,reference:{...s.appearance.reference,hair:false},hair:{...hair}})){render();toast('머리 스타일을 적용했어요.')}
     });
     card.append(title,use);host.append(card);
@@ -415,7 +410,7 @@ const hairName={medium:'중단발',chest:'가슴 길이',waist:'허리 길이',s
 function hairChoices(){
   const choice=$('savedHair'),finish=$('hairFinish');
   const selected=choice.value;
-  choice.replaceChildren(new Option('현재 머리',''),...data.hairLibrary.flatMap((hair,i)=>hair.sprite?[]:[new Option(hair.name||hairName[hair.shape]||'머리 스타일',String(i))]));
+  choice.replaceChildren(new Option('현재 머리',''),...data.hairLibrary.map((hair,i)=>new Option(hair.name||hairName[hair.shape]||'머리 스타일',String(i))));
   choice.value=selected;
   if(choice.selectedIndex<0)choice.value='';
   const hair=choice.value===''?activeAppearance().hair:data.hairLibrary[Number(choice.value)];
@@ -424,7 +419,7 @@ function hairChoices(){
   finish.replaceChildren(...finishes.map(([value,label])=>new Option(label,value)));
   finish.value=hair?.finish||'';
   $('applyHair').disabled=!hair;
-  $('hairStatus').textContent='프리셋 머리 스타일과 연출을 바꿀 수 있어요.';
+  $('hairStatus').textContent='저장한 머리 스타일을 적용할 수 있어요.';
 }
 $('savedHair').onchange=hairChoices;
 $('switchAvatar').onclick=async()=>{
@@ -440,6 +435,7 @@ $('applyHair').onclick=async()=>{
   if($('applyHair').disabled)return;
   const index=$('savedHair').value;
   const hair=index===''?activeAppearance().hair:data.hairLibrary[Number(index)];
+  if(hair.sprite)await loadItemImages([hair]);
   if(await change(s=>{s.appearance={...s.appearance,reference:{...s.appearance.reference,hair:false},hair:{...hair,finish:$('hairFinish').value}}})){
     render();hairChoices();toast('머리 설정을 적용했어요.');
   }
@@ -511,7 +507,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('clearData').onclick=async()=>{if(!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?'))return;try{await storage?.clear();localStorage.removeItem(KEY);location.reload()}catch{toast('브라우저 저장소를 지울 수 없어요.')}};
 let supplied=[];
 try{
-  const response=await fetch('./assets/test-garments.json?v=fitting-samples');
+  const response=await fetch('./assets/test-garments.json?v=character-setup');
   if(response.ok)supplied=await response.json();
 }catch{}
 const twoSampleCategories=new Set(['dress','shoes','bag','jewelry']);
@@ -594,6 +590,10 @@ function setPlanMode(mode){
   if(mode==='saved')renderFavorites();
 }
 function fitPreview(look){
+  if (!hasAvatar(activeAppearance())) {
+    openCharacterSetup();
+    return;
+  }
   if (activeAppearance().baseSprite) {
     toast('내 캐릭터 바꾸기에서 편집 가능한 캐릭터를 선택하면 코디를 입어볼 수 있어요.');
     return;
@@ -773,15 +773,21 @@ setInterval(checkSchedule,30000);
 checkSchedule();
 
 
+function applyCharacterSettings(current, {hairChanged,...settings}) {
+  const {baseSprite,...appearance}=current;
+  return {...appearance,...settings,
+    reference:{...appearance.reference,hair:!hairChanged && Boolean(appearance.reference?.hair)},
+    ...(baseSprite?{previousSprite:baseSprite}:{})
+  };
+}
 const openCharacterSetup=setupOnboarding({
-  read:()=>activeAppearance(),
-  save:async appearance=>{
+  read:activeAppearance,
+  preview:(canvas,settings)=>drawScene(canvas,outfit,null,applyCharacterSettings(activeAppearance(),settings)),
+  save:async settings=>{
     if(!await change(s=>{
-      const {baseSprite,...editable}=s.appearance;
-      s.appearance={...editable,...appearance,reference:{...editable.reference,hair:false}};
-      if(baseSprite)s.appearance.previousSprite=baseSprite;
+      s.appearance=applyCharacterSettings(s.appearance,settings);
       s.onboardingComplete=true;
-      rememberHair(s,appearance.hair);
+      rememberHair(s,settings.hair);
     }))return false;
     render();return true;
   },
@@ -791,3 +797,4 @@ const openCharacterSetup=setupOnboarding({
   }
 });
 $('addHair').onclick=()=>openCharacterSetup(true);
+if (!hasAvatar(activeAppearance()) && !data.onboardingComplete) openCharacterSetup();

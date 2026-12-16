@@ -1,3 +1,4 @@
+import {drawFittedGarment} from './fitted-garments.js?v=avatar-fit';
 const croppedItems=new WeakMap();
 function inkBounds(image, surface) {
   if (croppedItems.has(image)) return croppedItems.get(image);
@@ -105,8 +106,25 @@ export async function loadItemImages(items) {
     const img=new Image();img.src=item.sprite;await img.decode();photos.set(item.sprite,img);
   }));
 }
+const fittedGarmentCache=new Map();
+function fittedGarment(item){
+  if(!item.id?.startsWith('photo-'))return null;
+  if(!fittedGarmentCache.has(item.id)){
+    fittedGarmentCache.set(item.id,drawFittedGarment(item,surface,brush,tone));
+  }
+  return fittedGarmentCache.get(item.id);
+}
 export function drawThumb(canvas,item) {
-  canvas.width=40;canvas.height=38;const g=canvas.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(itemSprite(item),4,3,32,32);
+  canvas.width=40;canvas.height=38;
+  const {ctx}=brush(canvas);
+  const fitted=fittedGarment(item);
+  const sprite=fitted||itemSprite(item);
+  const bounds=inkBounds(sprite,surface);
+  if(!bounds)return;
+  const [, ,width,height]=bounds;
+  const scale=Math.min(32/width,32/height);
+  const w=Math.round(width*scale),h=Math.round(height*scale);
+  ctx.drawImage(sprite,...bounds,Math.floor((40-w)/2),Math.floor((38-h)/2),w,h);
 }
 const streetSprite = new Image();
 streetSprite.src = new URL('./assets/street-pixel.png',import.meta.url).href;
@@ -193,10 +211,19 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
   function wear(category,x,y,w,h) {
     const item = outfit[category];
     if (!item || item.style === 'umbrella') return;
+    const fitted=fittedGarment(item);
+    if(fitted){
+      ctx.drawImage(fitted,0,0);
+      return;
+    }
     const sprite = itemSprite(item);
     const bounds = inkBounds(sprite,surface);
     if (!bounds) return;
-    ctx.drawImage(sprite,...bounds,x,y,w,h);
+    const [, ,width,height]=bounds;
+    const scale=Math.min(w/width,h/height);
+    const fitWidth=Math.max(1,Math.round(width*scale)),fitHeight=Math.max(1,Math.round(height*scale));
+    const top=category==='shoes'?y+h-fitHeight:y;
+    ctx.drawImage(sprite,...bounds,x+Math.floor((w-fitWidth)/2),top,fitWidth,fitHeight);
   }
   if (originalTop && originalPants && originalShoes && !outfit.outer && hasOriginalPaletteAndHair(appearance)) {
     ctx.drawImage(base,0,0);

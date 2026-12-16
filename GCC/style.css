@@ -185,3 +185,7 @@ body,.mast {background:#fff}
 .channel-items li canvas {width:40px;flex:none;image-rendering:pixelated}
 .channel-items li strong,.channel-items li small {display:block}
 .channel-items li .text-btn {margin-top:3px}
+
+#allChannelLooks {display:inline-block;margin:0 0 12px}
+#channelLooks:has(.channel-look:only-child) {grid-template-columns:minmax(0,440px)}
+#shareLookUrl {width:100%}

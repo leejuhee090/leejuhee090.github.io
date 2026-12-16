@@ -69,16 +69,52 @@ const channelCollections=[
   {id:'weekend-denim',title:'데님으로 가볍게, 주말 외출룩',items:['photo-top-5','photo-bottom-3','photo-shoes-2','photo-bag-1']},
   {id:'cold-afternoon',title:'패딩을 챙기는 추운 날 코디',items:['photo-top-1','photo-bottom-1','photo-outer-5','photo-shoes-1']}
 ];
+function pageRoute(){
+  const [id]=location.hash.slice(1).split('/');
+  return ['today','wardrobe','diary','plans','channel'].includes(id)?id:'today';
+}
+function channelLookUrl(id){
+  const url=new URL(location.pathname,location.origin);
+  url.hash='channel/'+id;
+  return url.href;
+}
+function openChannelShare(collection){
+  $('shareLookTitle').textContent=collection.title+' 공유';
+  $('shareLookUrl').value=channelLookUrl(collection.id);
+  $('shareLookStatus').textContent='';
+  $('shareLookDialog').showModal();
+  $('shareLookUrl').select();
+}
+$('copyLookUrl').onclick=async()=>{
+  const field=$('shareLookUrl');
+  try{
+    await navigator.clipboard.writeText(field.value);
+    $('shareLookStatus').textContent='링크를 복사했어요.';
+  }catch{
+    field.focus();
+    field.select();
+    $('shareLookStatus').textContent='선택한 링크를 복사해 주세요.';
+  }
+};
 function renderChannel(){
   const host=$('channelLooks'), inventory=new Map(recommendationSamples.map(item=>[item.id,item]));
   host.replaceChildren();
-  for(const collection of channelCollections){
+  const [,slug]=location.hash.slice(1).split('/');
+  const chosen=channelCollections.find(collection=>collection.id===slug);
+  $('allChannelLooks').hidden=!slug;
+  if(slug&&!chosen){
+    host.append(elem('p','해당 코디를 찾을 수 없어요.','hint'));
+    return;
+  }
+  for(const collection of chosen?[chosen]:channelCollections){
     const items=collection.items.map(id=>inventory.get(id));
     if(items.some(item=>!item))continue;
     const look=Object.fromEntries(items.map(item=>[item.cat,item]));
     const card=elem('article','','card channel-look'), title=elem('h2',collection.title), canvas=elem('canvas');
     canvas.setAttribute('aria-hidden','true');
-    drawScene(canvas,look,null,activeAppearance());
+    const appearance=activeAppearance();
+    canvas.hidden=!hasAvatar(appearance);
+    if(!canvas.hidden)drawScene(canvas,look,null,appearance);
     const liked=Boolean(data.channelLikes[collection.id]);
     const like=button('따봉 · '+Number(liked),'chip',async()=>{
       if(!await change(d=>{d.channelLikes[collection.id]=!d.channelLikes[collection.id]}))return;
@@ -87,7 +123,13 @@ function renderChannel(){
     });
     like.setAttribute('aria-pressed',String(liked));
     const actions=elem('div','','channel-actions');
-    actions.append(like,button('내 캐릭터에 입히기','button',()=>fitPreview(look)));
+    if(!chosen){
+      const detailLink=elem('a','코디 자세히 보기','text-btn');
+      detailLink.href='#channel/'+collection.id;
+      actions.append(detailLink);
+    }
+    actions.append(like,button('내 캐릭터에 입히기','button',()=>fitPreview(look)),
+      button('공유 링크','chip',()=>openChannelShare(collection)));
     const list=elem('ul','','channel-items');
     for(const item of items){
       const name=item.name.replace(/^[^·]+ · /,'');
@@ -328,8 +370,8 @@ function renderPalette() {
     tile.append(pic,elem('span',item.name));host.append(tile);
   }
 }
-function render(){renderHome();renderPalette();closet();renderHairWardrobe();diary();if(location.hash==='#plans')renderPlanChoices();if(location.hash==='#channel')renderChannel()}
-function route(){const id=['today','wardrobe','diary','plans','channel'].includes(location.hash.slice(1))?location.hash.slice(1):'today';for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}if(id==='plans')renderPlanChoices();if(id==='channel')renderChannel();window.scrollTo(0,0)}
+function render(){renderHome();renderPalette();closet();renderHairWardrobe();diary();if(location.hash==='#plans')renderPlanChoices();if(pageRoute()==='channel')renderChannel()}
+function route(){const id=pageRoute();for(const a of document.querySelectorAll('[data-nav]')){const on=a.dataset.nav===id;$(a.dataset.nav).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}if(id==='plans')renderPlanChoices();if(id==='channel')renderChannel();window.scrollTo(0,0)}
 setupAvatar({
   current:()=>data.appearance,
   preview:(canvas,appearance)=>drawScene(canvas,outfit,null,appearance),
@@ -589,8 +631,10 @@ function setPlanMode(mode){
   renderPlanChoices();
   if(mode==='saved')renderFavorites();
 }
+let pendingTryOn;
 function fitPreview(look){
   if (!hasAvatar(activeAppearance())) {
+    pendingTryOn=look;
     openCharacterSetup();
     return;
   }
@@ -789,7 +833,11 @@ const openCharacterSetup=setupOnboarding({
       s.onboardingComplete=true;
       rememberHair(s,settings.hair);
     }))return false;
-    render();return true;
+    const waitingLook=pendingTryOn;
+    pendingTryOn=null;
+    if(waitingLook)fitPreview(waitingLook);
+    else render();
+    return true;
   },
   storeHair:async hair=>{
     if(!await change(s=>rememberHair(s,hair)))return false;
@@ -797,4 +845,5 @@ const openCharacterSetup=setupOnboarding({
   }
 });
 $('addHair').onclick=()=>openCharacterSetup(true);
-if (!hasAvatar(activeAppearance()) && !data.onboardingComplete) openCharacterSetup();
+$('characterSetup').addEventListener('close',()=>{pendingTryOn=null});
+if (pageRoute()!=='channel' && !hasAvatar(activeAppearance()) && !data.onboardingComplete) openCharacterSetup();

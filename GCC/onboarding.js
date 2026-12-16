@@ -1,12 +1,17 @@
-const lengths={short:'숏',bob:'단발',medium:'중단발',chest:'가슴',waist:'허리'};
-const finishes={
+export const lengths={short:'숏',bob:'단발',medium:'중단발',chest:'가슴',waist:'허리'};
+export const finishes={
   short:{straight:'깔끔한 숏컷',wave:'텍스처 숏컷'},
   bob:{straight:'일자 단발',wave:'웨이브 단발'},
   medium:{straight:'레이어드 중단발',wave:'웨이브 중단발',pony:'묶은 중단발'},
   chest:{straight:'가슴 길이 생머리',wave:'가슴 길이 웨이브',pony:'낮게 묶은 머리'},
   waist:{straight:'허리 길이 생머리',wave:'허리 길이 웨이브',pony:'포니테일'}
 };
-const tones=['#fff0df','#f7d9c0','#edbf9d','#daa37d','#c28963','#a76d4f','#89563e','#6d4132','#503127'];
+export const tones=['#fff0df','#f7d9c0','#edbf9d','#daa37d','#c28963','#a76d4f','#89563e','#6d4132','#503127'];
+
+export const hairColors={
+  '#231d21':'블랙','#755438':'브라운','#ae7855':'라이트 브라운',
+  '#d8b571':'블론드','#793d47':'버건디','#8b8990':'애시 그레이'
+};
 
 export function setupOnboarding({save,storeHair,read,preview:renderPreview}) {
   const get=id=>document.getElementById(id);
@@ -14,6 +19,7 @@ export function setupOnboarding({save,storeHair,read,preview:renderPreview}) {
   const lengthOptions=get('hairLengths'), styleOptions=get('hairStyles');
   const preview=get('characterPreview'), titles=['머리 길이를 골라 주세요','머리 스타일을 골라 주세요','피부색을 골라 주세요'];
   const hint=get('skinTouchHint'), color=get('setupHairColor');
+  color.replaceChildren(...Object.entries(hairColors).map(([value,name])=>new Option(name,value)));
   let step=0, length='waist',finish='wave', tone=2,timer, hairOnly=false, canClose=false;
   let current={},hairChanged=false,skinChanged=false;
   const selectedHair=()=>({shape:length,finish,color:color.value,name:finishes[length][finish]});

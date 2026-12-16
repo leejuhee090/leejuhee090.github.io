@@ -1,6 +1,6 @@
 import {dateRange,planOutfits,travelForecast} from './planner.js';
 import {openState} from './storage.js';
-import {setupOnboarding} from './onboarding.js?v=approved-avatar-only';
+import {setupOnboarding} from './onboarding.js?v=sample-admin';
 import {setupPhotoParts} from './photo-parts.js?v=hair-length-fit';
 import { setupAvatar } from './avatar.js';
 import {categories,drawRoom,drawWindow,drawScene,drawThumb,loadItemImages,wordmark,streetSpriteReady} from './art.js?v=hair-length-fit';

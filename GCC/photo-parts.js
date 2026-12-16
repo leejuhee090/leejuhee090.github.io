@@ -1,5 +1,5 @@
-import {surface} from './art.js?v=character-setup';
-import {itemFromMask,selectMask} from './wardrobe.js?v=character-setup';
+import {surface} from './art.js?v=approved-avatar-only';
+import {itemFromMask,selectMask} from './wardrobe.js?v=approved-avatar-only';
 
 export function setupPhotoParts({preview,save,saveHair}) {
   const byId=id=>document.getElementById(id);

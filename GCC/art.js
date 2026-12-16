@@ -1,4 +1,22 @@
-import {drawFashionAvatar, fashionAvatarReady, inkBounds} from './fashion-avatar.js?v=character-setup';
+const croppedItems=new WeakMap();
+function inkBounds(image, surface) {
+  if (croppedItems.has(image)) return croppedItems.get(image);
+  const width = image.width, height = image.height;
+  const temp = surface(width, height), ctx = temp.getContext('2d');
+  ctx.drawImage(image, 0, 0);
+  const data = ctx.getImageData(0, 0, width, height).data;
+  let left = width, top = height, right = -1, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] < 32) continue;
+      left = Math.min(left, x); top = Math.min(top, y);
+      right = Math.max(right, x); bottom = Math.max(bottom, y);
+    }
+  }
+  const bounds = right < left ? null : [left, top, right - left + 1, bottom - top + 1];
+  croppedItems.set(image, bounds);
+  return bounds;
+}
 
 // Original PIXEL DAY artwork. All drawing uses integer pixel coordinates.
 export const categories = { top:'상의', bottom:'팬츠', skirt:'스커트', outer:'아우터', dress:'원피스', shoes:'슈즈', bag:'가방', set:'투피스', accessory:'날씨용품', hat:'모자', jewelry:'주얼리', scarf:'목도리' };
@@ -96,11 +114,10 @@ const coffeeSprite = new Image();
 coffeeSprite.src = new URL('./assets/street-coffee.png',import.meta.url).href;
 const approvedDefault = new Image();
 approvedDefault.src = new URL('./assets/approved-default.png',import.meta.url).href;
-export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffeeSprite.decode(),fashionAvatarReady,approvedDefault.decode()]);
+export const streetSpriteReady = Promise.allSettled([streetSprite.decode(),coffeeSprite.decode(),approvedDefault.decode()]);
 
-function usesApprovedPortrait(appearance) {
-  return approvedDefault.naturalWidth > 0 &&
-    appearance.face?.color === '#edbf9d' && appearance.hair?.color === '#755438' &&
+function hasOriginalPaletteAndHair(appearance) {
+  return appearance.face?.color === '#edbf9d' && appearance.hair?.color === '#755438' &&
     appearance.hair?.shape === 'waist' && appearance.hair?.finish === 'wave' &&
     !appearance.hair.sprite && !appearance.reference?.hair;
 }
@@ -125,6 +142,47 @@ function portraitLayers() {
   return approvedLayers;
 }
 
+function styledPortrait(portrait,appearance){
+  if(hasOriginalPaletteAndHair(appearance))return portrait;
+  const hair=appearance.hair||{};
+  const color=appearance.reference?.hair?'#20191b':hair.color||'#755438';
+  const skin=appearance.face?.color||'#edbf9d';
+  const rgb=hex=>[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16));
+  const skinShift=rgb(skin).map((n,i)=>n-rgb('#edbf9d')[i]);
+  const hairShift=rgb(color).map((n,i)=>n-rgb('#755438')[i]);
+  const length={short:23,bob:31,medium:38,chest:44,waist:51,straight:51,long:51}[hair.shape]||51;
+  const tied=hair.finish==='pony'||hair.finish==='bun';
+  const canvas=surface(45,106);
+  const ctx=brush(canvas).ctx;
+  const hairPhoto=photos.get(hair.sprite);
+  ctx.drawImage(portrait,0,0);
+  const image=ctx.getImageData(0,0,45,106), pixels=image.data;
+  for(let y=0;y<51;y++)for(let x=0;x<45;x++){
+    const i=(y*45+x)*4;
+    if(!pixels[i+3])continue;
+    const [r,g,b]=pixels.subarray(i,i+3);
+    const face=x>=11&&x<=34&&y>=8&&y<=30;
+    const skinPixel=face&&r>=125&&r-g>=12&&g-b>=6&&r-b>=27;
+    const hairPixel=!skinPixel&&(!face||(r>g&&g>b&&y<13));
+    if(hairPixel&&(y>=length||(tied&&y>=29)||((hair.finish==='straight')&&y>=25&&(x<7||x>37)))){
+      pixels[i+3]=0;continue;
+    }
+    const delta=skinPixel?skinShift:hairPixel?hairShift:[0,0,0];
+    for(let j=0;j<3;j++)pixels[i+j]+=delta[j];
+  }
+  ctx.putImageData(image,0,0);
+  if(hairPhoto){
+    ctx.globalCompositeOperation='destination-over';
+    ctx.drawImage(hairPhoto,2,0,41,length);
+  }else if(tied){
+    ctx.globalCompositeOperation='destination-over';
+    ctx.fillStyle=tone(color,-.22);
+    if(hair.finish==='bun')ctx.fillRect(32,5,8,9);
+    else ctx.fillRect(34,15,5,Math.max(11,length-15));
+  }
+  return canvas;
+}
+
 function dressApprovedPortrait(ctx,outfit,appearance) {
   const {base,portrait} = portraitLayers();
   const originalTop = outfit.top?.style === 'street-shirt';
@@ -140,10 +198,10 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
     if (!bounds) return;
     ctx.drawImage(sprite,...bounds,x,y,w,h);
   }
-  if (originalTop && originalPants && originalShoes && !outfit.outer) {
+  if (originalTop && originalPants && originalShoes && !outfit.outer && hasOriginalPaletteAndHair(appearance)) {
     ctx.drawImage(base,0,0);
   } else {
-    const skin = appearance.face.color;
+    const skin = appearance.face?.color||'#edbf9d';
     ctx.fillStyle = skin;
     ctx.fillRect(19,29,6,9);
     for (const x of [14,25]) ctx.fillRect(x,65,5,34);
@@ -153,7 +211,7 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
     if (originalPants) ctx.drawImage(base,9,52,27,45,9,52,27,45);
     else wear('bottom',9,51,27,47);
     wear('skirt',9,51,27,40);
-    if (originalTop && !outfit.outer) {
+    if (originalTop && !outfit.outer && hasOriginalPaletteAndHair(appearance)) {
       ctx.drawImage(base,0,30,45,23,0,30,45,23);
       for (const x of [7,31]) ctx.drawImage(base,x,53,7,11,x,53,7,11);
     } else {
@@ -164,7 +222,7 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
     wear('dress',8,32,29,59);
     wear('set',8,32,29,59);
     wear('outer',7,31,31,29);
-    ctx.drawImage(portrait,0,0);
+    ctx.drawImage(styledPortrait(portrait,appearance),0,0);
   }
   if (appearance.reference?.bag && !outfit.bag && !appearance.photoParts?.bag) {
     ctx.fillStyle='#302931';
@@ -189,9 +247,6 @@ function dressApprovedPortrait(ctx,outfit,appearance) {
   ctx.restore();
 }
 
-export function character(outfit, appearance={}) {
-  return drawFashionAvatar(outfit, appearance, {surface, brush, tone, itemSprite, photos});
-}
 export function drawRoom(canvas) {
   canvas.width=256;canvas.height=108;
   const {box,line,poly}=brush(canvas);
@@ -242,10 +297,8 @@ export function drawScene(c,outfit,state,appearance) {
     const x=Math.round((123-width)/2),y=102-height;
     ctx.drawImage(uploaded,x,y,width,height);
     if(outfit.hat)ctx.drawImage(itemSprite(outfit.hat),x+width*.13,Math.max(0,y-8),width*.74,Math.min(28,height*.3));
-  }else if(appearance&&usesApprovedPortrait(appearance)){
+  }else if(approvedDefault.naturalWidth){
     dressApprovedPortrait(ctx,outfit,appearance);
-  }else if(appearance?.face||appearance?.hair){
-    ctx.drawImage(character(outfit,appearance),37,2,50,101);
   }
   for(const [key,position] of [['bag',[73,57,25,28]],['coffee',[40,47,16,20]]]){
     const sprite=customParts?.[key]?.sprite;

@@ -24,16 +24,12 @@ export function setupOnboarding({save,storeHair,read,preview:renderPreview}) {
   });
   const drawPreview=()=>renderPreview(preview,appearance());
 
-  function options(host,entries,current,pick,thumbnails=false){
+  function options(host,entries,current,pick){
     const focus=host.contains(document.activeElement)?document.activeElement.dataset.value:null;
     host.replaceChildren(...Object.entries(entries).map(([value,name])=>{
       const option=document.createElement('button');
       option.type='button';option.className='chip';option.dataset.value=value;
       option.setAttribute('aria-pressed',String(value===current));
-      if(thumbnails){
-        const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
-        renderPreview(canvas,{...appearance(),hair:{...selectedHair(),finish:value},hairChanged:true});option.append(canvas);
-      }
       option.append(name);option.onclick=()=>pick(value);
       return option;
     }));
@@ -55,12 +51,12 @@ export function setupOnboarding({save,storeHair,read,preview:renderPreview}) {
       if(length!==value){length=value;finish='straight';hairChanged=true}
       show(0);
     });
-    if(index===1)options(styleOptions,finishes[length],finish,value=>{finish=value;hairChanged=true;show(1)},true);
+    if(index===1)options(styleOptions,finishes[length],finish,value=>{finish=value;hairChanged=true;show(1)});
     if(index===2){
       palette.value=String(tone);updateTone();
       hint.hidden=false;timer=setTimeout(()=>{hint.hidden=true},500);
     }
-    drawPreview();
+    if(index!==2)drawPreview();
   }
 
   function updateTone(){

@@ -160,6 +160,17 @@ function portraitLayers() {
   return approvedLayers;
 }
 
+// The approved portrait uses a 45 × 106 grid. Face bounds contract from
+// the cheeks to the chin so side locks can move without moving the face.
+const faceRows=[
+  [19,25,14,31],
+  [25,26,15,30],
+  [26,27,16,29],
+  [27,28,17,28],
+  [28,29,19,27],
+  [29,31,20,26]
+];
+const hairEnds={short:24,bob:30,medium:37,chest:45,waist:51,straight:51,long:51};
 function styledPortrait(portrait,appearance){
   if(hasOriginalPaletteAndHair(appearance))return portrait;
   const hair=appearance.hair||{};
@@ -168,35 +179,58 @@ function styledPortrait(portrait,appearance){
   const rgb=hex=>[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16));
   const skinShift=rgb(skin).map((n,i)=>n-rgb('#edbf9d')[i]);
   const hairShift=rgb(color).map((n,i)=>n-rgb('#755438')[i]);
-  const length={short:23,bob:31,medium:38,chest:44,waist:51,straight:51,long:51}[hair.shape]||51;
+  const end=hairEnds[hair.shape]||51;
   const tied=hair.finish==='pony'||hair.finish==='bun';
   const canvas=surface(45,106);
-  const ctx=brush(canvas).ctx;
-  const hairPhoto=photos.get(hair.sprite);
+  const {ctx,poly}=brush(canvas);
   ctx.drawImage(portrait,0,0);
-  const image=ctx.getImageData(0,0,45,106), pixels=image.data;
-  for(let y=0;y<51;y++)for(let x=0;x<45;x++){
+  const original=ctx.getImageData(0,0,45,106).data;
+  const image=ctx.createImageData(45,106), pixels=image.data;
+  function copyPixel(x,y,sourceY,shift){
+    const target=(y*45+x)*4,source=(sourceY*45+x)*4;
+    for(let channel=0;channel<3;channel++)pixels[target+channel]=original[source+channel]+shift[channel];
+    pixels[target+3]=original[source+3];
+  }
+  function inFace(x,y){
+    return faceRows.some(([start,stop,left,right])=>y>=start&&y<stop&&x>=left&&x<right);
+  }
+  function skinColorAt(x,y){
     const i=(y*45+x)*4;
-    if(!pixels[i+3])continue;
-    const [r,g,b]=pixels.subarray(i,i+3);
-    const face=x>=11&&x<=34&&y>=8&&y<=30;
-    const skinPixel=face&&r>=125&&r-g>=12&&g-b>=6&&r-b>=27;
-    const hairPixel=!skinPixel&&(!face||(r>g&&g>b&&y<13));
-    if(hairPixel&&(y>=length||(tied&&y>=29)||((hair.finish==='straight')&&y>=25&&(x<7||x>37)))){
-      pixels[i+3]=0;continue;
+    const [r,g,b]=original.subarray(i,i+3);
+    return r>=125&&r-g>=12&&g-b>=6&&r-b>=27;
+  }
+  for(let y=0;y<19;y++)for(let x=0;x<45;x++){
+    const face=x>=11&&x<=34&&y>=8;
+    copyPixel(x,y,y,face?(skinColorAt(x,y)?skinShift:[0,0,0]):hairShift);
+  }
+  const length=tied?28:end;
+  for(let y=19;y<length;y++){
+    const sourceY=Math.round(19+(y-19)*30/Math.max(1,length-20));
+    for(let x=0;x<45;x++){
+      if(inFace(x,sourceY)||inFace(x,y))continue;
+      if(hair.shape==='short'&&(x<8||x>36))continue;
+      if(hair.shape==='bob'&&(x<6||x>38))continue;
+      if(hair.finish==='straight'&&y>=29&&(x<5||x>39))continue;
+      copyPixel(x,y,sourceY,hairShift);
     }
-    const delta=skinPixel?skinShift:hairPixel?hairShift:[0,0,0];
-    for(let j=0;j<3;j++)pixels[i+j]+=delta[j];
+  }
+  for(const [start,stop,left,right] of faceRows){
+    for(let y=start;y<stop;y++)for(let x=left;x<right;x++){
+      copyPixel(x,y,y,skinColorAt(x,y)?skinShift:[0,0,0]);
+    }
   }
   ctx.putImageData(image,0,0);
+  ctx.globalCompositeOperation='destination-over';
+  const hairPhoto=photos.get(hair.sprite);
   if(hairPhoto){
-    ctx.globalCompositeOperation='destination-over';
-    ctx.drawImage(hairPhoto,2,0,41,length);
+    const ratio=hairPhoto.width/hairPhoto.height;
+    const height=Math.min(end,41/ratio);
+    const width=height*ratio;
+    ctx.drawImage(hairPhoto,Math.round((45-width)/2),0,Math.round(width),Math.round(height));
   }else if(tied){
-    ctx.globalCompositeOperation='destination-over';
-    ctx.fillStyle=tone(color,-.22);
-    if(hair.finish==='bun')ctx.fillRect(32,5,8,9);
-    else ctx.fillRect(34,15,5,Math.max(11,length-15));
+    const shade=tone(color,-.22);
+    if(hair.finish==='bun')poly([[30,9],[32,5],[36,4],[39,7],[39,12],[36,15],[31,14]],shade);
+    else poly([[32,19],[37,20],[41,25],[42,end-5],[39,end],[36,end-2],[36,30],[33,25]],shade);
   }
   return canvas;
 }

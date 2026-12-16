@@ -1,4 +1,4 @@
-import {categories, surface, tone} from './art.js?v=avatar-fit';
+import {categories, surface, tone} from './art.js?v=hair-length-fit';
 const $=id=>document.getElementById(id);
 let canvas, imageCanvas, source, mask, selectionPoints=[], mode='auto', generation=0, engineJob, currentSprite;
 let fullPhoto, focusStart;

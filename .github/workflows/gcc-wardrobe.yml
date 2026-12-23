@@ -11,16 +11,16 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
         working-directory: GCC
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - name: Check clothing rules and asset inventory
@@ -29,6 +29,11 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/gcc-test"
           "$RUNNER_TEMP/gcc-test/bin/pip" install playwright==1.51.0
-          "$RUNNER_TEMP/gcc-test/bin/python" -m playwright install --only-shell chromium
+          # 러너의 Chrome을 우선 사용한다. 없는 경우에만 별도 설치한다.
+          if command -v google-chrome >/dev/null; then
+            echo "CHROMIUM=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            "$RUNNER_TEMP/gcc-test/bin/python" -m playwright install --only-shell chromium
+          fi
       - name: Check all screens in Chromium
         run: '"$RUNNER_TEMP/gcc-test/bin/python" -u tests/screens.py'

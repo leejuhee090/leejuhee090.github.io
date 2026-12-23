@@ -8,7 +8,8 @@
     "fileName": "상의1.webp",
     "store": "zigzag",
     "shop": "NEEDSOME",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-top-2",
@@ -19,7 +20,8 @@
     "fileName": "상의2.webp",
     "store": "zigzag",
     "shop": "leslo",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-top-3",
@@ -30,7 +32,8 @@
     "fileName": "상의3.webp",
     "store": "zigzag",
     "shop": "leslo",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-top-4",
@@ -41,7 +44,8 @@
     "fileName": "상의4.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-top-5",
@@ -52,7 +56,8 @@
     "fileName": "상의5.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-outer-1",
@@ -63,7 +68,8 @@
     "fileName": "아우터1.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "winter"
   },
   {
     "id": "photo-outer-2",
@@ -74,7 +80,8 @@
     "fileName": "아우터2.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "winter"
   },
   {
     "id": "photo-outer-3",
@@ -85,7 +92,8 @@
     "fileName": "아우터3.webp",
     "store": "zigzag",
     "shop": "shift ei8ht",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "light"
   },
   {
     "id": "photo-outer-4",
@@ -96,7 +104,8 @@
     "fileName": "아우터4.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "winter"
   },
   {
     "id": "photo-outer-5",
@@ -107,7 +116,8 @@
     "fileName": "아우터5.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "winter"
   },
   {
     "id": "photo-bottom-1",
@@ -118,7 +128,8 @@
     "fileName": "팬츠1.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bottom-2",
@@ -129,7 +140,8 @@
     "fileName": "팬츠2.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bottom-3",
@@ -140,7 +152,8 @@
     "fileName": "팬츠3.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bottom-4",
@@ -151,7 +164,8 @@
     "fileName": "팬츠4.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bottom-5",
@@ -162,7 +176,8 @@
     "fileName": "팬츠5.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-skirt-1",
@@ -173,7 +188,8 @@
     "fileName": "스커트1.webp",
     "store": "zigzag",
     "shop": "TENGTT",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-skirt-2",
@@ -184,7 +200,8 @@
     "fileName": "스커트2.webp",
     "store": "zigzag",
     "shop": "Mor",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-skirt-3",
@@ -195,7 +212,8 @@
     "fileName": "스커트3.webp",
     "store": "zigzag",
     "shop": "ADDMORE",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-skirt-4",
@@ -206,7 +224,8 @@
     "fileName": "스커트4.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-skirt-5",
@@ -217,7 +236,8 @@
     "fileName": "스커트5.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-dress-1",
@@ -228,7 +248,8 @@
     "fileName": "원피스1.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "light"
   },
   {
     "id": "photo-dress-2",
@@ -239,7 +260,8 @@
     "fileName": "원피스2.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "light"
   },
   {
     "id": "photo-dress-3",
@@ -250,7 +272,8 @@
     "fileName": "원피스3.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-dress-4",
@@ -261,7 +284,8 @@
     "fileName": "원피스4.webp",
     "store": "zigzag",
     "shop": "LÉ AMOE",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-dress-5",
@@ -272,7 +296,8 @@
     "fileName": "원피스5.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-shoes-1",
@@ -283,7 +308,8 @@
     "fileName": "슈즈1.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-shoes-2",
@@ -294,7 +320,8 @@
     "fileName": "슈즈2.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-shoes-3",
@@ -305,7 +332,8 @@
     "fileName": "슈즈3.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-shoes-4",
@@ -316,7 +344,8 @@
     "fileName": "슈즈4.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-shoes-5",
@@ -327,7 +356,8 @@
     "fileName": "슈즈5.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bag-1",
@@ -338,7 +368,8 @@
     "fileName": "가방1.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bag-2",
@@ -349,7 +380,8 @@
     "fileName": "가방2.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bag-3",
@@ -360,7 +392,8 @@
     "fileName": "가방3.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bag-4",
@@ -371,7 +404,8 @@
     "fileName": "가방4.webp",
     "store": "zigzag",
     "shop": "Rubynatin",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-bag-5",
@@ -382,7 +416,8 @@
     "fileName": "가방5.webp",
     "store": "zigzag",
     "shop": "Lento",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-jewelry-1",
@@ -393,7 +428,8 @@
     "fileName": "쥬얼리1.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   },
   {
     "id": "photo-jewelry-2",
@@ -404,6 +440,7 @@
     "fileName": "쥬얼리2.webp",
     "store": "zigzag",
     "shop": "매장 이름영역",
-    "ownership": "owned"
+    "ownership": "owned",
+    "climate": "regular"
   }
 ]

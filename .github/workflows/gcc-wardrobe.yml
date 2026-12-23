@@ -1,0 +1,34 @@
+name: GCC wardrobe
+on:
+  push:
+    paths: ['GCC/**', '.github/workflows/gcc-wardrobe.yml']
+  pull_request:
+    paths: ['GCC/**', '.github/workflows/gcc-wardrobe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: GCC
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check clothing rules and asset inventory
+        run: node --test tests/wardrobe.test.mjs
+      - name: Prepare local browser
+        run: |
+          python -m venv "$RUNNER_TEMP/gcc-test"
+          "$RUNNER_TEMP/gcc-test/bin/pip" install playwright==1.51.0
+          "$RUNNER_TEMP/gcc-test/bin/python" -m playwright install --only-shell chromium
+      - name: Check all screens in Chromium
+        run: '"$RUNNER_TEMP/gcc-test/bin/python" -u tests/screens.py'

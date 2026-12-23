@@ -1,10 +1,10 @@
-import {categories, drawThumb, loadItemImages} from './art.js?v=profile-1';
+import {categories, drawThumb, loadItemImages} from './art.js?v=zig37';
 import {lengths, finishes, tones, hairColors} from './onboarding.js?v=sample-admin';
 
-import {styles,types,moods,drawScene,loadStudio} from './studio120.js?v=profile-1';
+import {styles,types,moods,drawScene,loadStudio} from './studio120.js?v=zig37';
 await loadStudio();
 const byId=id=>document.getElementById(id);
-import {readAppearance} from './storage.js?v=profile-1';
+import {readAppearance} from './storage.js?v=zig37';
 const key=new URLSearchParams(location.search).get('profile')==='test'?'pixelday.test.wardrobe.v1':'pixelday.web.v1'
 
 let defaultFace,defaultHair
@@ -67,11 +67,10 @@ byId('skinCards').replaceChildren(...tones.map((color,index)=>sample('피부색 
 for(const id of ['lengthFilter','hairColorFilter'])byId(id).addEventListener('change',renderHair);
 renderProfile()
 const updates=typeof BroadcastChannel==='function'?new BroadcastChannel('gcc.profile.'+key):null
-if(updates)updates.onmessage=async()=>{defaults(await readAppearance(key));renderProfile()}
-const subset=new Set(['dress','shoes','bag','jewelry']);
-const active=item=>!subset.has(item.cat)||/[12]$/.test(item.id);
+if(updates)updates.onmessage=async()=>{defaults(await readAppearance(key));renderProfile();refreshGarments()}
+let refreshGarments=()=>{};
 try{
-  const response=await fetch('./assets/test-garments.json?v=character-setup');
+  const response=await fetch('./assets/test-garments.json?v=zig37');
   if(!response.ok)throw Error('samples');
   const garments=await response.json();
   await Promise.allSettled(garments.map(item=>loadItemImages([item])));
@@ -80,14 +79,26 @@ try{
   function renderGarments(){
     const category=byId('garmentFilter').value;
     const scope=byId('garmentScope').value;
-    const visible=garments.filter(item=>(!category||item.cat===category)&&(scope==='all'||active(item)===(scope==='active')));
-    byId('garmentStatus').textContent=visible.length+'개 · 전체 '+garments.length+'개';
-    byId('garmentCards').replaceChildren(...visible.map(item=>sample(
-      item.name.replace(/^[^·]+ · /,''),categories[item.cat]+' · '+(active(item)?'앱 사용':'보관 샘플'),
-      canvas=>drawThumb(canvas,item),true)));
+    const visible=garments.filter(item=>!category||item.cat===category)
+    byId('garmentStatus').textContent=visible.length+'개 · 전체 '+garments.length+'개'
+    const get=(cat,n)=>garments.find(row=>row.id==='photo-'+cat+'-'+n)
+    const cards=visible.map(item=>{
+     const look={top:get('top',1),skirt:get('skirt',5)}
+     if(['dress','bottom'].includes(item.cat))delete look.skirt
+     if(item.cat==='dress')delete look.top
+     if(item.cat==='jewelry')look.top=get('top',2)
+     look[item.cat]=item
+     return sample(item.name,'산곳 : '+item.store+'('+item.shop+')',c=>{
+      if(scope==='flat')drawThumb(c,item)
+      else drawScene(c,look,null,{face:defaultFace,hair:defaultHair})
+     },scope==='flat')
+    })
+    byId('garmentCards').replaceChildren(...cards)
   }
+  refreshGarments=renderGarments
   for(const id of ['garmentFilter','garmentScope'])byId(id).addEventListener('change',renderGarments);
   renderGarments();
+  if(location.hash==='#wardrobe')byId('wardrobe').scrollIntoView()
 }catch{
   byId('garmentStatus').textContent='의상·소품 샘플을 불러오지 못했어요.';
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="pixelday-weather-endpoint" content=""><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f5ec"><meta name="description" content="오늘 날씨에 맞춰 옷을 입는 나만의 픽셀 친구. 내 옷을 픽셀 아이템으로 만들고 하루의 코디를 기록해요.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/icon-192.png"><title>PIXEL DAY · 오늘의 픽셀 친구</title><link rel="icon" href="./assets/sun.png"><link rel="stylesheet" href="./style.css?v=approved-avatar-only">
-</head>
+<link rel="stylesheet" href="./zig.css?v=zig37"></head>
 <body>
 <a class="skip" href="#content">본문으로 건너뛰기</a>
 <header class="mast"><div class="wrap mastin"><a href="#today" class="brand" aria-label="PIXEL DAY 홈"><img src="./assets/sun.png" width="33" height="33" alt=""><canvas id="brand" aria-hidden="true"></canvas></a>
@@ -33,7 +33,7 @@
 <section class="home-closet" aria-labelledby="paletteTitle"><div class="cardhead"><h2 id="paletteTitle">내 옷장</h2><a class="text-btn" href="#wardrobe">옷장 관리 →</a></div><div id="paletteTabs" class="filters" aria-label="옷 종류"></div><div id="clothingPalette" aria-live="polite"></div></section>
 </section>
 <section id="wardrobe" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> WARDROBE</p><h1>내 옷장</h1></div><button class="primary" id="addItem"><i data-icon="plus"></i>옷 등록</button></div>
-<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><section id="testWardrobe" class="home-closet" hidden><h2>지그재그 테스트 옷장</h2><label class="field">랭킹 목록 JSON 가져오기<input id="testRankingFile" type="file" accept=".json,application/json"></label><p class="hint" id="testRankingStatus" role="status"></p></section><div class="filters" id="ownershipFilters" aria-label="옷장 구분"><button type="button" class="chip" id="ownedTab">내가 가진 옷</button><button type="button" class="chip" id="wishlistTab">사고 싶은 옷</button></div><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="items"></div><button type="button" class="button" id="moreItems" hidden>옷 더 보기</button><section class="home-closet"><div class="cardhead"><h2>머리 스타일 옷장</h2><button class="button" id="addHair">머리 스타일 추가</button></div><button class="text-btn" id="importHair" hidden inert type="button">머리 사진 등록</button><div class="itemgrid" id="hairWardrobe"></div></section></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><button class="text-btn edit-avatar">내 캐릭터 바꾸기</button><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
+<div class="closet-layout"><div class="card closet-panel"><div class="closet-head"><h2>내 픽셀 아이템 <span id="itemCount"></span></h2></div><section id="testWardrobe" class="home-closet" hidden><h2>지그재그 테스트 옷장</h2><label class="field">랭킹 목록 JSON 가져오기<input id="testRankingFile" type="file" accept=".json,application/json"></label><p class="hint" id="testRankingStatus" role="status"></p></section><div class="filters" id="ownershipFilters" aria-label="옷장 구분"><button type="button" class="chip" id="ownedTab">내가 가진 옷</button><button type="button" class="chip" id="wishlistTab">사고 싶은 옷</button></div><div class="filters" id="closetFilters" aria-label="종류별로 보기"></div><div id="closetTools"><span id="sampleCount"></span><button id="restoreSamples" class="text-btn">샘플 복원</button><button id="cleanLegacy" class="text-btn">이전 자료 정리</button></div><div id="items"></div><button type="button" class="button" id="moreItems" hidden>옷 더 보기</button><section class="home-closet"><div class="cardhead"><h2>머리 스타일 옷장</h2><button class="button" id="addHair">머리 스타일 추가</button></div><button class="text-btn" id="importHair" hidden inert type="button">머리 사진 등록</button><div class="itemgrid" id="hairWardrobe"></div></section></div><div class="card fitting"><p class="kicker">FITTING ROOM</p><h2>착용 미리보기</h2><button class="text-btn edit-avatar">내 캐릭터 바꾸기</button><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas><p id="wearInfo" aria-live="polite"></p><a class="button" href="#today">오늘의 코디 보기 <span>→</span></a></div></div></section>
 <section id="diary" hidden><div class="pagehead"><div><p class="kicker"><span class="line"></span> LOOK DIARY</p><h1>코디 기록</h1></div><button class="primary" id="saveToday"><i data-icon="bookmark"></i>오늘 기록하기</button></div><div class="diarygrid"><div class="card diary-card"><div class="cardhead"><h2 id="calendarMonth"></h2><div><button class="quiet-icon" id="prevMonth" aria-label="이전 달">‹</button><button class="quiet-icon" id="nextMonth" aria-label="다음 달">›</button></div></div><div id="calendar"></div></div><div class="card diary-card" id="recordDetail" aria-live="polite"></div></div></section>
 <section id="plans" hidden>
 <div class="pagehead"><h1>코디 계획</h1></div>
@@ -99,12 +99,20 @@
 <p id="shareLookStatus" role="status"></p>
 </dialog>
 <dialog id="widgetDialog"><div class="dialog-head"><h2>위젯 미리보기</h2><button data-close aria-label="닫기">×</button></div><p class="hint">휴대폰 홈 화면을 가정한 웹 미리보기예요.</p><button class="widget" id="widgetDetail"><canvas id="widgetCanvas" aria-hidden="true"></canvas><strong id="widgetTemp"></strong><span id="widgetInfo"></span></button></dialog>
+<dialog id="hemDialog"><div class="dialog-head"><h2 id="hemTitle">기장 수정</h2><button data-close aria-label="닫기">×</button></div>
+<section id="editLength" class="hemBox"></section>
+<div class="actions"><button id="applyLength" class="primary">기장 저장</button><button data-close class="button">취소</button></div></dialog>
+<dialog id="cleanDialog"><div class="dialog-head"><h2>이전 옷장 정리</h2><button data-close aria-label="닫기">×</button></div>
+<p id="cleanCounts"></p>
+<p class="hint">이 기기의 현재 브라우저에서만 삭제됩니다. 삭제 후 복구할 수 없습니다. 지그재그 샘플, 등록 사진이 있는 옷, 사고 싶은 옷, 새로 등록한 자료와 캐릭터 설정은 유지됩니다.</p>
+<div class="actions"><button id="cleanApply" class="primary">표시된 이전 자료 삭제</button><button class="button" data-close>닫기</button></div></dialog>
 <dialog id="importDialog"><div class="dialog-head"><h2 id="importTitle">내 옷 등록</h2><button data-close aria-label="닫기">×</button></div><p class="hint">직접 찍었거나 사용 권한이 있는 옷 사진을 골라 주세요. 원본은 이 기기에서만 처리하고, 옷장에는 축소 사진과 픽셀 아이템을 보관해요.</p>
 <div class="actions"><button id="openAlbum" class="primary"><i data-icon="image"></i>앨범에서 선택</button><button id="openCamera" class="button"><i data-icon="camera"></i>사진 찍기</button></div><input type="file" hidden id="album" accept="image/*"><input type="file" hidden id="camera" capture="environment" accept="image/*">
-<div id="photoWork" hidden><h3>옷 영역 선택</h3><div class="actions"><button class="chip" id="autoPick">자동 분리</button><button class="chip" id="focusPick">선택할 부분 확대</button><button class="button" id="undoFocus" hidden>전체 사진 보기</button><button class="chip" id="tracePick">윤곽 직접 지정</button><button class="button" id="closeOutline" hidden>윤곽 완성</button></div><canvas id="photoCanvas" tabindex="0" aria-label="옷 영역 선택. 방향키로 위치를 옮기고 Enter로 점을 찍으세요."></canvas>
+<div id="photoWork" hidden><h3>옷 영역 선택</h3><div class="actions"><button class="chip" id="autoPick">비슷한 색 선택</button><button class="chip" id="focusPick">선택할 부분 확대</button><button class="button" id="undoFocus" hidden>전체 사진 보기</button><button class="chip" id="tracePick">윤곽 직접 지정</button><button class="button" id="closeOutline" hidden>윤곽 완성</button></div><canvas id="photoCanvas" tabindex="0" aria-label="옷 영역 선택. 방향키로 위치를 옮기고 Enter로 점을 찍으세요."></canvas>
 <div class="resultline"><canvas id="itemOutput" width="32" height="32" role="img" aria-label="분리한 픽셀 아이템"></canvas><div><strong>픽셀 아이템</strong><small id="detectedColor"></small></div></div>
 <div class="twofields"><label class="field">종류<select id="itemCategory"></select></label><label class="field">입기 좋은 날<select id="season"><option value="all">계절 무관</option><option value="mild">선선한 날</option><option value="hot">더운 날</option><option value="cold">추운 날</option><option value="rain">비 오는 날</option></select></label></div>
-<label class="field">아이템 이름<input id="itemName" maxlength="24" placeholder="예) 초록색 니트"></label></div><p id="importStatus" role="status"></p><button class="primary" id="saveItem" disabled>옷장에 저장</button></dialog>
+<label class="field" id="sleeveField">소매 길이<select id="sleeveType"><option value="long">긴팔</option><option value="short">반팔</option><option value="none">민소매</option></select></label>
+<section id="importLength" class="hemBox" hidden></section><label class="field">아이템 이름<input id="itemName" maxlength="24" placeholder="예) 초록색 니트"></label></div><p id="importStatus" role="status"></p><button class="primary" id="saveItem" disabled>옷장에 저장</button></dialog>
 <dialog id="partsDialog"><div class="dialog-head"><h2 id="partsTitle">사진에서 가져오기</h2><button data-close aria-label="닫기">×</button></div>
 <label class="field">사진 한 장<input id="partsFile" type="file" accept="image/*"></label>
 <div id="partsWork" hidden>
@@ -115,5 +123,5 @@
 <p id="partsSummary"></p><button class="button" id="redrawAvatar" hidden>기준 그림체로 다시 그리기 (CPU)</button><button class="button" id="clearParts">선택 초기화</button>
 </div><p id="partsStatus" role="status"></p><button class="primary" id="partsApply" disabled>선택한 부분 적용</button></dialog>
 <dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
-<script type="module" src="./app120.js?v=profile-1"></script>
+<script type="module" src="./app120.js?v=zig37"></script>
 </body></html>

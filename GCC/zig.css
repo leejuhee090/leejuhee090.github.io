@@ -1,0 +1,44 @@
+.hemBox{background:#f5f7fa;padding:14px;border:1px solid #dae0e6;border-radius:16px;margin:14px 0;color:#26303e}
+.hemHeader,.hemScale{display:flex;justify-content:space-between;align-items:center;gap:4px;position:relative}.hemHeader output{color:#af3047;font-weight:700;font-size:14px}
+.hemGrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:center;margin-top:8px}
+.hemLook,.hemPhoto{display:block;image-rendering:auto;width:100%;height:auto;background:white;border-radius:10px}
+.hemSteps{display:flex;gap:5px;flex-wrap:wrap}.hemSteps button{font-size:12px;padding:6px 10px}.hemSteps button[aria-pressed=true]{background:#234e43;color:white}
+.hemBox input[type=range]{width:100%;height:31px;accent-color:#ba354d;margin:3px 0;cursor:pointer}
+.hemScale{font-size:12px}.hemScale span:nth-child(2){position:absolute;left:40%;transform:translateX(-50%)}
+.hemBox details{margin-top:12px}.hemBox summary{font-weight:700;cursor:pointer;font-size:14px}
+.hemPhoto{width:auto;height:auto;max-width:100%;max-height:52vh;margin:8px auto;cursor:crosshair;touch-action:manipulation}
+.hemHint{font-size:13px;font-weight:600;color:#265447}
+.hemBox .hint{font-size:12px;line-height:1.55}
+#items .piece{display:flex;flex-direction:column;gap:5px;background:#fff;border-color:#e6e5e2;align-items:stretch;border-radius:15px;padding:10px}
+#items .piece canvas{background:#f6f6f8;height:120px;border-radius:10px}
+#items .piece .actions{margin-top:auto;gap:4px;display:flex;flex-wrap:wrap}
+#items .piece h3{font-size:14px;margin:0;line-height:1.45}
+#items .piece small{font-size:11px;line-height:1.55}
+#items .piece .purchase,.purchase{display:block;overflow-wrap:anywhere;color:#635960;font-size:12px;margin-bottom:4px}
+#items .piece:has([aria-pressed=true]){border-color:#415e55;box-shadow:inset 0 0 0 1px #415e55}
+#items .piece .actions .chip:last-child{background:white;color:#655b5b;border:0;margin-left:auto}
+#items .piece .actions button{padding:6px 7px}
+#wardrobe .fitting{position:sticky;top:76px;z-index:3;background:white}
+#wardrobe #fittingCanvas{image-rendering:auto;height:auto;max-height:330px}
+canvas[data-personal]{image-rendering:auto!important}
+#items{grid-template-columns:repeat(auto-fill,minmax(min(164px,100%),1fr))}
+#closetTools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+#closetTools button{font-size:12px}
+#sampleCount{font-size:12px;color:#61666e}
+#cleanDialog p{line-height:1.6}
+#cleanApply{background:#992d42;border-color:#992d42}
+#hemDialog{max-width:min(490px,96vw)}
+#hemDialog .hemBox{margin:5px 0}
+#wardrobe .fitting .actions{justify-content:center}
+#wearInfo{font-size:12px;margin:0;overflow-wrap:anywhere}
+@media(max-width:820px){
+ #wardrobe .fitting{top:0;grid-row:1;display:grid;grid-template-columns:45% 1fr;align-items:center;padding:9px;gap:4px;box-shadow:0 4px 10px #1231}
+ #wardrobe #fittingCanvas{max-height:145px;margin:0;grid-row:1/5;grid-column:1;border:0;object-fit:contain;align-self:center}
+ #wardrobe .fitting .kicker{display:none}
+ #wardrobe .fitting h2,#wardrobe .fitting a,#wardrobe .fitting button,#wardrobe .fitting #wearInfo{grid-column:2;margin:0;font-size:12px;padding:3px}
+ #wardrobe .fitting a{padding:7px 2px}
+ #items{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #items .piece{padding:7px}#items .piece canvas{height:95px}
+ #items .piece h3{font-size:13px}#items .piece .actions button{padding:5px 6px}
+}
+@media(max-width:480px){.hemGrid{gap:7px}.hemBox{padding:8px}.hemSteps button{padding:5px}.hemHeader output{font-size:12px}.hemGrid .hint{font-size:11px}}

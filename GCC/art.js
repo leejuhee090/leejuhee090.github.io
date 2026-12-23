@@ -1,4 +1,4 @@
-import {drawFittedGarment} from './fitted-garments.js?v=avatar-fit';
+import {drawFittedGarment} from './fitted-garments.js?v=zig37';
 const croppedItems=new WeakMap();
 function inkBounds(image, surface) {
   if (croppedItems.has(image)) return croppedItems.get(image);
@@ -106,19 +106,24 @@ export async function loadItemImages(items) {
     const img=new Image();img.src=item.sprite;await img.decode();photos.set(item.sprite,img);
   }));
 }
-const fittedGarmentCache=new Map();
-function fittedGarment(item){
-  if(!item.id?.startsWith('photo-'))return null;
-  if(!fittedGarmentCache.has(item.id)){
-    fittedGarmentCache.set(item.id,drawFittedGarment(item,surface,brush,tone));
-  }
-  return fittedGarmentCache.get(item.id);
-}
 export function drawThumb(canvas,item) {
+  const fitted=drawFittedGarment(item,surface)||(item.createdVersion>=37&&photos.get(item.sprite));
+  if(fitted){
+    canvas.width=248;canvas.height=228;
+    const context=canvas.getContext('2d'),b=inkBounds(fitted,surface);
+    if(!b)return;
+    if(item.id==='photo-jewelry-2'){
+      for(let i=0;i<2;i++)context.drawImage(fitted,(i?415:91)-fitted.left,353-fitted.top,44,48,i?117:3,38,128,149)
+      canvas.style.imageRendering='auto';return
+    }
+    const scale=Math.min(216/b[2],196/b[3]),w=b[2]*scale,h=b[3]*scale;
+    context.imageSmoothingQuality='high';
+    context.drawImage(fitted,...b,(248-w)/2,(228-h)/2,w,h);
+    canvas.style.imageRendering='auto';return;
+  }
   canvas.width=40;canvas.height=38;
   const {ctx}=brush(canvas);
-  const fitted=fittedGarment(item);
-  const sprite=fitted||itemSprite(item);
+  const sprite=itemSprite(item);
   const bounds=inkBounds(sprite,surface);
   if(!bounds)return;
   const [, ,width,height]=bounds;

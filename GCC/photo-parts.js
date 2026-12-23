@@ -1,5 +1,5 @@
-import {surface} from './art.js?v=profile-1';
-import {itemFromMask,selectMask} from './wardrobe.js?v=profile-1';
+import {surface} from './art.js?v=zig37';
+import {itemFromMask,selectMask} from './wardrobe.js?v=zig37';
 
 export function setupPhotoParts({preview,save,saveHair}) {
   const byId=id=>document.getElementById(id);

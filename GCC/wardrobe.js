@@ -1,4 +1,5 @@
-import {categories, surface, tone} from './art.js?v=profile-1';
+import {lengthControl,adjustable} from './hem.js?v=zig37'
+import {categories, surface, tone} from './art.js?v=zig37';
 const $=id=>document.getElementById(id);
 let canvas, imageCanvas, source, mask, selectionPoints=[], mode='auto', generation=0, engineJob, currentSprite;
 let fullPhoto, focusStart;
@@ -55,7 +56,7 @@ function redraw(){
   if(selectionPoints.length){ctx.strokeStyle='#ffdf7b';ctx.lineWidth=Math.max(2,w/130);ctx.beginPath();selectionPoints.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
     ctx.fillStyle='#ffdf7b';selectionPoints.forEach(([x,y])=>ctx.fillRect(x-2,y-2,5,5));}
 }
-function resetResult(){mask=null;currentSprite=null;$('saveItem').disabled=true;$('itemOutput').getContext('2d').clearRect(0,0,32,32);$('detectedColor').textContent='옷을 선택하면 표시됩니다.'}
+function resetResult(){mask=null;currentSprite=null;$('saveItem').disabled=true;$('itemOutput').getContext('2d').clearRect(0,0,144,144);$('detectedColor').textContent='옷을 선택하면 표시됩니다.'}
 export function itemFromMask(source,mask,{preserveDetails=false}={}){
   const {width:w,height:h,data:p}=source;
   let left=w,right=0,top=h,bottom=0,total=0;const colors=new Map();
@@ -105,13 +106,61 @@ export function itemFromMask(source,mask,{preserveDetails=false}={}){
   }
   return {sprite:c.toDataURL('image/png'),color:main,preview:c};
 }
+// The clothing picker only uses local pixel distances and connected components.
+// Photo-part tools are separate. No model is requested when registering an item.
+function fabricMask(photo,x,y){
+ const {width:w,height:h,data}=photo,candidate=new Uint8Array(w*h)
+ const color=[0,1,2].map(k=>{
+  let a=[]
+  for(let j=Math.max(0,y-2);j<=Math.min(h-1,y+2);j++)for(let i=Math.max(0,x-2);i<=Math.min(w-1,x+2);i++)a.push(data[4*(j*w+i)+k])
+  return a.sort((a,b)=>a-b)[a.length>>1]
+ })
+ for(let i=0;i<w*h;i++){
+  if(data[i*4+3]<90)continue
+  const r=data[4*i]-color[0],g=data[4*i+1]-color[1],b=data[4*i+2]-color[2]
+  const light=(r+2*g+b)/4
+  if(Math.abs(light)<53&&Math.abs(r-g)+Math.abs(g-b)+Math.abs(r-b)<73)candidate[i]=1
+ }
+ return isolate(candidate,w,h,x,y)
+}
+function isolatedFabric(photo,mask){
+ const {width:w,height:h}=photo
+ const tmp=surface(w,h),g=tmp.getContext('2d')
+ const pixels=g.createImageData(w,h)
+ pixels.data.set(photo.data)
+ let x0=w,y0=h,x1=0,y1=0
+ for(let i=0;i<mask.length;i++){
+  if(!mask[i]){pixels.data[4*i+3]=0;continue}
+  let x=i%w,y=~~(i/w)
+  x0=Math.min(x,x0);y0=Math.min(y,y0);x1=Math.max(x,x1);y1=Math.max(y,y1)
+ }
+ g.putImageData(pixels,0,0)
+ const bw=x1-x0+1,bh=y1-y0+1,k=Math.min(1,300/Math.max(bw,bh))
+ const piece=surface(Math.max(1,Math.round(bw*k)),Math.max(1,Math.round(bh*k)))
+ const p=piece.getContext('2d')
+ p.imageSmoothingQuality='high';p.drawImage(tmp,x0,y0,bw,bh,0,0,piece.width,piece.height)
+ return piece
+}
+let lengths
+function updateLength(clear=false){
+ const cat=$('itemCategory').value
+ $('sleeveField').hidden=!['top','outer','dress'].includes(cat)
+ lengths.show(fullPhoto?{cat,sleeve:$('sleeveType').value,color:currentSprite?.color||'#939bad',preview:currentSprite?.preview}:null,fullPhoto,clear)
+}
+
 function finish(next){
   if(!next){message('옷을 찾지 못했어요. 옷 안쪽을 다시 누르거나 윤곽을 직접 지정해 주세요.');return}
   mask=next;currentSprite=itemFromMask(source,mask,{preserveDetails:true});
   if(!currentSprite){resetResult();message('선택 영역이 너무 작아요. 다시 선택해 주세요.');redraw();return}
-  const out=$('itemOutput').getContext('2d');out.clearRect(0,0,32,32);out.drawImage(currentSprite.preview,0,0);
+  currentSprite.preview=isolatedFabric(source,mask)
+  currentSprite.sprite=currentSprite.preview.toDataURL('image/webp',.91)
+  updateLength()
+  const out=$('itemOutput').getContext('2d'),piece=currentSprite.preview;
+  out.canvas.width=144;out.canvas.height=144
+  const k=Math.min(136/piece.width,136/piece.height)
+  out.drawImage(piece,(144-piece.width*k)/2,(144-piece.height*k)/2,piece.width*k,piece.height*k);
   $('detectedColor').textContent='대표색 '+currentSprite.color.toUpperCase();$('saveItem').disabled=false;
-  selectionPoints=[];redraw();message('옷의 윤곽과 배색을 아이템으로 그렸어요. 종류와 이름을 확인해 주세요.');
+  selectionPoints=[];redraw();message('선택한 부분을 확인하세요. 필요하면 윤곽을 직접 지정해 주세요.');
 }
 async function pick(x,y){
   if(!source)return;
@@ -129,9 +178,9 @@ async function pick(x,y){
     return;
   }
   if(mode==='trace'){selectionPoints.push([x,y]);$('closeOutline').disabled=selectionPoints.length<3;redraw();return}
-  const token=++generation;resetResult();redraw();message('옷의 윤곽을 찾고 있어요. 처음에는 모델을 불러옵니다.');
+  const token=++generation;resetResult();redraw();message('사진에서 이어지는 색 영역을 찾고 있어요.');
   try{
-    const result=await selectMask(imageCanvas,x,y);
+    const result=fabricMask(source,x,y);
     if(token===generation)finish(result);
   }catch{if(token===generation){setMode('trace');message('자동 분리를 실행할 수 없어요. 옷 둘레를 차례로 누른 뒤 윤곽 완성을 선택해 주세요.')}}
 }
@@ -152,11 +201,15 @@ async function chooseFile(file) {
     const image=new Image();image.src=url;await image.decode();if(token!==generation)return;
     const k=Math.min(1,600/Math.max(image.width,image.height));canvas.width=Math.max(1,Math.round(image.width*k));canvas.height=Math.max(1,Math.round(image.height*k));
     imageCanvas=surface(canvas.width,canvas.height);const g=imageCanvas.getContext('2d',{willReadFrequently:true});g.drawImage(image,0,0,canvas.width,canvas.height);
-    fullPhoto=imageCanvas;showPhoto(fullPhoto);$('undoFocus').hidden=true;$('photoWork').hidden=false;$('itemName').value='';setMode('auto');
+    $('sleeveType').value='long';fullPhoto=imageCanvas;showPhoto(fullPhoto);updateLength(true);$('undoFocus').hidden=true;$('photoWork').hidden=false;$('itemName').value='';setMode('auto');
   }catch{if(token===generation)message('이 사진을 열 수 없어요. JPEG, PNG 또는 WebP 사진을 선택해 주세요.')}
   finally{URL.revokeObjectURL(url)}
 }
-export function setupImport(onSave){
+export function setupImport(onSave,read){
+  lengths=lengthControl($('importLength'),read)
+  $('itemCategory').onchange=()=>updateLength(true)
+  $('sleeveType').onchange=()=>updateLength()
+
   canvas=$('photoCanvas');$('itemCategory').replaceChildren(...Object.entries(categories).map(([k,v])=>new Option(v,k)));
   for(const id of ['camera','album'])$(id).onchange=e=>{chooseFile(e.target.files[0]);e.target.value=''};
   canvas.onclick=e=>{const r=canvas.getBoundingClientRect();pick(Math.max(0,Math.min(canvas.width-1,Math.floor((e.clientX-r.left)*canvas.width/r.width))),Math.max(0,Math.min(canvas.height-1,Math.floor((e.clientY-r.top)*canvas.height/r.height))))};
@@ -170,6 +223,8 @@ export function setupImport(onSave){
   $('autoPick').onclick=()=>setMode('auto');$('tracePick').onclick=()=>setMode('trace');
   $('closeOutline').onclick=()=>{if(selectionPoints.length<3)return;const c=surface(canvas.width,canvas.height),ctx=c.getContext('2d');ctx.beginPath();selectionPoints.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();const data=ctx.getImageData(0,0,c.width,c.height).data;finish(Uint8Array.from({length:c.width*c.height},(_,i)=>data[i*4+3]>127?1:0));$('closeOutline').disabled=true};
   $('saveItem').onclick=async()=>{if(!currentSprite||$('saveItem').disabled)return;$('saveItem').disabled=true;const cat=$('itemCategory').value;const item={id:crypto.randomUUID(),cat,name:$('itemName').value.trim()||'내 '+categories[cat],color:currentSprite.color,sprite:currentSprite.sprite};
+    if(adjustable(cat))item.hemPct=lengths.value();
+    if(!$('sleeveField').hidden)item.sleeve=$('sleeveType').value
     if(fullPhoto){
       const scale=Math.min(1,240/Math.max(fullPhoto.width,fullPhoto.height));
       const photo=surface(Math.max(1,Math.round(fullPhoto.width*scale)),Math.max(1,Math.round(fullPhoto.height*scale)));
@@ -177,5 +232,5 @@ export function setupImport(onSave){
       item.photo=photo.toDataURL('image/webp',.76);
     }
     try{await onSave(item)}finally{if(currentSprite)$('saveItem').disabled=false}};
-  $('importDialog').addEventListener('close',()=>{generation++;source=null;imageCanvas=null;fullPhoto=null;focusStart=null;selectionPoints=[];currentSprite=null;mask=null;canvas.width=1;canvas.height=1;$('photoWork').hidden=true;$('saveItem').disabled=true;message('');cursor=[.5,.5]});
+  $('importDialog').addEventListener('close',()=>{generation++;source=null;imageCanvas=null;fullPhoto=null;lengths.show(null);focusStart=null;selectionPoints=[];currentSprite=null;mask=null;canvas.width=1;canvas.height=1;$('photoWork').hidden=true;$('saveItem').disabled=true;message('');cursor=[.5,.5]});
 }

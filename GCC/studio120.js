@@ -1,27 +1,5 @@
-import {drawFittedGarment} from './fitted-garments.js?v=avatar-fit'
-import {tone as shadeFabric} from './art.js?v=profile-1'
-function brush(c) {
-  const ctx=c.getContext('2d'); ctx.imageSmoothingEnabled=false;
-  const box=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
-  function poly(points,color) {
-    const ys=points.map(p=>p[1]);
-    for(let y=Math.min(...ys);y<Math.max(...ys);y++) {
-      const xs=[]; const cy=y+.5;
-      for(let i=0;i<points.length;i++) {
-        const a=points[i], b=points[(i+1)%points.length];
-        if((a[1]>cy)!==(b[1]>cy)) xs.push(a[0]+(cy-a[1])*(b[0]-a[0])/(b[1]-a[1]));
-      }
-      xs.sort((a,b)=>a-b);
-      for(let i=0;i<xs.length;i+=2){const x=Math.ceil(xs[i]-.5);box(x,y,Math.ceil(xs[i+1]-.5)-x,1,color)}
-    }
-  }
-  function line(x,y,x1,y1,color) {
-    const n=Math.max(Math.abs(x-x1),Math.abs(y-y1),1);
-    for(let i=0;i<=n;i++) box(Math.round(x+(x1-x)*i/n),Math.round(y+(y1-y)*i/n),1,1,color);
-  }
-  return {ctx,box,poly,line};
-}
-import {itemSprite,surface} from './art.js?v=profile-1'
+import {drawFittedGarment,design,hemY} from './fitted-garments.js?v=zig37'
+import {itemSprite,surface} from './art.js?v=zig37'
 const make=surface,ctx=c=>c.getContext('2d',{willReadFrequently:true}),clamp=(a,b,t)=>Math.max(a,Math.min(b,t))
 const button=(s,fn)=>{let b=document.createElement('button');b.textContent=s;b.onclick=fn;return b}
 const img=async src=>{let i=new Image();i.src=src;await i.decode();return i}
@@ -53,21 +31,47 @@ function tinted(i,back){
 function paintHat(p,o){if(o?.hat){const s=itemSprite(o.hat),b=inkBounds(s,surface);if(b)p.drawImage(s,...b,99,4,352,179)}}
 function paintClothes(p,o){
  bodyTone()
- p.drawImage(o.outer||o.top||o.dress||o.set?pieces.torso:portrait,0,0)
- const wear=(k,x,y,w,h)=>{
- const item=o[k];if(!item)return
- const s=drawFittedGarment(item,surface,brush,shadeFabric)||itemSprite(item),b=inkBounds(s,surface)
- if(b)p.drawImage(s,...b,x,y,w,h)
+ const layer=o.outer||o.dress||o.set||o.top
+ const shortSleeve=layer?.id==='photo-dress-5'||['short','none'].includes(layer?.sleeve)
+ p.drawImage(layer&&!shortSleeve?pieces.torso:portrait,0,0)
+ function wear(k,x,y,w,h,partial){
+  const item=o[k];if(!item)return
+  const fabric=item.preview||(item.createdVersion>=37&&item.sprite&&['top','skirt','dress','outer'].includes(k)?itemSprite(item):null)
+  const fitted=drawFittedGarment(item,surface,partial,fabric)
+  if(fitted){p.drawImage(fitted,fitted.left,fitted.top);return}
+  const s=item.preview||itemSprite(item),b=inkBounds(s,surface)
+  if(!b)return
+  if(['skirt','dress'].includes(k)&&item.hemPct!=null){
+   const end=hemY(item.hemPct)
+   if(k==='dress'){
+    // Keep the top and sleeves stable as the lower panel changes length.
+    const [l,t,bw,bh]=b,cut=Math.max(1,Math.min(bh-1,Math.round(bh*.42)))
+    p.drawImage(s,l,t,bw,cut,x,y,w,560-y)
+    p.drawImage(s,l,t+cut,bw,bh-cut,x,559,w,end-559)
+    return
+   }
+   h=end-y
+  }
+  p.drawImage(s,...b,x,y,w,h)
+ }
+ if((design(layer)||layer?.sleeve)&&!shortSleeve&&layer.id!=='photo-outer-5'){
+  for(const x of [139,357])p.drawImage(portrait,x,594,54,62,x,590,54,62)
+ }else if(!o.outer&&o.top?.style==='street-shirt'){
+  for(const x of [134,365])p.drawImage(portrait,x,596,51,61,x+2,545,48,52)
  }
  wear('shoes',175,729,200,93)
- wear('bottom',177,565,196,204);wear('skirt',164,555,222,171)
- if(!o.outer&&o.top?.style==='street-shirt'){
-   for(let x of [134,365])p.drawImage(portrait,x,596,51,61,x+2,545,48,52)
+ wear('bottom',177,565,196,204);wear('skirt',164,550,222,176)
+ if(!o.outer){
+  wear('top',131,411,288,195)
+  if(design(o.top)&&[2,3].includes(design(o.skirt))){
+   p.save();p.beginPath();p.rect(193,549,164,53);p.clip();wear('skirt');p.restore()
+  }
  }
- wear('top',131,411,288,195);wear('set',133,409,284,318);wear('dress',133,409,284,318)
+ wear('set',133,409,284,318)
+ wear('dress',133,409,284,318,o.outer?'skirt':'full')
  wear('outer',124,402,302,220);wear('bag',340,496,112,131)
- wear('jewelry',244,430,62,58);wear('scarf',179,407,192,68)
- wear('accessory',366,440,131,166)
+ if(o.jewelry?.id!=='photo-jewelry-2')wear('jewelry',244,430,62,58)
+ wear('scarf',179,407,192,68);wear('accessory',366,440,131,166)
 }
 // Both the editor draft and every full-body surface use this compositor.
 function paintCharacter(p,o,a,layer){
@@ -76,6 +80,7 @@ function paintCharacter(p,o,a,layer){
  else paintClothes(p,o)
  p.drawImage(tinted(head,false),0,0)
  features(p,chosen)
+ if(o.jewelry?.id==='photo-jewelry-2'){const studs=drawFittedGarment(o.jewelry,surface);p.drawImage(studs,studs.left,studs.top)}
  paintHat(p,o)
  for(const [k,x] of [['coffee',112],['bag',334]]){
   const part=a?.photoParts?.[k]

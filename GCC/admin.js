@@ -1,1 +1,1 @@
-import './admin120.js?v=profile-1';
+import './admin120.js?v=zig37';

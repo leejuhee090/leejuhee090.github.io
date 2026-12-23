@@ -68,15 +68,13 @@
 <dialog id="settingsDialog"><div class="dialog-head"><h2>설정</h2><button data-close aria-label="닫기">×</button></div><label class="field">친구 이름<input id="friendInput" maxlength="14" placeholder="나의 픽셀 친구"></label>
 <label class="field">오늘의 메시지<select id="noteMode"><option value="good">오늘의 좋은 말</option><option value="fortune">오늘의 운세</option><option value="off">표시 끄기</option></select></label><label class="field" id="pointField">코디 포인트 색<select id="pointColor"><option value="auto">날씨에 맞추기</option><option value="#b97055">살구빛 적갈색</option><option value="#668775">세이지 그린</option><option value="#708cab">안개 블루</option><option value="#c9a354">머스터드</option></select></label>
 <fieldset class="avatar-editor"><legend>내 캐릭터</legend>
-<div class="actions"><button class="button edit-avatar" type="button">얼굴·헤어·색상 바꾸기</button><button id="chooseCustomSprite" hidden inert class="button" type="button">캐릭터 이미지 가져오기</button></div>
-<input id="customSpriteFile" type="file" accept="image/*" hidden>
-
+<canvas id="profilePreview" aria-label="내 캐릭터" style="display:block;margin:auto;width:150px;height:auto"></canvas>
+<button class="primary edit-avatar" type="button">내 캐릭터 수정</button>
+<p class="hint">변경한 얼굴과 헤어는 홈, 옷장, 추천, 코디 기록, 즐겨찾기, 위젯에 함께 적용됩니다. 저장한 옷 조합은 유지됩니다.</p>
 <details class="avatar-details"><summary>머리 스타일 설정</summary>
 <label class="field">저장한 머리 스타일<select id="savedHair"></select></label>
 <label class="field">머리 연출<select id="hairFinish"></select></label>
 <button class="button" id="applyHair" type="button">머리 설정 적용</button>
-<button class="button" id="switchAvatar" type="button" hidden>사진 기반 캐릭터로 전환</button>
-<button class="button" id="restoreAvatar" type="button" hidden>올린 캐릭터 이미지로 돌아가기</button>
 <p class="hint" id="hairStatus" role="status"></p>
 </details></fieldset>
 <details class="avatar-editor"><summary>소품과 외형 세부 설정</summary><fieldset class="avatar-editor"><legend>참고 사진 코디</legend>
@@ -86,16 +84,7 @@
 <p class="hint">이 코디는 제공된 참고 사진에서 제작했어요.</p>
 <button class="button" id="applyReference" type="button">선택한 부분 적용</button>
 <button class="button" id="openParts" hidden inert type="button">내 사진에서 가져오기</button></fieldset>
-<fieldset class="avatar-editor" hidden inert><legend>사진으로 픽셀 친구 만들기</legend>
-<label class="field">바꿀 부분<select id="avatarMode"><option value="both">얼굴과 머리</option><option value="face">얼굴만</option><option value="hair">머리만</option></select></label>
-<label class="field">사진 한 장<input id="avatarFile" type="file" accept="image/*"></label>
-<p class="hint" id="avatarHelp" role="status"></p><canvas id="avatarPhoto" hidden aria-label="사진의 얼굴 또는 머리 색을 선택하는 미리보기"></canvas>
-<div id="avatarOptions" hidden>
-
-<label class="field" id="avatarHairField">머리 모양<select id="avatarHairShape"><option value="long">긴 웨이브</option><option value="straight">긴 생머리</option><option value="bob">단발</option><option value="short">짧은 머리</option></select></label>
-<canvas id="avatarPreview" role="img" aria-label="새 픽셀 친구 미리보기"></canvas>
-<button class="button" type="button" id="avatarApply" disabled>외형 적용</button>
-</div></fieldset></details>
+</details>
 <fieldset class="avatar-editor"><legend>코디 추천 시간</legend>
 <label class="field">기상 시간<input id="wakeTime" type="time" required></label>
 <label class="field">보통 나가는 시간 (선택)<input id="leaveTime" type="time"></label>
@@ -125,19 +114,6 @@
 <canvas id="partsPreview" role="img" aria-label="적용 전 캐릭터 미리보기"></canvas>
 <p id="partsSummary"></p><button class="button" id="redrawAvatar" hidden>기준 그림체로 다시 그리기 (CPU)</button><button class="button" id="clearParts">선택 초기화</button>
 </div><p id="partsStatus" role="status"></p><button class="primary" id="partsApply" disabled>선택한 부분 적용</button></dialog>
-<dialog id="characterSetup" aria-labelledby="characterSetupTitle">
-  <div class="setup-heading"><span id="setupStep" class="hint"></span><button id="setupClose" class="button" type="button" hidden>닫기</button></div>
-  <h2 id="characterSetupTitle" tabindex="-1"></h2>
-  <canvas id="characterPreview" role="img" aria-label="내 캐릭터 미리보기"></canvas>
-  <div id="hairLengthStep"><div id="hairLengths" class="setup-options"></div></div>
-  <div id="hairStyleStep" hidden><div id="hairStyles" class="setup-options"></div><label class="field">머리 색<select id="setupHairColor"></select></label></div>
-  <div id="skinStep" hidden>
-    <label class="field" for="skinPalette">피부색 팔레트</label>
-    <input id="skinPalette" type="range" min="0" value="2" step="1">
-    <span id="skinSwatch" aria-hidden="true"></span>
-    <p id="skinTouchHint" role="status" hidden>손가락을 대서 피부색을 확인하세요</p>
-  </div>
-  <div class="setup-actions"><button id="setupBack" class="button" type="button" hidden>이전</button><button id="setupNext" class="primary" type="button">다음</button></div>
-</dialog>
-<script type="module" src="./app120.js"></script>
+<dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
+<script type="module" src="./app120.js?v=profile-1"></script>
 </body></html>

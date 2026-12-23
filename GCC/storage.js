@@ -60,6 +60,13 @@ export async function openState(key, defaults) {
   try { localStorage.removeItem(key); } catch {}
   return {
     initial,
+    readProfile(){
+      return new Promise((resolve,reject)=>{
+        const r=db.transaction('profiles').objectStore('profiles').get(key);
+        r.onsuccess=()=>resolve(r.result);
+        r.onerror=()=>reject(r.error);
+      });
+    },
     update,
     photo(id) {
       return new Promise((resolve,reject) => {
@@ -78,4 +85,21 @@ export async function openState(key, defaults) {
       });
     }
   };
+}
+
+// The sample catalog is a read-only consumer, even before onboarding.
+export async function readAppearance(key){
+ return new Promise(resolve=>{
+  const r=indexedDB.open('pixelday',2);
+  r.onupgradeneeded=()=>r.transaction.abort();
+  r.onerror=r.onblocked=()=>resolve(null);
+  r.onsuccess=()=>{
+   const db=r.result;
+   if(!db.objectStoreNames.contains('profiles')){db.close();return resolve(null)}
+   const req=db.transaction('profiles').objectStore('profiles').get(key);
+   req.onsuccess=()=>resolve({appearance:req.result?.appearance});
+   req.onerror=()=>resolve(null);
+   db.close();
+  };
+ }).catch(()=>null)
 }

@@ -1,11 +1,18 @@
-import {categories, drawThumb, loadItemImages, streetSpriteReady} from './art.js?v=hair-length-fit';
+import {categories, drawThumb, loadItemImages} from './art.js?v=profile-1';
 import {lengths, finishes, tones, hairColors} from './onboarding.js?v=sample-admin';
 
-import {styles,types,moods,drawScene,loadStudio} from './studio120.js';
+import {styles,types,moods,drawScene,loadStudio} from './studio120.js?v=profile-1';
 await loadStudio();
 const byId=id=>document.getElementById(id);
-const defaultFace={shape:'soft',color:'#edbf9d'};
-const defaultHair={shape:'waist',finish:'wave',color:'#755438'};
+import {readAppearance} from './storage.js?v=profile-1';
+const key=new URLSearchParams(location.search).get('profile')==='test'?'pixelday.test.wardrobe.v1':'pixelday.web.v1'
+
+let defaultFace,defaultHair
+function defaults(profile){
+ defaultFace=profile?.appearance?.face||{model:10,color:'#fbc59f'}
+ defaultHair=profile?.appearance?.hair||{model:12,color:'#583932'}
+}
+defaults(await readAppearance(key))
 const defaultLook={
   top:{cat:'top',color:'#738aa8',style:'street-shirt'},
   bottom:{cat:'bottom',color:'#303234',style:'street-pants'},
@@ -37,23 +44,30 @@ function renderHair(){
    if(length&&shape!==length)return
    styles.forEach((name,j)=>{
     const model=i*12+j
-    cards.push(sample('H'+String(model+1).padStart(2,'0')+' '+name,lengths[shape]+' · '+hairColors[color],c=>drawScene(c,defaultLook,null,{face:defaultFace,hair:{model,color}})))
+    cards.push(sample('H'+String(model+1).padStart(2,'0')+' '+name,lengths[shape]+' · '+(hairColors[color]||color),c=>drawScene(c,defaultLook,null,{face:defaultFace,hair:{...defaultHair,model,color,ombre:color===defaultHair.color&&defaultHair.ombre}})))
    })
   })
   byId('hairCards').replaceChildren(...cards)
 }
 options('lengthFilter',[['','모든 길이'],...Object.entries(lengths)]);
-options('hairColorFilter',Object.entries(hairColors));
-byId('hairColorFilter').value=defaultHair.color;
-for(const id of ['lengthFilter','hairColorFilter'])byId(id).addEventListener('change',renderHair);
-await streetSpriteReady;
+function renderProfile(){
+options('hairColorFilter',[[defaultHair.color||'#583932','내 머리색'],...Object.entries(hairColors).filter(([v])=>v!==defaultHair.color)]);
+byId('hairColorFilter').value=defaultHair.color||'#583932';
+byId('faceCards').replaceChildren();
+
+
 renderHair();
 for(let model=0;model<60;model++){
- byId('faceCards').append(sample('F'+String(model+1).padStart(2,'0')+' '+types[Math.floor(model/10)],moods[model%10],c=>drawScene(c,defaultLook,null,{face:{model},hair:{model:12}})))
+ byId('faceCards').append(sample('F'+String(model+1).padStart(2,'0')+' '+types[Math.floor(model/10)],moods[model%10],c=>drawScene(c,defaultLook,null,{face:{...defaultFace,model},hair:defaultHair})))
 }
 byId('skinCards').replaceChildren(...tones.map((color,index)=>sample('피부색 '+(index+1),color.toUpperCase(),
   canvas=>drawScene(canvas,defaultLook,null,{face:{...defaultFace,color},hair:defaultHair}))));
 
+}
+for(const id of ['lengthFilter','hairColorFilter'])byId(id).addEventListener('change',renderHair);
+renderProfile()
+const updates=typeof BroadcastChannel==='function'?new BroadcastChannel('gcc.profile.'+key):null
+if(updates)updates.onmessage=async()=>{defaults(await readAppearance(key));renderProfile()}
 const subset=new Set(['dress','shoes','bag','jewelry']);
 const active=item=>!subset.has(item.cat)||/[12]$/.test(item.id);
 try{

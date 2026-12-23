@@ -1,5 +1,5 @@
 import {drawFittedGarment} from './fitted-garments.js?v=avatar-fit'
-import {tone as shadeFabric} from './art.js?v=hair-length-fit'
+import {tone as shadeFabric} from './art.js?v=profile-1'
 function brush(c) {
   const ctx=c.getContext('2d'); ctx.imageSmoothingEnabled=false;
   const box=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
@@ -21,7 +21,7 @@ function brush(c) {
   }
   return {ctx,box,poly,line};
 }
-import {itemSprite,surface} from './art.js?v=hair-length-fit'
+import {itemSprite,surface} from './art.js?v=profile-1'
 const make=surface,ctx=c=>c.getContext('2d',{willReadFrequently:true}),clamp=(a,b,t)=>Math.max(a,Math.min(b,t))
 const button=(s,fn)=>{let b=document.createElement('button');b.textContent=s;b.onclick=fn;return b}
 const img=async src=>{let i=new Image();i.src=src;await i.decode();return i}
@@ -32,8 +32,8 @@ const valid=(s,f)=>/^#[0-9a-f]{6}$/i.test(s)?s:f
 function restore(a){
  const h=a?.hair||{},f=a?.face||{}
  const length=shapes.indexOf(h.shape)
- head=h.model??((length<0?(h.shape?4:1):length)*12+({straight:1,wave:2,bun:6,pony:7}[h.finish]||0))
- chosen=f.model??10;ombre=!!h.ombre
+ head=Number.isInteger(h.model)&&h.model>=0&&h.model<60?h.model:((length<0?(h.shape?4:1):length)*12+({straight:1,wave:2,bun:6,pony:7}[h.finish]||0))
+ chosen=Number.isInteger(f.model)&&f.model>=0&&f.model<60?f.model:10;ombre=!!h.ombre
  pal=[valid(h.color,'#583932'),valid(f.color,'#fbc59f'),valid(f.iris,'#724332'),valid(h.end,'#c27a65')]
 }
 function settings(){
@@ -69,17 +69,47 @@ function paintClothes(p,o){
  wear('jewelry',244,430,62,58);wear('scarf',179,407,192,68)
  wear('accessory',366,440,131,166)
 }
-export function drawScene(c,o,state,a){
- const saved=[head,chosen,pal,ombre]
- restore(a);const small=c.closest('figure')||c.hasAttribute('aria-hidden');c.width=small?246:615;c.height=small?222:555
- const p=ctx(c);p.scale(c.width/992,c.width/992);p.translate(221,0)
- p.drawImage(tinted(head,true),0,0);paintClothes(p,o||{})
- p.drawImage(tinted(head,false),0,0);features(p,chosen)
+// Both the editor draft and every full-body surface use this compositor.
+function paintCharacter(p,o,a,layer){
+ p.drawImage(tinted(head,true),0,0)
+ if(layer)p.drawImage(layer,0,0)
+ else paintClothes(p,o)
+ p.drawImage(tinted(head,false),0,0)
+ features(p,chosen)
  paintHat(p,o)
  for(const [k,x] of [['coffee',112],['bag',334]]){
- const part=a?.photoParts?.[k];if(part?.sprite&&!o?.[k])p.drawImage(itemSprite({...part,cat:'bag',color:'#544332'}),x,517,106,128)
+  const part=a?.photoParts?.[k]
+  if(!o[k]&&a?.reference?.[k]){
+   if(k==='bag')p.drawImage(itemSprite({cat:'bag',color:'#242126'}),x,517,106,128)
+   else{p.fillStyle='#634333';p.fillRect(x+12,545,51,67);p.fillStyle='#fbf6e8';p.fillRect(x+7,538,61,10);p.fillRect(x+12,563,51,26);p.fillStyle='#463c35';p.fillRect(x+44,513,6,25)}
+  }else if(part?.sprite&&!o[k])p.drawImage(itemSprite({...part,cat:'bag',color:'#544332'}),x,517,106,128)
  }
- ;[head,chosen,pal,ombre]=saved
+}
+export function drawScene(c,o,state,a){
+ const saved=[head,chosen,pal,ombre]
+ try{
+  restore(a)
+  const small=c.closest('figure')||c.hasAttribute('aria-hidden')
+  c.width=small?246:615;c.height=small?222:555
+  const p=ctx(c);p.scale(c.width/992,c.width/992);p.translate(221,0)
+  paintCharacter(p,o||{},a)
+  c.dataset.face=String(chosen);c.dataset.hair=String(head)
+ }finally{[head,chosen,pal,ombre]=saved}
+}
+// Outfit cards bind only the garments. Never cache a profile in a card.
+export function bindCharacter(read){
+ const outfits=new WeakMap()
+ function draw(canvas,outfit){
+  outfits.set(canvas,outfit)
+  canvas.dataset.personal=''
+  drawScene(canvas,outfit,null,read())
+ }
+ function refresh(){
+  for(const c of document.querySelectorAll('canvas[data-personal]')){
+   if(outfits.has(c))draw(c,outfits.get(c))
+  }
+ }
+ return {draw,refresh}
 }
 const croppedItems=new WeakMap();
 function inkBounds(image, surface) {
@@ -169,10 +199,10 @@ function features(p,i){
  p.restore()
 }
 
-let currentLook={}
+let currentLook={},draftBase={}
 function draw(){
  const d=ctx(outfitLayer);d.clearRect(0,0,550,875);paintClothes(d,currentLook)
- const p=ctx(preview);p.clearRect(0,0,550,875);p.drawImage(tinted(head,true),0,0);p.drawImage(outfitLayer,0,0);p.drawImage(tinted(head,false),0,0);features(p,chosen);paintHat(p,currentLook)
+ const p=ctx(preview);p.clearRect(0,0,550,875);paintCharacter(p,currentLook,draftBase,outfitLayer)
  el('now').textContent='F'+num(chosen)+' · '+types[~~(chosen/10)]+' / '+moods[chosen%10]+'　 H'+num(head)+' · '+lens[~~(head/12)]+' / '+styles[head%12]
  for(let t of el('samples').children)t.setAttribute('aria-pressed',+t.dataset.id===(panelMode?head:chosen))
 }
@@ -286,7 +316,7 @@ export function setupOnboarding({read,save,storeHair,look}){
  el('menu').children[0].hidden=only
  el('targets').children[1].hidden=el('targets').children[2].hidden=only
  el('pinBtn').hidden=only
- currentLook=look();draw();openPanel(only||!read()?.face?1:0)
+ draftBase=read();currentLook=look()||{};draw();openPanel(only||!read()?.face?1:0)
  dlg.showModal();dlg.scrollTop=0
  }
 }

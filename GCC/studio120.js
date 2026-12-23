@@ -148,12 +148,12 @@ function paintClothes(p, o) {
   wear('accessory', 366, 440, 131, 166)
 }
 // 설정 화면과 전신 화면에서 레이어 순서를 통일한다.
-function paintCharacter(p, o, a, layer) {
+function paintCharacter(p, o, a, layer, drawFeatures = features) {
   p.drawImage(tinted(head, true), 0, 0)
   if (layer) p.drawImage(layer, 0, 0)
   else paintClothes(p, o)
   p.drawImage(tinted(head, false), 0, 0)
-  features(p, chosen)
+  drawFeatures(p, chosen)
   if (o.jewelry?.id === 'photo-jewelry-2') {
     const studs = drawFittedGarment(o.jewelry, surface)
     p.drawImage(studs, studs.left, studs.top)
@@ -770,3 +770,16 @@ export function setupOnboarding({ read, save, storeHair, look }) {
 }
 
 export { styles, types, moods }
+
+// 비교 화면은 얼굴만 교체한다. 옷, 헤어, 착용 순서는 앱과 같다.
+export function drawFaceStudy(canvas, outfit, appearance, drawFeatures) {
+  const saved = [head, chosen, pal, ombre]
+  try {
+    restore(appearance)
+    canvas.width = 550
+    canvas.height = 875
+    paintCharacter(ctx(canvas), outfitForDisplay(outfit), appearance, null, drawFeatures)
+  } finally {
+    ;[head, chosen, pal, ombre] = saved
+  }
+}

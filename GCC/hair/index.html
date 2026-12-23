@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>헤어 살롱 · PIXEL DAY</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #302537;
+        --pink: #a32b59;
+        --border: #ede4e8;
+      }
+      body {
+        margin: 0;
+        background: #fffcfa;
+        color: var(--ink);
+        font:
+          15px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          'Apple SD Gothic Neo',
+          'Noto Sans CJK KR',
+          sans-serif;
+        letter-spacing: -0.035em;
+        word-break: keep-all;
+      }
+      button,
+      input {
+        cursor: pointer;
+        font: inherit;
+        letter-spacing: inherit;
+        color: inherit;
+        touch-action: manipulation;
+      }
+      button {
+        padding: 0;
+        background: none;
+        border: 0;
+        font-weight: 600;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #b0476a;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.6;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      .wrap {
+        width: min(94%, 1120px);
+        margin: auto;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--border);
+      }
+      .row,
+      nav,
+      .switch,
+      header .wrap,
+      .colors {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .row,
+      header .wrap {
+        justify-content: space-between;
+      }
+      header .wrap {
+        height: 69px;
+      }
+      .logo {
+        font: bold 21px Arial;
+        letter-spacing: -1px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .logo b {
+        font: 800 11px Arial;
+        letter-spacing: 1px;
+        background: #ffebee;
+        color: var(--pink);
+        padding: 6px 10px;
+        border-radius: 7px;
+      }
+      #download {
+        background: var(--ink);
+        color: white;
+        font-weight: 600;
+        border-radius: 24px;
+        padding: 11px 18px;
+        font-size: 14px;
+      }
+      #download span {
+        font-size: 17px;
+        margin-right: 4px;
+      }
+      h1 {
+        font-size: clamp(25px, 3.5vw, 33px);
+        letter-spacing: -0.06em;
+      }
+      p,
+      small {
+        color: #756576;
+        font-size: 14px;
+      }
+      .intro {
+        margin: 32px 0 18px;
+      }
+      .intro p {
+        margin-top: 4px;
+      }
+      .switch {
+        background: #f2ebec;
+        border-radius: 24px;
+        padding: 4px;
+        gap: 0;
+      }
+      .switch button {
+        border-radius: 20px;
+        padding: 9px 17px;
+        font-size: 14px;
+        color: #6f5e69;
+      }
+      .switch [aria-pressed='true'] {
+        background: white;
+        box-shadow: 0 2px 6px #51394717;
+        color: var(--pink);
+      }
+      #methods,
+      #catalog {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+      }
+      #methods button {
+        border-radius: 20px;
+        background: var(--bg);
+        padding: 3px 6px 13px;
+        position: relative;
+        transition: box-shadow 0.18s;
+      }
+      #methods canvas {
+        width: 88%;
+        margin: auto;
+      }
+      #methods button[aria-pressed='true'] {
+        box-shadow: 0 0 0 2px #a32b59;
+      }
+      #methods button[aria-pressed='true']:after {
+        content: '✓';
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        color: white;
+        border-radius: 50%;
+        background: var(--pink);
+        width: 23px;
+        line-height: 23px;
+        font-size: 14px;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+      }
+      .toolbar {
+        margin: 34px 0 16px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      h2 {
+        letter-spacing: -0.05em;
+        font-size: 24px;
+      }
+      h2 b {
+        font: bold 16px Arial;
+        color: var(--pink);
+        margin-left: 5px;
+      }
+      .colors {
+        gap: 9px;
+      }
+      .colors button,
+      .custom {
+        height: 29px;
+        width: 29px;
+        border-radius: 50%;
+        background: var(--color);
+        box-shadow: inset 0 0 0 1px #16082518;
+        display: block;
+      }
+      .colors [aria-pressed='true'],
+      .custom.active {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      .custom {
+        background: conic-gradient(#ff8b9d, #ffdb85, #a5dfab, #98cdff, #cb90ff, #ff8b9d);
+        position: relative;
+        overflow: hidden;
+      }
+      .custom:after {
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        background: white;
+        content: '+';
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        pointer-events: none;
+      }
+      input {
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .custom:focus-within {
+        outline: 2px solid var(--pink);
+      }
+      nav {
+        margin-bottom: 18px;
+        gap: 6px;
+      }
+      nav button {
+        border-radius: 22px;
+        padding: 9px 15px;
+        border: 1px solid var(--border);
+        background: white;
+        font-size: 14px;
+      }
+      nav [aria-pressed='true'] {
+        background: var(--ink);
+        color: white;
+      }
+      .card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+        text-align: left;
+        position: relative;
+        box-shadow: 0 3px 9px #8f4b5c05;
+      }
+      .card[aria-current='true'] {
+        border-color: var(--pink);
+        box-shadow: 0 0 0 1px var(--pink);
+      }
+      .photo {
+        display: block;
+        background: linear-gradient(150deg, #ffffff80, transparent), var(--bg);
+        padding: 5px 5px 0;
+      }
+      .caption {
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .caption b {
+        font: bold 12px Arial;
+        color: #97677a;
+      }
+      .caption:after {
+        content: '↗';
+        margin-left: auto;
+        font-size: 15px;
+        color: #a78a98;
+      }
+      footer {
+        margin: 30px auto 48px;
+        text-align: center;
+        color: #776779;
+        font-size: 13px;
+      }
+      dialog {
+        width: min(440px, 94vw);
+        border: 0;
+        border-radius: 25px;
+        padding: 18px;
+        max-height: 95dvh;
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #22192794;
+      }
+      dialog .row button {
+        font-size: 24px;
+        min-width: 40px;
+        height: 40px;
+        background: #f6f1f4;
+        border-radius: 28px;
+      }
+      dialog h2 {
+        font-size: 21px;
+      }
+      #detail {
+        display: block;
+        width: 100%;
+        margin: 10px auto 14px;
+        background: var(--bg);
+        border-radius: 18px;
+      }
+      #detail canvas {
+        width: 100%;
+        max-height: 51dvh;
+        object-fit: contain;
+      }
+      #modalModes {
+        display: flex;
+        gap: 4px;
+        margin: 10px auto;
+      }
+      #modalModes button {
+        font-size: 14px;
+        flex: 1;
+        border-radius: 12px;
+        padding: 11px 1px;
+        background: #f5f0f2;
+      }
+      #modalModes [aria-pressed='true'] {
+        color: white;
+        background: var(--pink);
+      }
+      dialog .row #toggle {
+        font-size: 15px;
+        padding: 0 20px;
+      }
+      #loading {
+        margin: 20px 0;
+      }
+      @media (hover: hover) {
+        .card:hover,
+        #methods button:hover {
+          box-shadow: 0 0 0 2px #cc819c;
+        }
+      }
+      @media (max-width: 880px) {
+        #catalog {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        #methods {
+          gap: 8px;
+        }
+      }
+      @media (max-width: 680px) {
+        .wrap {
+          width: 92%;
+        }
+        header .wrap {
+          height: 60px;
+        }
+        .logo {
+          font-size: 16px;
+          gap: 5px;
+        }
+        .logo b {
+          font-size: 9px;
+          padding: 5px 6px;
+        }
+        #download {
+          font-size: 12px;
+          padding: 8px 12px;
+        }
+        #download span {
+          font-size: 13px;
+        }
+        .intro {
+          flex-direction: column;
+          align-items: stretch;
+          margin: 18px 0 12px;
+        }
+        p,
+        small {
+          font-size: 13px;
+        }
+        .switch button {
+          flex: 1;
+          padding: 7px 10px;
+          font-size: 13px;
+        }
+        #methods {
+          gap: 5px;
+        }
+        #methods button {
+          padding: 5px 0 9px;
+          border-radius: 11px;
+          font-size: 12px;
+        }
+        #methods canvas {
+          width: 100%;
+        }
+        #methods button[aria-pressed='true']:after {
+          top: -5px;
+          right: -4px;
+          width: 16px;
+          line-height: 16px;
+          font-size: 11px;
+        }
+        .toolbar {
+          margin: 21px 0 12px;
+          gap: 10px;
+        }
+        .toolbar .switch {
+          order: 2;
+        }
+        .colors {
+          order: 3;
+          width: 100%;
+          justify-content: center;
+          gap: 14px;
+          padding: 8px 0;
+        }
+        .colors button,
+        .custom {
+          width: 25px;
+          height: 25px;
+        }
+        nav {
+          gap: 4px;
+          margin-bottom: 12px;
+        }
+        nav button {
+          flex: 1;
+          padding: 8px 1px;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+        #catalog {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+        h2 b {
+          font-size: 14px;
+        }
+        .caption {
+          padding: 10px 9px;
+          font-size: 13px;
+          gap: 6px;
+        }
+        .card {
+          border-radius: 15px;
+        }
+      }
+      @media (max-width: 370px) {
+        .caption:after {
+          display: none;
+        }
+        .colors {
+          gap: 10px;
+        }
+        .logo b {
+          display: none;
+        }
+        #modalModes button {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="logo">
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#bc4464" d="M2 4h4v2h4v3h4V6h4V4h4v3h2v10h-2v2h-5v-2h-3v-2h-4v2H7v2H2v-2H0V7h2z" />
+            <path fill="#ffd5e1" d="M4 9h4v2H4zm12 0h4v2h-4zm-6 2h4v2h-4z" /></svg
+          >PIXEL DAY <b>HAIR SALON</b>
+        </div>
+        <button id="download" disabled><span>↓</span> 시안 25종 저장</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row intro">
+        <div>
+          <h1>머리 그림체 비교</h1>
+          <p id="tip">같은 머리를 다섯 가지 방식으로 그렸어요.</p>
+        </div>
+        <div class="switch" id="face" role="group" aria-label="얼굴"></div>
+      </div>
+      <p role="status" id="loading">헤어 시안을 준비하고 있어요…</p>
+      <div id="methods" role="group" aria-label="그림체"></div>
+      <div class="row toolbar">
+        <h2>헤어스타일 <b id="count">25</b></h2>
+        <div class="colors" id="colors" role="group" aria-label="머리색"></div>
+        <div class="switch" id="size" role="group" aria-label="크기"></div>
+      </div>
+      <nav id="filter" aria-label="묶기 전 기장"></nav>
+      <section id="catalog" aria-label="헤어스타일 목록"></section>
+      <footer>
+        <button id="saveArt" style="color: var(--pink); margin-bottom: 16px">그림체 5종 비교표 저장 ↓</button
+        ><br />기장은 머리를 풀었을 때 기준입니다. 시안을 눌러도 앱의 캐릭터는 바뀌지 않아요.
+      </footer>
+    </main>
+    <dialog aria-labelledby="name">
+      <div class="row">
+        <h2 id="name"></h2>
+        <button id="close" aria-label="닫기">×</button>
+      </div>
+      <button id="detail" aria-label="얼굴과 전신 전환"></button>
+      <div id="modalModes" role="group" aria-label="그림체"></div>
+      <div class="row">
+        <button id="prev" aria-label="이전 머리">‹</button><button id="toggle"></button
+        ><button id="next" aria-label="다음 머리">›</button>
+      </div>
+    </dialog>
+    <script type="module" src="./gallery.js"></script>
+  </body>
+</html>

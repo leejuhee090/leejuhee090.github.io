@@ -1605,6 +1605,7 @@ const openCharacterSetup = setupOnboarding({
       }))
     )
       return false
+    $('changeHomeAvatar').textContent = '내 캐릭터 바꾸기'
     const waitingLook = pendingTryOn
     pendingTryOn = null
     if (waitingLook) fitPreview(waitingLook)
@@ -1625,7 +1626,7 @@ $('characterSetup').addEventListener('close', () => {
 })
 if (location.hash === '#wardrobe/cleanup') history.replaceState(null, '', '#wardrobe')
 else if (pageRoute() !== 'channel' && !hasAvatar(activeAppearance()) && !data.onboardingComplete)
-  openCharacterSetup()
+  $('changeHomeAvatar').textContent = '내 캐릭터 만들기'
 
 if (updates)
   updates.onmessage = async (event) => {

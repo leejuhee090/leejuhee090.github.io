@@ -24,6 +24,8 @@ node GCC/tools/check.mjs
 
 ## 01 · 본인 아이폰 외부 연결
 
+운영 GCC 상단 로그인은 브라우저의 로컬 프로필 잠금이다. 아래 외부 연결은 별도 초대 링크에서 시험한다. [탭과 패스키 검사](development.md)도 아이폰에서 따로 확인한다.
+
 담당 현우. 아직 실제 맥북과 휴대폰 연결은 미검증이다. 개발환경을 macOS로 오인하지 않는다. 맥에서 같은 프로젝트를 로컬로 열고 해당 폴더의 터미널 사용 권한을 받아야 한다.
 
 [Cloudflare 공식 이메일 제한 안내](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/#restrict-access-by-email) · [실행 및 차단 검사](../lab/PixelDay-Phone/README.md)

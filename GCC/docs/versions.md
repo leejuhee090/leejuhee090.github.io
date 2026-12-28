@@ -19,6 +19,7 @@
 | 25 | [영역 분리](../lab/segmentation/README.md), [회귀 검사 원본](../lab/legacy/), [화면 캡처](../lab/flows/capture.py) | 보관용. 오래된 로컬 경로와 당시 화면 구조를 먼저 확인한다 |
 | 26–27 | [작업 시작](../START.md), [다음 지시](NEXT.md), [팀 운영](team.md) | 문서 검사, 로컬 훅, 테스트와 주간 검수 절차 |
 | 28 | [본인 휴대폰 시험](../lab/PixelDay-Phone/README.md) | 이메일 PIN 필수, id01 전용, 내장 샘플 1장. 실제 외부 접속 확인 대기 |
+| 29 | [GCC](../index.html) · [탭과 로그인](../navigation.js) | 기존 홈에 하단 3탭과 브라우저 패스키를 연결했다. 맥북 초대 계정은 별도다. |
 
 ## 보관 원칙
 

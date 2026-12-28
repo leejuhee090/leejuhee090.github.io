@@ -1,0 +1,110 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>PIXEL DAY · 17</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:520px;background:#f3f4f5;color:#20211f;font:15px/1.5 system-ui,sans-serif;letter-spacing:-.035em}main{background:white;min-height:100dvh;padding:24px 20px calc(114px + env(safe-area-inset-bottom))}button,input,select{font:inherit;color:inherit;cursor:pointer;border:0;background:#f3f4f3;border-radius:14px;padding:11px 15px}button{font-weight:650}h1{font-size:26px;margin:0 0 18px}h2{font-size:18px;margin:18px 0 8px}small,p{font-size:13px;color:#626661;margin:6px 0}nav{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90%,392px);background:#fffffff5;backdrop-filter:blur(15px);box-shadow:0 5px 24px #131c2520,0 0 0 1px #0001;border-radius:48px;padding:6px;display:flex}nav button{background:none;flex:1;border-radius:36px;display:grid;justify-items:center;gap:2px;padding:8px;font-size:12px;color:#656665}svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}button[aria-pressed=true]{background:#ededeb;color:black}#home{padding:0 0 100px}iframe{display:block;width:100%;border:none;height:calc(100dvh - 98px - env(safe-area-inset-bottom))}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.pill{padding:6px 11px;background:#f1f4eb;color:#516035;border-radius:20px;font-size:12px}.hero{position:relative;border-radius:25px;overflow:hidden;background:#f1eee8}.hero img{width:100%;height:min(53dvh,510px);display:block;object-fit:contain}.hero button{position:absolute;bottom:12px;left:12px;background:#fffe;font-size:12px;box-shadow:0 2px 8px #0001}.hero button[aria-pressed=true]{color:white;background:#232421}.hero button+button{left:92px}
+article,details{border:1px solid #e5e6e4;border-radius:19px;margin:13px 0;padding:16px}summary{cursor:pointer;font-weight:bold}input,select{width:100%;margin:6px 0 10px;min-width:0}label{font-size:14px;display:block;margin-top:8px}.dark{background:#242523;color:white}.room{text-align:left;width:100%;background:white;display:flex;gap:14px;align-items:center;padding:17px 0;border-bottom:1px solid #eee;border-radius:0}.room span{flex:1}.room small{display:block;font-weight:400}.room i{background:#f9e5e3;color:#af464c;font:22px/56px system-ui;text-align:center;border-radius:22px;width:56px}.room:nth-child(2n) i{background:#e8eee1;color:#496448}.room:after{content:'›';font-size:23px;color:#999}#widget{display:flex;background:linear-gradient(120deg,#e6eef9,#f5f7fa);padding:12px 18px;gap:22px;align-items:center;border-radius:25px;margin:16px 0 25px}#widget img{height:136px;mix-blend-mode:multiply}#widget b{font-size:26px}#edit button{margin-top:10px}#level{accent-color:#455b41}.note{padding:10px 16px;font-size:12px;color:#616161;text-align:center}#thumb{max-width:90px;max-height:110px}#feedback{color:#446435}
+</style>
+<main id="home"></main>
+<main id="me" hidden>
+<h1>내 캐릭터</h1>
+<div class="hero"><img id="model" alt="올리브 카디건과 그레이 스커트 착장" src="portrait.webp"><button aria-pressed="true" id="real">실사형</button><button aria-pressed="false" id="mini">위젯형</button></div>
+<h2>올리브 카디건과 플리츠 스커트</h2>
+<p>AI로 만든 가상 인물과 위젯용 캐릭터 예시예요.</p>
+<details><summary>옷 사진 용량 확인하기</summary><p>기기에서 긴 변을 최대 960px로 줄여요. 사진은 전송하거나 저장하지 않아요.</p><input type="file" id="file" accept="image/*"><img id="thumb" alt="" hidden><p id="size" role="status"></p></details>
+<details><summary>AI 착장 비용 계산하기</summary><label>한 달에 새로 생성할 코디 수<input id="count" type="number" min="0" max="10000" value="10"></label><b id="cost"></b><p>Qwen-Image-3.0 기준 캐릭터와 옷 2장 입력, 1K 출력 1장. 첫 캐릭터 생성비와 저장비 별도. 실제 결제는 없어요.</p></details>
+</main>
+<main id="friends" hidden>
+<div class="row"><h1>뻐꾸기</h1><button class="dark" id="add">＋ 새 방</button></div>
+<div id="widget"><img src="widget.webp" alt="위젯 예시"><div><small>오늘의 위젯 · 예시</small><br><b>18° 맑음</b><br>가벼운 겉옷 한 겹</div></div>
+<h2>함께하는 공간</h2><p>예시 방 2개가 있어요. 변경한 약속은 이 기기에만 저장돼요.</p><div id="list"></div><p id="feedback" role="status"></p>
+<form hidden id="edit"><article><h2 id="title"></h2>
+<label>방 이름<input id="room" required maxlength="30" pattern=".*\S.*"></label>
+<label>만나는 곳<input id="place" required maxlength="60" placeholder="예) 서울숲 2번 출구" pattern=".*\S.*"></label>
+<label>약속 시간 (한국)<input type="datetime-local" id="when" required></label>
+<label>날씨를 확인할 도시<select id="city"></select></label>
+<button id="forecast" type="button">약속 시간 날씨 확인</button><p id="weather" role="status"></p><small>Open-Meteo에 도시 대표 좌표만 전송해요.</small>
+<label>꾸밈 정도 · <b id="mood"></b><input id="level" type="range" min="0" max="4"></label>
+<div class="row"><button type="button" id="cancel">취소</button><button class="dark">약속 저장</button></div></article></form>
+</main>
+<nav aria-label="하단 메뉴"></nav>
+<script>
+const $=id=>document.getElementById(id);
+const tabs=[
+ ['home','홈','M3 10 12 3 21 10V21H15V14H9V21H3Z'],
+ ['me','내 캐릭터','M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21C4 11 20 11 20 21Z'],
+ ['friends','뻐꾸기','M4 16C-1 10 4 3 12 3S25 10 20 16Q17 20 10 19L4 22Z M8 11h.2 M12 11h.2 M16 11h.2']
+];
+const nav=document.querySelector('nav');
+tabs.forEach(([id,name,path],i)=>{
+ const b=document.createElement('button');
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>'+name;
+ b.setAttribute('aria-pressed',i===0);
+ b.onclick=()=>{tabs.forEach(([key],n)=>{$(key).hidden=n!==i;nav.children[n].setAttribute('aria-pressed',n===i)});scrollTo(0,0)};
+ nav.append(b)
+});
+// 다운로드한 파일에는 홈 캡처를 담고 저장소에서는 기존 앱을 유지한다.
+$('home').innerHTML=location.protocol==='file:'?'<div class="note">기존 홈 캡처 · 하단에서 다른 탭을 눌러보세요</div><img width="100%" src="home.webp" alt="홈 예시">':'<iframe title="PIXEL DAY 홈" src="../../index.html"></iframe>';
+for(const id of ['real','mini'])$(id).onclick=()=>{
+ $('model').src=id==='real'?'portrait.webp':'widget.webp';
+ for(const key of ['real','mini'])$(key).setAttribute('aria-pressed',key===id)
+};
+$('count').oninput=()=>{$('cost').textContent=$('count').checkValidity()?'1인당 월 $'+(Number($('count').value)*.039).toFixed(3):'0~10000 사이의 정수를 입력하세요'};
+$('count').oninput();
+$('file').onchange=async()=>{
+ const file=$('file').files[0];$('thumb').hidden=true;$('size').textContent='';
+ if(!file)return;
+ try{
+ const im=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,960/Math.max(im.width,im.height));
+ c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close();
+ const blob=await new Promise(done=>c.toBlob(done,'image/webp',.8));
+ if(file!==$('file').files[0])return;
+ URL.revokeObjectURL($('thumb').src);$('thumb').src=URL.createObjectURL(blob);$('thumb').hidden=false;
+ $('size').textContent=Math.ceil(file.size/1024)+' KB → '+Math.ceil(blob.size/1024)+' KB · AI 호출 0회';
+ }catch{$('size').textContent='사진을 읽지 못했어요. JPG나 PNG로 시도해 주세요.'}
+};
+const cities={'서울':[37.57,126.98],'인천':[37.46,126.71],'부산':[35.18,129.08],'대구':[35.87,128.6],'제주':[33.5,126.53],'대전':[36.35,127.38],'광주':[35.16,126.85]};
+for(const name in cities)$('city').add(new Option(name,name));
+const day=n=>new Date(Date.now()+(n*24+9)*3600000).toISOString().slice(0,10);
+const moods=['편안하게','가볍게','꾸안꾸','차려입기','특별한 날'];
+let rooms=[['둘이서','서울숲',day(1)+'T18:30','서울',3],['주말 모임','연남동',day(3)+'T13:00','서울',2]];
+const storage='pixelday.demo.rooms.17';
+try{rooms=JSON.parse(localStorage.getItem(storage))||rooms}catch{}
+let index,seq=0;
+function draw(){
+ $('list').replaceChildren();
+ rooms.forEach(([name,place,date,city,l],i)=>{
+ const b=document.createElement('button');b.className='room';b.innerHTML='<i></i><span><b></b><small></small><small></small></span>';
+ b.firstChild.textContent=i===0?'♡':'모';b.querySelector('b').textContent=name;
+ const [a,c]=b.querySelectorAll('small');a.textContent=date.slice(5).replace('T',' · ')+'  '+place;c.textContent=city+'  /  '+moods[l];
+ b.onclick=()=>openRoom(i);$('list').append(b)
+ })
+}
+const keys=['room','place','when','city','level'];
+function resetWeather(){seq++;$('weather').textContent=''}
+function openRoom(i){
+ index=i;resetWeather();$('feedback').textContent='';$('edit').hidden=false;$('title').textContent=i<0?'새 방 만들기':'약속 수정';
+ const row=rooms[i]||['','',day(1)+'T18:00','서울',2];
+ keys.forEach((k,n)=>$(k).value=row[n]);$('level').oninput();$('edit').scrollIntoView()
+}
+$('add').onclick=()=>openRoom(-1);
+$('level').oninput=()=>$('mood').textContent=moods[$('level').value];
+$('cancel').onclick=()=>{$('edit').hidden=true;resetWeather()};
+$('edit').onsubmit=e=>{
+ e.preventDefault();rooms[index<0?rooms.length:index]=keys.map(k=>$(k).value.trim());
+ try{localStorage.setItem(storage,JSON.stringify(rooms));$('feedback').textContent='이 기기에 저장했어요.'}catch{$('feedback').textContent='저장 권한이 없어 이 화면에서만 유지돼요.'}
+ draw();$('cancel').click()
+};
+$('when').oninput=$('city').onchange=resetWeather;
+$('forecast').onclick=async()=>{
+ const token=++seq,date=$('when').value, status=$('weather');
+ if(!date||date.slice(0,10)<day(0)||date.slice(0,10)>day(6)){status.textContent='오늘부터 7일 이내의 날짜를 선택하세요.';return}
+ const [lat,lon]=cities[$('city').value];status.textContent='날씨 확인 중…';
+ try{
+ const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=temperature_2m,precipitation_probability&timezone=Asia%2FSeoul&forecast_days=7',{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+ const h=(await r.json()).hourly,t=date.slice(0,13)+':00',n=h.time.indexOf(t);
+ if(n<0||h.temperature_2m[n]==null||h.precipitation_probability[n]==null)throw Error();
+ if(seq===token)status.textContent=t.slice(11)+' 기준 '+h.temperature_2m[n]+'°C · 강수 확률 '+h.precipitation_probability[n]+'%';
+ }catch{if(seq===token)status.textContent='예보에 연결하지 못했어요. 약속은 저장할 수 있어요.'}
+};
+draw();
+</script></html>

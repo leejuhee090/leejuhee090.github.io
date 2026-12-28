@@ -24,6 +24,7 @@
 | 31 | [룸 스튜디오](../room-editor.js) · [방 스키마](../room-model.js) · [개발 검수](development.md) | 9a8ba0a1 개발판 기반. 독립 레이어 방 편집·로컬 저장/취소·백업 연동, 반응형 208개 상태 검사, 기존 옷장/캐릭터 유지. [로컬 초대 방문](../lab/RoomVisitReview/README.md) 별도 검수. 운영 배포/이동 엔진과 구별한다. |
 
 | 32 | [3D Walking Lab](../lab/RoomWalkingReview/README.md) · [방 진입 검수](../tests/room-walk-bridge.cjs) | 실제 3D 방과 임시 보행 모델, 키보드/터치·충돌·카메라. 홈의 저장한 방을 전달하며 기존 데이터 유지. 실제 아바타·동시보행·실기기 미확인. |
+| 33 | [모델 교체 및 보행](../lab/RoomWalkingReview/AVATAR-ADAPTER.md) · [의상 연동 검수](../tests/room-avatar-bridge.cjs) | 가속/정지/회전·조이스틱, 확대, 기존 정면·착장 ID를 3D 근사 모델에서 표시, 교체형 관절 규격. 정식 모델·실기기·외부 동행 미검증. |
 
 ## 보관 원칙
 

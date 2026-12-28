@@ -71,7 +71,7 @@ export async function loadStudio() {
   )
   // 타입 2 자산 로드 실패 시 기존 옷장은 계속 사용할 수 있다.
   try {
-    const [head,base,torso] = await Promise.all(['head','base','torso'].map(k=>img('./type2/'+k+'.png')))
+    const [head,base,torso] = await Promise.all(['head','base','torso'].map(k=>img(new URL('./type2/'+k+'.png', import.meta.url).href)))
     kit={head,base,torso}
   } catch { kit=null }
   origSkin = { base: await img(rows[0].base), torso: await img(rows[0].torso), arms: [], hands: [] }
@@ -189,6 +189,34 @@ function paintCharacter(p, o, a, layer, drawFeatures = features) {
         p.fillRect(x + 44, 513, 6, 25)
       }
     } else if (!o[k] && itemSprite(part)) p.drawImage(itemSprite(part), x, 517, 106, 128)
+  }
+}
+// Room review: reuse the actual 550×875 Studio120 artwork without changing app rendering.
+export function renderWalkingArtwork(appearance, outfit) {
+  const saved = [head, chosen, pal, ombre]
+  try {
+    restore(appearance)
+    const second = appearance?.avatarType === 2
+    if (second && !kit) throw Error('타입 2 캐릭터 원본을 읽을 수 없어요.')
+    const look = outfitForDisplay(outfit)
+    const front = make(550, 875), body = make(550, 875), face = make(550, 875), back = make(550, 875)
+    paintClothes(ctx(body), look, second)
+    paintCharacter(ctx(front), look, appearance)
+    const p = ctx(face)
+    if (second) p.drawImage(kit.head, 0, 0)
+    else {
+      p.drawImage(tinted(head, false), 0, 0)
+      features(p, chosen)
+      ctx(back).drawImage(tinted(head, true), 0, 0)
+    }
+    if (look.jewelry?.id === 'photo-jewelry-2') {
+      const studs = drawFittedGarment(look.jewelry, surface)
+      p.drawImage(studs, studs.left, studs.top)
+    }
+    paintHat(p, look)
+    return { front, body, face, back, look, avatarType: second ? 2 : 1, faceModel: chosen, hairModel: head }
+  } finally {
+    ;[head, chosen, pal, ombre] = saved
   }
 }
 // 미리보기를 그린 후 이전 캐릭터 상태를 복구한다.

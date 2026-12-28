@@ -1,8 +1,14 @@
 import * as T from 'three'
 import {ROOM_W as W,ROOM_D as D,SAMPLE,validateLayout,toWorld,canStand,locateStart} from './layout.js'
+import {MOTION,DEFAULT_RIG,createMotionState,advanceMotion,sampleGait,createPoseBinder,validateRig} from './motion.js'
 const $=s=>document.getElementById(s)
 const mount=$('stage'),status=$('status')
-let renderer,scene,camera,world,avatar,body,layout,bounds=[],target=null,walkPhase=0,heading=0,view=0
+let renderer,scene,camera,world,avatar,body,layout,bounds=[],target=null,view=0
+let locomotion,activeRig,poseBinder,lastPose,artRig=false
+const analog={right:0,forward:0}
+const remoteRigs=new Map()
+const cameraModes=[{x:10.2,y:9.0,z:12.7},{x:4.3,y:9.0,z:13.8},{x:4.4,y:3.45,z:5.6}]
+const cameraAngle=()=>Math.atan2(cameraModes[view].x,cameraModes[view].z)
 const pressed=new Set(),pad=new Map()
 let moving=false, collision=false, lastFrame=0, frames=0
 const palettes={white:0xf3f3ea,sage:0xdce7d8,gray:0xe1e3e4}, floorPalette={oak:[0xc49c6d,0xe7c89b,0xddbd91,0xe2c399,0xd7b489],stone:[0xb8bcb9,0xcad1cd,0xd4d5ce,0xc1c8c2],white:[0xe4e3dc,0xf0eee8,0xeae8e0,0xf4f2eb]}
@@ -90,6 +96,7 @@ function furniture(type,p){
 }
 function buildRoom(input){
  layout=validateLayout(input)
+ clearRemoteAvatars()
  if(world){scene.remove(world)}
  world=group(scene);bounds=layout.objects.map(toWorld)
  box(world,10.4,.24,8.4,0,-.24,0,0xaaa99a,.115)
@@ -132,8 +139,8 @@ function buildRoom(input){
  renderer.shadowMap.needsUpdate=true;setInfo(); resetPawn()
 }
 function makeAvatar(){
- avatar=group(scene)
- body=group(avatar);const skin=0xe9b996,hair=0x543e35,shirt=0xe9e3d2
+ const avatar=group(scene)
+ const torsoRoot=group(avatar,0,.62,0),body=group(torsoRoot,0,-.62,0);const hips=group(avatar);const skin=0xe9b996,hair=0x543e35,shirt=0xe9e3d2
  // Head and face are all geometry, as are the arms, legs, clothes and shoes.
  const head=group(body,0,1.04,0)
  ball(head,.367,.405,.33,0,.25,0,skin)
@@ -157,26 +164,93 @@ function makeAvatar(){
  cylinder(body,.193,.29,.32,0,.525,0,0x8aa482,28)
  box(body,.34,.035,.27,0,.675,0,0x78966f,.016)
  for(let y of [.85,.76])ball(body,.018,.018,.011,0,y,.169,0x9c8267)
- const arms=[],legs=[]
+ const arms=[],elbows=[],legs=[],knees=[],ankles=[]
  for(const side of [-1,1]){
+   // Two pivots per limb, with the clothing meshes attached to these exact pivots.
    const a=group(body,.245*side,.92,0);a.rotation.z=side*.14
-   ball(a,.093,.173,.092,0,-.115,0,shirt);ball(a,.072,.08,.07,0,-.285,.01,skin);arms.push(a)
-   const l=group(body,.126*side,.43,0)
-   cylinder(l,.082,.075,.30,0,-.145,0,0xe8bea1,18)
-   box(l,.163,.075,.18,0,-.30,.01,0xf3eada,.025)
-   box(l,.192,.105,.26,0,-.378,.055,0x89674b,.035)
-   legs.push(l)
+   ball(a,.092,.113,.090,0,-.081,0,shirt)
+   const elbow=group(a,0,-.170,0)
+   ball(elbow,.081,.104,.080,0,-.050,0,shirt)
+   ball(elbow,.065,.072,.064,0,-.148,.008,skin)
+   arms.push(a);elbows.push(elbow)
+   const l=group(hips,.126*side,DEFAULT_RIG.hipY,0)
+   cylinder(l,.081,.074,DEFAULT_RIG.upperLeg,0,-DEFAULT_RIG.upperLeg/2,0,0xe8bea1,18)
+   const k=group(l,0,-DEFAULT_RIG.upperLeg,0)
+   ball(k,.074,.073,.074,0,0,0,0xe8bea1)
+   cylinder(k,.073,.064,DEFAULT_RIG.lowerLeg,.0,-DEFAULT_RIG.lowerLeg/2,0,0xe8bea1,18)
+   const f=group(k,0,-DEFAULT_RIG.lowerLeg,0)
+   box(f,.152,.073,.17,0,.026,.014,0xf3eada,.024)
+   box(f,.191,.101,.255,0,.001,.052,0x89674b,.033)
+   legs.push(l);knees.push(k);ankles.push(f)
  }
  const halo=mesh(new T.CircleGeometry(.43,48),new T.MeshBasicMaterial({color:0x788c79,transparent:true,opacity:.16,depthWrite:false}),avatar,0,.033,0);halo.rotation.x=-Math.PI/2;halo.castShadow=false;halo.receiveShadow=false
- return {arms,legs,head}
+ return {avatar,body,hips,torsoRoot,arms,elbows,legs,knees,ankles,head,motionConfig:DEFAULT_RIG,metadata:{kind:'temporary-original'}}
 }
-let animation
+function rigConfig(){return activeRig?.motionConfig??DEFAULT_RIG}
+function updatePose(){lastPose=sampleGait(locomotion,rigConfig());poseBinder?.(lastPose)}
+// A rig adapter may replace the temporary art while preserving movement state.
+// It does not load, mutate or infer the user's profile or clothing.
+function installArtRig(rig){
+ validateRig(rig)
+ const old=avatar,visible=old?.visible!==false
+ const position=old?.position.clone()??new T.Vector3(0,.027,0)
+ if(old&&old!==rig.avatar)scene.remove(old)
+ avatar=rig.avatar;body=rig.body??avatar;activeRig=rig;poseBinder=createPoseBinder(rig);artRig=true
+ if(avatar.parent!==scene)scene.add(avatar)
+ avatar.position.copy(position);avatar.rotation.y=locomotion?.heading??0;avatar.visible=visible
+ avatar.traverse(o=>{if(o.isMesh)o.castShadow=false})
+ if(locomotion){locomotion.strideDistance=createMotionState(0,0,0,rigConfig()).strideDistance;updatePose()}
+ return true
+}
+// Render-only live adapter. No transport, identity lookup or artwork mutation.
+function removeRemoteAvatar(id){
+ const entry=remoteRigs.get(id);if(!entry)return false
+ scene.remove(entry.rig.avatar);remoteRigs.delete(id);entry.rig.dispose?.();return true
+}
+function clearRemoteAvatars(){for(const id of [...remoteRigs.keys()])removeRemoteAvatar(id)}
+function createRemoteAvatar(id,rig=null){
+ if(typeof id!=='string'||!id.length||id.length>128)throw new TypeError('Remote member ID required')
+ if(rig){
+  validateRig(rig)
+  if(rig.avatar===avatar)throw new TypeError('Local rig cannot be a remote rig')
+  for(const [key,value] of remoteRigs)if(key!==id&&value.rig.avatar===rig.avatar)throw new TypeError('Give every remote member a separate rig root')
+ }
+ if(remoteRigs.has(id))removeRemoteAvatar(id)
+ rig=rig??makeAvatar()
+ if(rig.avatar.parent!==scene)scene.add(rig.avatar)
+ rig.avatar.visible=false;rig.avatar.traverse(o=>{if(o.isMesh)o.castShadow=false})
+ const state=createMotionState(0,0,0,rig.motionConfig??DEFAULT_RIG)
+ remoteRigs.set(id,{rig,bind:createPoseBinder(rig),state})
+ return true
+}
+function updateRemoteAvatar(id,pose){
+ const entry=remoteRigs.get(id)
+ if(!pose||!entry||!Number.isFinite(pose.x)||!Number.isFinite(pose.z)||!Number.isFinite(pose.heading)||!canStand(pose.x,pose.z,bounds))return false
+ const state=entry.state,dist=entry.rig.avatar.visible?Math.hypot(pose.x-state.x,pose.z-state.z):0
+ Object.assign(state,{x:pose.x,z:pose.z,heading:Math.atan2(Math.sin(pose.heading),Math.cos(pose.heading)),
+  speed:Number.isFinite(pose.speed)?Math.max(0,Math.min(2.5,pose.speed)):0,
+  phase:Number.isFinite(pose.phase)?((pose.phase%1)+1)%1:(state.phase+dist/state.strideDistance)%1,
+  walkWeight:Number.isFinite(pose.walkWeight)?Math.max(0,Math.min(1,pose.walkWeight)):(pose.moving?1:0),
+  turnRate:Number.isFinite(pose.turnRate)?Math.max(-20,Math.min(20,pose.turnRate)):0,
+  idleTime:Number.isFinite(pose.idleTime)?Math.max(0,Math.min(300,pose.idleTime)):state.idleTime})
+ entry.rig.avatar.position.set(state.x,.027,state.z);entry.rig.avatar.rotation.y=state.heading;entry.rig.avatar.visible=true
+ entry.bind(sampleGait(state,entry.rig.motionConfig??DEFAULT_RIG));return true
+}
+function setLocalPose(pose){
+ if(!locomotion||!pose||!Number.isFinite(pose.x)||!Number.isFinite(pose.z)||!canStand(pose.x,pose.z,bounds))return false
+ const corrected=Math.hypot(pose.x-locomotion.x,pose.z-locomotion.z)>.15
+ locomotion.x=pose.x;locomotion.z=pose.z
+ if(Number.isFinite(pose.heading))locomotion.heading=Math.atan2(Math.sin(pose.heading),Math.cos(pose.heading))
+ if(corrected){locomotion.vx=0;locomotion.vz=0;locomotion.speed=0;target=null}
+ avatar.position.x=locomotion.x;avatar.position.z=locomotion.z;avatar.rotation.y=locomotion.heading;updatePose()
+ return true
+}
 function resetPawn(){
  if(!avatar)return
  const s=locateStart(bounds)
  if(!s){status.textContent='빈 바닥이 부족합니다.';avatar.visible=false;return}
- avatar.visible=true;avatar.position.set(s.x,.027,s.z);heading=0;avatar.rotation.y=0
- target=null;walkPhase=0
+ avatar.visible=true;avatar.position.set(s.x,.027,s.z);avatar.rotation.y=0
+ target=null;locomotion=createMotionState(s.x,s.z,0,rigConfig());updatePose()
 }
 function setInfo(){
  $('wallDot').style.background='#'+palettes[layout.wall].toString(16)
@@ -199,7 +273,7 @@ function init(){
  sun.shadow.normalBias=.026;sun.shadow.bias=-.0004;scene.add(sun)
  const fill=new T.DirectionalLight(0xddeaff,1.1);fill.position.set(2,4,-6);scene.add(fill)
  const ground=mesh(new T.PlaneGeometry(150,150),mat(0xe2e6dc),scene,0,-.37,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
- animation=makeAvatar();avatar.traverse(o=>{if(o.isMesh)o.castShadow=false});buildRoom(SAMPLE)
+ activeRig=makeAvatar();avatar=activeRig.avatar;body=activeRig.body;poseBinder=createPoseBinder(activeRig);avatar.traverse(o=>{if(o.isMesh)o.castShadow=false});buildRoom(SAMPLE)
  // 기존 GCC 홈에서 저장한 배치만 로컬 세션으로 한 번 전달한다.
  try {
    const handoff=sessionStorage.getItem('pixelday.room3d.handoff.v1')
@@ -210,56 +284,64 @@ function init(){
  const size=()=>{const w=mount.clientWidth,h=mount.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.fov=camera.aspect<1.1?43:36;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
  new ResizeObserver(size).observe(mount);size()
  const movementKey={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'}
- window.addEventListener('keydown',e=>{const dir=movementKey[e.key];if(dir&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(dir);target=null}})
+ window.addEventListener('keydown',e=>{const dir=movementKey[e.key];if(dir&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){e.preventDefault();pressed.add(dir);target=null;analog.right=analog.forward=0}})
  window.addEventListener('keyup',e=>{const dir=movementKey[e.key];if(dir)pressed.delete(dir)})
- window.addEventListener('blur',()=>{pressed.clear();pad.clear();for(const b of document.querySelectorAll('[data-dir]'))b.dataset.active='false'})
+ const releaseAll=()=>{pressed.clear();pad.clear();analog.right=analog.forward=0;target=null;for(const b of document.querySelectorAll('[data-dir]'))b.dataset.active='false';lastFrame=0;if(locomotion){locomotion.vx=0;locomotion.vz=0;locomotion.speed=0}}
+ window.addEventListener('blur',releaseAll);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll()})
  for(const b of document.querySelectorAll('[data-dir]')){
   const clear=e=>{pad.delete(e.pointerId);b.dataset.active='false'}
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pad.set(e.pointerId,b.dataset.dir);b.dataset.active='true';target=null})
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pad.set(e.pointerId,b.dataset.dir);b.dataset.active='true';target=null;analog.right=analog.forward=0})
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,clear)
  }
  const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),-.03),hit=new T.Vector3()
- renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);if(ray.ray.intersectPlane(floor,hit)&&canStand(hit.x,hit.z,bounds))target={x:hit.x,z:hit.z}})
- $('reset').onclick=resetPawn;$('sample').onclick=()=>buildRoom(SAMPLE);$('camera').onclick=()=>view=(view+1)%2
+ renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);if(ray.ray.intersectPlane(floor,hit)&&canStand(hit.x,hit.z,bounds)){analog.right=analog.forward=0;target={x:hit.x,z:hit.z}}})
+ $('reset').onclick=resetPawn;$('sample').onclick=()=>buildRoom(SAMPLE);$('camera').onclick=()=>{view=(view+1)%cameraModes.length}
  $('import').onchange=async e=>{const f=e.target.files[0];if(f){try{if(f.size>200000)throw Error('JSON 파일이 너무 큽니다.');buildRoom(JSON.parse(await f.text()));status.textContent='방 불러오기 완료'}catch(err){alert(err.message)}}e.target.value=''}
- window.__room3d={getState:()=>({x:avatar.position.x,z:avatar.position.z,rotation:avatar.rotation.y,moving,collision,frames,avatarVisible:avatar.visible,view,arms:animation.arms.map(x=>x.rotation.x),legs:animation.legs.map(x=>x.rotation.x),bounds:bounds.map(b=>({...b})),schema:layout.schema,webgl:renderer.getContext() instanceof WebGL2RenderingContext,renderInfo:renderer.info.render,layout}),loadLayout:input=>buildRoom(input),floorToClient:(x,z)=>{const v=new T.Vector3(x,.03,z).project(camera),r=renderer.domElement.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}}}
+ window.__room3d={
+  getState:()=>({x:avatar.position.x,z:avatar.position.z,rotation:avatar.rotation.y,moving,collision,frames,avatarVisible:avatar.visible,view,
+   arms:(activeRig.upperArms??activeRig.arms??[]).map(x=>x.rotation.x),legs:(activeRig.upperLegs??activeRig.legs??[]).map(x=>x.rotation.x),
+   knees:(activeRig.lowerLegs??activeRig.knees??[]).map(x=>x.rotation.x),ankles:(activeRig.ankles??[]).map(x=>x.rotation.x),
+   motion:{...locomotion},pose:lastPose,artRig,rig:activeRig.metadata??{kind:'art-adapter'},motionConfig:{...rigConfig()},
+   bounds:bounds.map(b=>({...b})),schema:layout.schema,webgl:renderer.getContext() instanceof WebGL2RenderingContext,renderInfo:renderer.info.render,layout}),
+  getMotionState:()=>({...locomotion}),installArtRig,
+  live:{applyLayout:input=>buildRoom(input),pose:()=>({...locomotion}),setLocalPose,createRemoteAvatar,updateRemoteAvatar,removeRemoteAvatar,remoteIds:()=>[...remoteRigs.keys()]},
+  // Camera-space analogue direction. Joystick UI can be swapped independently.
+  setAnalogInput:(right,forward)=>{
+   if(!Number.isFinite(right)||!Number.isFinite(forward))throw new TypeError('Joystick expects numeric x/y')
+   const norm=Math.hypot(right,forward),scale=norm>1?1/norm:1
+   analog.right=norm<.08?0:right*scale;analog.forward=norm<.08?0:forward*scale
+   if(norm>=.08)target=null
+  },
+  clearAnalogInput:()=>{analog.right=analog.forward=0},
+  loadLayout:input=>buildRoom(input),
+  floorToClient:(x,z)=>{const v=new T.Vector3(x,.03,z).project(camera),r=renderer.domElement.getBoundingClientRect();return{x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2}}
+ }
  const curTarget=new T.Vector3(0,.3,0), desired=new T.Vector3()
  const loop=t=>{
-   requestAnimationFrame(loop);const dt=Math.min((t-lastFrame)/1000||.016,.12);lastFrame=t;frames++
-   let dx=0,dz=0,requested=false
+   requestAnimationFrame(loop);const dt=Math.min(lastFrame?(t-lastFrame)/1000:1/60,MOTION.maxFrame);lastFrame=t;frames++
+   let intent=null
    const dirs=new Set([...pressed,...pad.values()])
    if(avatar.visible){
     if(dirs.size){
      const up=(dirs.has('up')?1:0)-(dirs.has('down')?1:0),right=(dirs.has('right')?1:0)-(dirs.has('left')?1:0)
-     const angle=view===0?Math.atan2(10.2,12.7):Math.atan2(4.3,13.8)
-     dx=right*Math.cos(angle)-up*Math.sin(angle);dz=-right*Math.sin(angle)-up*Math.cos(angle);requested=!!(dx||dz)
-    }else if(target){dx=target.x-avatar.position.x;dz=target.z-avatar.position.z;if(Math.hypot(dx,dz)<.075){target=null;dx=dz=0}else requested=true}
-   }
-   moving=false;collision=false
-   if(requested){
-    const len=Math.hypot(dx,dz);dx/=len;dz/=len;const step=2.22*dt
-    const oldX=avatar.position.x,oldZ=avatar.position.z,nextX=oldX+dx*step,nextZ=oldZ+dz*step
-    if(canStand(nextX,nextZ,bounds)){avatar.position.x=nextX;avatar.position.z=nextZ}else{
-     collision=true;if(canStand(nextX,oldZ,bounds))avatar.position.x=nextX
-     if(canStand(avatar.position.x,nextZ,bounds))avatar.position.z=nextZ
-    }
-    moving=Math.hypot(avatar.position.x-oldX,avatar.position.z-oldZ)>.001
-    if(target&&collision)target=null
-    const a=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(a-heading),Math.cos(a-heading))
-    heading+=delta*Math.min(1,dt*11);avatar.rotation.y=heading
-   }
-   if(moving)walkPhase+=dt*11.8
-   const swing=moving?Math.sin(walkPhase):0
-   for(let i=0;i<2;i++){
-    const sign=i===0?-1:1
-    animation.arms[i].rotation.x=T.MathUtils.lerp(animation.arms[i].rotation.x,swing*sign*.58,Math.min(1,dt*12))
-    animation.legs[i].rotation.x=T.MathUtils.lerp(animation.legs[i].rotation.x,-swing*sign*.73,Math.min(1,dt*12))
-   }
-   body.position.y=T.MathUtils.lerp(body.position.y,moving?Math.abs(swing)*.048:0,Math.min(1,dt*12))
+     const angle=cameraAngle()
+     const dx=right*Math.cos(angle)-up*Math.sin(angle),dz=-right*Math.sin(angle)-up*Math.cos(angle)
+     if(dx||dz)intent={x:dx,z:dz}
+    }else if(Math.hypot(analog.right,analog.forward)>.001){
+     const angle=cameraAngle()
+     intent={x:analog.right*Math.cos(angle)-analog.forward*Math.sin(angle),z:-analog.right*Math.sin(angle)-analog.forward*Math.cos(angle),strength:Math.hypot(analog.right,analog.forward)}
+    }else if(target)intent={target}
+    locomotion=advanceMotion(locomotion,intent,dt,(x,z)=>canStand(x,z,bounds))
+    avatar.position.x=locomotion.x;avatar.position.z=locomotion.z;avatar.rotation.y=locomotion.heading
+    if(target&&(locomotion.collision||locomotion.arrived))target=null
+    moving=locomotion.moving;collision=locomotion.collision
+    updatePose()
+   }else{moving=false;collision=false}
    // Isometric-like perspective camera, softly follows the room position, no flat sprite.
-   curTarget.lerp(new T.Vector3(avatar.position.x*.11,.62,avatar.position.z*.10),Math.min(1,dt*3))
+   const close=view===2, v=cameraModes[view]
+   curTarget.lerp(new T.Vector3(avatar.position.x*(close?1:.11),close?.81:.62,avatar.position.z*(close?1:.10)),1-Math.exp(-dt*(close?5:3)))
    const distance=camera.aspect<1?1.20:1
-   desired.set((view===0?10.2:4.3)*distance+curTarget.x,9.0*distance,(view===0?12.7:13.8)*distance+curTarget.z)
+   desired.set(v.x*distance+curTarget.x,v.y*distance+(close?curTarget.y:0),v.z*distance+curTarget.z)
    if(frames===1)camera.position.copy(desired);else camera.position.lerp(desired,Math.min(1,dt*3.7))
    camera.lookAt(curTarget)
    if(frames%9===0||frames===1)status.textContent=avatar.visible?(collision?'가구/벽에서 멈춤':moving?'이동 중':'이동 가능')+' · 실제 3D':'빈 공간 부족'

@@ -1,3 +1,4 @@
+import { ROOM_AVATAR_HANDOFF } from './room-avatar-handoff.js?v=1'
 import { ROOM_ASSETS,ROOM_CHOICES,ROOM_LIMIT,defaultRoom,copyRoom,isRoom,addRoomObject,changeRoomObject,deleteRoomObject,roomDrawOrder } from './room-model.js?v=room1'
 const el=(tag,cls='',label='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=label;return n}
 const $=(id)=>document.getElementById(id)
@@ -45,7 +46,7 @@ function previewMarkup(stage) {
   for(const k of ['wall','rug','floor']){const layer=el('div','room-object-layer room-layer-'+k);layer.dataset.roomLayer=k;stage.append(layer)}
   stage.append(window,portrait)
 }
-export function setupRoomEditor({read,save}) {
+export function setupRoomEditor({read,readAvatar,save}) {
   const stage=$('roomScene'), editor=$('roomEditorPreview'), dialog=$('roomEditorDialog'),
     palette=$('roomPalette'),list=$('roomObjectSelect'), status=$('roomEditorStatus'), size=$('roomScale'),
     saveBtn=$('roomSave'),cancelBtn=$('roomCancel'),controls=$('roomObjectControls')
@@ -121,12 +122,18 @@ export function setupRoomEditor({read,save}) {
     dialog.showModal()
   }
   $('roomEdit').onclick=()=>start()
-  // 같은 브라우저 탭에서 방 배치만 전달한다. 외형·옷장·개인 데이터는 넘기지 않는다.
+  // 같은 탭에서 방 배치와 최소 외형/착장 식별자만 전달한다. 사진·토큰·전체 프로필은 제외한다.
   $('roomWalk3D').onclick=()=>{
     try {
       sessionStorage.setItem('pixelday.room3d.handoff.v1',JSON.stringify(copyRoom(read())))
+      sessionStorage.removeItem(ROOM_AVATAR_HANDOFF)
+      const appearance=readAvatar?.()
+      if(appearance)sessionStorage.setItem(ROOM_AVATAR_HANDOFF,JSON.stringify(appearance))
       location.href='./lab/RoomWalkingReview/index.html'
-    } catch {alert('이 브라우저에서 방을 전달할 수 없어요. 방 데이터는 그대로예요.')}
+    } catch {
+      try{sessionStorage.removeItem('pixelday.room3d.handoff.v1');sessionStorage.removeItem(ROOM_AVATAR_HANDOFF)}catch{}
+      alert('이 브라우저에서 방을 전달할 수 없어요. 방 데이터는 그대로예요.')
+    }
   }
 
   for(const b of document.querySelectorAll('[data-open-room-tab]'))b.onclick=()=>start(b.dataset.openRoomTab)

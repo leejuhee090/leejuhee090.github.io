@@ -13,7 +13,8 @@ import {
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=backup1'
 import { setupBackup } from './backup.js?v=backup-room1'
-import { setupRoomEditor } from './room-editor.js?v=room31-walk'
+import { setupRoomEditor } from './room-editor.js?v=room33-avatar'
+import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=1'
 import { copyRoom,isRoom } from './room-model.js?v=room1'
 import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=type2-room31'
 try {
@@ -106,7 +107,7 @@ async function change(fn) {
   }
 }
 // 방 편집은 기존 프로필의 방 필드만 갱신한다. 미리보기 후 다른 탭에서 변경되면 덮지 않는다.
-const roomEditor = setupRoomEditor({read:()=>data.room,save:async(layout,expected)=>{
+const roomEditor = setupRoomEditor({read:()=>data.room,readAvatar:()=>roomAvatarSnapshot(activeAppearance(),outfit,KEY),save:async(layout,expected)=>{
   if(!isRoom(layout))return false
   let conflict=false
   const ok=await change(s=>{

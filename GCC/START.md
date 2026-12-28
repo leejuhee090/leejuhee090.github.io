@@ -2,14 +2,14 @@
 
 **[지금 복사해 시작할 작업지시와 통과·실패별 후속 단계](docs/NEXT.md)**
 
-2026-12-28 인계 · 현재 개발 브랜치 `gcc/avatar-history-20261228` · 운영 main과 별개
+2026-12-29 인계 · 현재 개발 브랜치 `gcc/room31-20261228` · 운영 main과 별개
 
 ## 새 맥북 또는 다른 컴퓨터
 
 Git과 Node.js 24 이상이 있는 터미널에서 다음 순서로 진행한다. ZIP 다운로드만 하면 Git 훅과 이력이 없으므로 Git 복제를 권장한다.
 
 ```sh
-git clone --branch gcc/avatar-history-20261228 https://github.com/leejuhee090/leejuhee090.github.io.git pixel-day
+git clone --branch gcc/room31-20261228 https://github.com/leejuhee090/leejuhee090.github.io.git pixel-day
 cd pixel-day
 git status --short --branch
 node GCC/tools/start.mjs --install

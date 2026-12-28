@@ -1,0 +1,84 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PIXEL DAY • 나</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:540px;padding:28px 18px 80px;font:15px/1.6 system-ui;color:#181919;word-break:keep-all}header,.row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}b{letter-spacing:.06em}small,p{color:#696c70}h1{font-size:29px;margin:20px 0 10px}h2{font-size:18px}article{border-radius:20px;border:1px solid #e5e6e9;padding:16px;margin:14px 0}input,button,select,a{max-width:100%;padding:12px;border-radius:14px;background:#f1f2f3;color:inherit;border:0;font:inherit;cursor:pointer}input:not([type=checkbox]),select{width:100%;margin:8px 0}button.main{width:100%;background:#171817;color:white;margin:12px 0;font-weight:600}button:disabled{opacity:.4}img{max-width:100%;border-radius:16px}#msg{color:#8c3927}#msg:empty{display:none}#status{background:#ebf3eb;padding:10px 14px;border-radius:14px}#pics img{width:23%;aspect-ratio:1;object-fit:cover;margin:1%}a{display:inline-block;overflow-wrap:anywhere}code{user-select:all;overflow-wrap:anywhere}label{display:block;margin-top:10px}
+</style>
+<header><b>PIXEL DAY</b><small>PRIVATE TEST　/　01</small></header>
+<section id="login"><h1 id="title">나</h1><form id="enter"><label>개인 접속 코드<input id="key" type=password required autocomplete=off></label><button class="main">시작하기</button></form></section>
+<div id="msg" role=alert></div>
+<script>
+const $=id=>document.getElementById(id),modes={demo:'통신 테스트 · AI 꺼짐',manual:'관리자 직접 처리',live:'GPT 이미지 API · 유료'}
+let token=''
+async function post(url,b={}){
+ const r=await fetch('/'+url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(b)})
+ const j=await r.json()
+ if(j.error)throw Error(j.error)
+ return j
+}
+async function jpeg(file){
+ const im=await createImageBitmap(file),c=document.createElement('canvas'),f=Math.min(1,1024/Math.max(im.width,im.height))
+ c.width=im.width*f;c.height=im.height*f
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close()
+ return c.toDataURL('image/jpeg',.88)
+}
+function error(e){$('msg').textContent=e.message;scrollTo(0,0)}
+$('enter').onsubmit=async e=>{
+ e.preventDefault();token=$('key').value.trim()
+ try{await start();$('login').hidden=true;$('panel').hidden=false;$('key').value='';$('msg').textContent=''}catch(e){error(e)}
+}
+</script>
+<section hidden id="panel">
+<div class=row><h1>나</h1><button onclick="location.reload()">로그아웃</button></div>
+<div id="status"></div><p id="limit"></p>
+<article><b>얼굴 사진 1~4장</b><p>첫 사진은 정면, 추가 사진은 각도를 달리해 주세요. 다른 사람이 나온 사진은 제외해 주세요.</p>
+<input id="file" type=file accept="image/jpeg,image/png,image/webp" multiple><div id="pics"></div>
+<label>머리 스타일<select id="hair"><option>긴 생머리</option><option>단발</option><option>앞머리와 낮은 묶음</option></select></label></article>
+<label><input type=checkbox id="yes"> <span id="notice"></span></label>
+<button class="main" id="send" disabled>요청하기</button>
+<div role=status id="state"></div><img id="result" alt="" hidden><a id="download" hidden download="my-avatar.png">결과 저장</a></section>
+<script>
+let photos=[],mode,busy=false
+function ready(){$('send').disabled=busy||!photos.length||!$('yes').checked}
+$('yes').onchange=ready
+$('file').onchange=async()=>{
+ photos=[];ready();$('pics').replaceChildren();$('msg').textContent=''
+ const files=[...$('file').files]
+ if(files.length>4)return error(Error('최대 4장입니다.'))
+ $('file').disabled=true
+ try{for(const f of files){const src=await jpeg(f);photos.push(src);const img=new Image();img.src=src;$('pics').append(img)}}catch{photos=[];error(Error('JPG, PNG 또는 WebP 사진으로 시도하세요.'))}
+ $('file').disabled=false;ready()
+}
+async function start(){
+ const j=await post('me')
+ mode=j.mode;$('status').textContent=j.id+' · '+modes[mode]
+ $('limit').textContent='오늘 내 요청 '+j.count+' / '+j.cap+' · 전체 잔여 '+j.remaining+(j.paused?' · 일시 정지':'')
+ $('notice').textContent=({demo:'본인 사진을 테스트 서버로 전송합니다. 첫 사진을 그대로 돌려받습니다.',manual:'본인 사진을 맥북 관리자에게 보내고, 관리자가 ChatGPT에 직접 올려 아바타를 만드는 데 동의합니다. 대기 30분, 서버 결과 보관 5분입니다.',live:'본인 사진을 맥북 서버를 통해 OpenAI API로 보내 아바타를 생성하는 데 동의합니다. 서버 결과 보관은 5분입니다.'})[mode]
+ const saved=sessionStorage.getItem(j.id+mode)
+ if(!busy&&(j.pending||saved))poll(j.pending||saved,j.id+mode)
+ $('send').dataset.key=j.id+mode
+}
+async function poll(id,key){
+ busy=true;ready();$('state').textContent=mode==='manual'?'관리자 처리 대기 중 · 이 화면을 열어 두세요.':'처리 중…'
+ try{
+  while(true){
+   const j=await post('result',{id})
+   if(!j.waiting){
+    $('result').src=$('download').href=j.image;$('result').hidden=$('download').hidden=false
+    $('download').download=j.image.startsWith('data:image/jpeg')?'avatar.jpg':'avatar.png'
+    $('state').textContent=mode==='demo'?'테스트 완료 · 원본 사진입니다.':'완료 · 결과를 저장하세요.'
+    sessionStorage.removeItem(key);break
+   }
+   await new Promise(r=>setTimeout(r,mode==='manual'?4000:1800))
+  }
+ }catch(e){if(!(e instanceof TypeError))sessionStorage.removeItem(key);$('state').textContent='확인 중단 · 다시 로그인해 주세요.';error(e)}
+ finally{busy=false;ready()}
+}
+$('send').onclick=async()=>{
+ if(busy)return
+ busy=true;ready();$('msg').textContent='';$('result').hidden=$('download').hidden=true
+ try{
+  const id=crypto.randomUUID(),key=$('send').dataset.key
+  await post('generate',{photos,hair:$('hair').selectedIndex,mode,id,consent:$('yes').checked})
+  sessionStorage.setItem(key,id);$('yes').checked=false;await start();await poll(id,key)
+ }catch(e){busy=false;ready();error(e)}
+}
+</script></html>

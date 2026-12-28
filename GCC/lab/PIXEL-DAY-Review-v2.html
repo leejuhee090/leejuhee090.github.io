@@ -1,0 +1,75 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PIXEL DAY | 1차 팀 검토서</title>
+<style>
+*{box-sizing:border-box}body{max-width:850px;margin:auto;background:#f4f5f1;color:#1c3431;font:15px/1.65 system-ui,sans-serif;padding:28px 16px 80px;word-break:keep-all}b,small{color:#266358}h1,h2,h3{line-height:1.35;margin:12px 0}h1{font-size:29px}h3{font-size:17px}section,aside{background:white;border-radius:20px;padding:clamp(16px,4vw,30px);margin:18px 0}aside,article{background:#e2efe8}article{padding:16px;border-radius:12px}nav{display:flex;gap:10px;flex-wrap:wrap}a{color:inherit}button,select,input,textarea{font:inherit;border:1px solid #cedad5;border-radius:10px;color:inherit;background:white;padding:9px;max-width:100%}button{background:#174e44;color:white;cursor:pointer;padding:10px 18px}label{display:block;margin:7px 0}input[type=radio]{accent-color:#174e44}textarea{display:block;width:100%;min-height:82px}hr{border:none;border-top:1px solid #e6ebe9;margin:18px 0}.line{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0;border-bottom:1px solid #e6ebe9}.line select{flex-shrink:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.grid input{width:100%}footer{position:sticky;bottom:4px;background:#fff;padding:12px;box-shadow:0 3px 20px #17393118;border-radius:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}#status{flex:1;font-size:13px}@media print{section{break-before:page}footer,nav{display:none}body{padding:0;font-size:12px}textarea{height:100px}}
+</style>
+<b>PIXEL DAY　/　GCC　　 01　·　2026.12.28</b><h1>다섯 팀의 첫 검토서</h1>
+<p>세 탭 구성은 유지합니다. 이번에는 테스트 범위와 판단 기준을 정합니다. 품질 판정은 실행 후에, 가격 확정은 실측 후에 진행합니다.</p>
+<aside>답하지 않은 항목은 미응답으로 남습니다. 같은 브라우저에서 같은 파일을 다시 열면 저장된 답변이 복원됩니다. 다른 기기로 옮기거나 저장이 차단된 경우에는 <strong>이어서 쓸 사본</strong>을 저장해 그 파일을 열어주세요. 제출용 TXT는 별도입니다.<br><b id="notice" role="status"></b><div id="pending"></div></aside><nav id="links"></nav><div id="teams"></div>
+<section id="calc"><b>06　/　금융팀 부록 · 선택 입력</b><h2>실측 결과로 무료 수량과 판매가 검토하기</h2>
+<p>같은 기간의 원화 금액을 사용하세요. 자동 분류와 피팅은 원가가 달라 각각 계산합니다. 광고 보상을 한쪽에 전부 쓰는 경우의 대안이므로 두 수량을 합산하지 마세요.</p>
+<div class="grid" id="nums"></div>
+<article id="result"></article>
+<p>성공 원가 = 실패·재시도·전송·저장 비용을 포함한 총변동비 ÷ 성공 건수. 무료 수량은 보상당 정산액에서 예비비를 뺀 뒤 성공 원가로 나눠 버립니다. 손익분기 단가는 성공 원가를 실수령 비율로 나눠 올립니다. 고정비와 목표 이익은 별도입니다.</p>
+<h3>가격 결정 전 확인</h3><div id="last"></div><label>다음 보고에서 비교할 조건<textarea id="other" placeholder="예) 단건과 묶음 판매의 실제 결제율 비교"></textarea></label></section>
+<footer><span id="status"></span><button id="save">제출용 TXT</button><button id="resume">이어서 쓸 사본</button></footer>
+<script type="application/json" id="snapshot">null</script><script>
+const $=s=>document.getElementById(s);
+const data=[
+['기획팀 지안','첫 테스트에서 사용자가 어디까지 해볼 수 있게 할까요?',['옷 등록부터 실사 피팅과 코디 저장까지','옷 등록과 자동 분류만','뻐꾸기에서 약속을 잡고 코디까지 선택'],'홈·내 캐릭터·뻐꾸기 세 탭을 유지합니다. 첫 검증에서는 옷을 등록한 뒤 다시 꺼내 입어보는 흐름을 우선 제안합니다.','등록 시작 대비 완료율과 저장한 코디를 다시 연 비율',['수동 등록은 광고 없이 계속 이용','실사 생성 직전에 필요한 이용권과 사용 조건 표시','저장한 결과를 다시 볼 때는 추가 차감하지 않기']],
+['마케팅팀 서윤','보상형 광고는 어디에서 처음 제안할까요?',['옷장에서 AI 자동 분류를 누를 때','내 캐릭터에서 실사 피팅을 누를 때','보상함에서만','광고 없는 테스트부터'],'여러 벌을 등록할 때 자동 분류의 시간 절약 효과를 설명하고 광고 시청을 제안합니다. 광고 없는 그룹과 비교해 등록을 포기하는 사람이 늘지 않는지 봅니다.','등록 완료율, 다음 날 재방문율, 보상당 광고 정산액',['하루 한 번 자발적 시청으로 제한하고 자동 재생 금지','시청 전 혜택과 사용 조건 안내, 수량은 실측 후 확정','거절하거나 광고를 불러오지 못해도 선택 사진과 입력값 유지']],
+['금융팀 도윤','첫 AI 테스트의 총지출 한도를 어떻게 검토할까요?',['0원 · 무료 범위만','최대 5,000원','최대 1만 원','결정 보류'],'이전의 광고 한 번당 10벌은 검증 전 가정입니다. 예산 응답은 결제 승인이 아닙니다. 정산액을 확인하기 전에는 무료 수량과 판매가를 확정하지 않습니다.','기능별 성공 원가, 보상 1회당 정산액, 월 운영손익',['실패와 재시도 비용까지 성공 원가에 포함','실제 정산액과 보상 지급 기록을 대조','환불·세금·결제 수수료와 고정비까지 검토']],
+['디자인팀 유진','실사 피팅 실행 후 무엇부터 비교할까요?',['원본 옷의 색·소재·기장','얼굴과 헤어의 일관성','소매·손·겹쳐 입기의 자연스러움','모두 같은 비중'],'같은 캐릭터를 기준으로 원피스, 긴팔 카디건, 주머니에 손을 넣은 패딩을 비교합니다. 각 원본과 결과를 나란히 놓고 이미지 번호와 오류 부위를 남깁니다.','옷별 재현 오류, 얼굴 변화, 손과 옷이 겹치는 오류',['색·패턴·소재와 무릎 기준 기장 비교','옷을 바꾼 뒤 얼굴과 헤어 유지 여부 확인','소매와 주머니 밖으로 피부가 잘못 드러나는지 확인']],
+['개발팀 현우','첫 기술 검증의 샘플 수와 범위를 골라주세요.',['자동 분류 10장과 동일 캐릭터의 실사 피팅 3종','자동 분류 10장만','분류 10장·피팅 3종과 광고 보상 모의 테스트'],'현재 시안은 미리 만든 이미지를 전환합니다. Qwen 실사 피팅 결과와 처리비는 미측정입니다. 무료 실행이 불가능하면 해당 항목을 미실행으로 기록합니다.','성공률, 재시도 횟수, 처리 시간, 전송량, 중복 차감 건수',['사진 전송 전 동의와 보관·삭제 범위 확인','분류와 피팅을 구분해 호출 비용과 시간 기록','연속 클릭·연결 끊김·보상 중복 수신 시 이중 차감과 지급 방지']]
+];
+function choices(arr,p,opts){return arr.map((t,j)=>'<label class="line">'+t+'<select id="'+p+j+'">'+opts.map(x=>'<option>'+x+'</option>').join('')+'</select></label>').join('')}
+const verdict=['미검토','동의','수정 요청','보류'];
+data.forEach(([name,q,a,report,metric,checks],i)=>{
+$('links').innerHTML+='<a href="#s'+i+'">'+name.split(' ')[0]+'</a>';
+$('teams').innerHTML+='<section id="s'+i+'"><b>0'+(i+1)+'　/　'+name+'입니다.</b><h2>'+q+'</h2>'+a.concat(['직접 작성 · 아래 의견란']).map(x=>'<label><input type="radio" name="q'+i+'" value="'+x+'"> '+x+'</label>').join('')+'<hr><h3>1차 보고</h3><p>'+report+'</p><article><b>다음 보고 지표</b><br>'+metric+'</article><h3>검토 기준에 동의하시나요?</h3>'+choices(checks,'c'+i,verdict)+'<label>팀 보고 검토 <select id="v'+i+'"><option>미검토</option><option>계획 승인</option><option>수정 후 재보고</option><option>보류</option></select></label><label>답변 및 수정 요청<textarea id="m'+i+'" placeholder="의견, 수정할 항목, 재보고 시 필요한 자료"></textarea></label></section>'
+});
+$('links').innerHTML+='<a href="#calc">비용 계산</a>';
+const fields=['광고 정산액 합계 (원)','보상 지급 횟수','보상당 예비비 (원)','판매액 중 실수령률 (%)','분류 총변동비 (원)','분류 성공 건수','피팅 총변동비 (원)','피팅 성공 건수'];
+$('nums').innerHTML=fields.map((x,i)=>'<label>'+x+'<input id="n'+i+'" type=number min=0 step="'+([1,5,7].includes(i)?1:'any')+'" '+(i===3?'max=100':'')+'></label>').join('');
+const end=['실제 결과와 원본을 검토했다','광고 수익과 원가를 같은 기간으로 비교했다','단건·묶음 판매의 지불 의향과 월 손익을 비교했다'];
+$('last').innerHTML=choices(end,'z',['미확인','확인 완료','추가 자료 필요']);
+function update(){
+const vals=fields.map((_,i)=>{let e=$('n'+i);return e.value!==''&&e.validity.valid?+e.value:null});
+const [a,b,c,r]=vals;
+$('result').innerText=['자동 분류','실사 피팅'].map((x,i)=>{
+const t=vals[4+i*2],n=vals[5+i*2];if(t===null||!n)return x+' · 원가 미측정';
+const u=t/n;
+return x+' · 성공 원가 '+u.toFixed(3)+'원 / 광고당 '+(u&&a!==null&&b&&c!==null?Math.max(0,Math.floor((a/b-c)/u))+'건':'미산정')+' / 변동비 회수 단가 '+(r&&u?Math.ceil(u*100/r)+'원':'미산정')
+}).join('\n');
+$('status').textContent='답변 '+document.querySelectorAll('input:checked').length+'/5  ·  팀 검토 '+data.filter((_,i)=>$('v'+i).selectedIndex).length+'/5';
+}
+const seed=JSON.parse($('snapshot').textContent);
+const key='pixelday.review.1.'+(seed?.stamp||'original');
+const inputs=Array.from(document.querySelectorAll('input,select,textarea'));
+function capture(){return {stamp:Date.now(),values:inputs.map(e=>e.type==='radio'?e.checked:e.value)}}
+function showState(message){
+ update();
+ $('notice').textContent=message;
+ $('pending').textContent='미응답 팀 · '+(data.filter((_,i)=>!document.querySelector('input[name=q'+i+']:checked')).map(d=>d[0].split(' ')[0]).join(', ')||'없음');
+}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(capture()));showState('이 브라우저에 저장됨')}
+ catch{showState('자동 저장 불가 · 닫기 전에 이어서 쓸 사본을 저장하세요')}
+}
+let state=seed;
+try{state=JSON.parse(localStorage.getItem(key))||seed}catch{}
+if(state)inputs.forEach((e,i)=>{if(e.type==='radio')e.checked=state.values[i];else e.value=state.values[i]});
+showState(state?'저장된 답변을 불러왔습니다':'첫 검토 · 미응답');
+document.oninput=persist;document.onchange=persist;
+$('resume').onclick=()=>{
+ const copy=document.documentElement.cloneNode(true);
+ for(const id of ['links','teams','last','nums','result','status','notice','pending'])copy.querySelector('#'+id).replaceChildren();
+ copy.querySelector('#snapshot').textContent=JSON.stringify(capture()).replaceAll('<',String.fromCharCode(92)+'u003c');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>',copy.outerHTML],{type:'text/html;charset=utf-8'}));a.download='PIXEL-DAY-Draft-'+Date.now()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+$('save').onclick=()=>{
+let lines=['PIXEL DAY | 1차 검토 회신',new Date().toLocaleString('ko-KR'),'가격 미확정 · 계획 검토는 결제 승인 또는 품질 판정과 별개'];
+data.forEach(([name,q,a,report,metric,checks],i)=>lines.push('',name,q,document.querySelector('input[name=q'+i+']:checked')?.value||'미응답',...checks.map((x,j)=>x+' — '+$('c'+i+j).value),'보고 검토 — '+$('v'+i).value,'의견 — '+$('m'+i).value));
+lines.push('','금융 부록',...fields.map((x,i)=>x+' — '+($('n'+i).value||'미입력')),$('result').innerText,...end.map((x,i)=>x+' — '+$('z'+i).value),$('other').value);
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.download='PIXEL-DAY-Reply.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+</script></html>

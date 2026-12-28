@@ -60,6 +60,13 @@ function settings() {
     },
   }
 }
+// The fixed Type2 room model only needs its three source images, not the 120 Type1 hairstyles.
+let type2WalkingLoad
+export async function loadType2WalkingAssets(){
+ if(kit)return kit
+ if(!type2WalkingLoad)type2WalkingLoad=Promise.all(['head','base','torso'].map(k=>img(new URL('./type2/'+k+'.png',import.meta.url).href))).then(([head,base,torso])=>kit={head,base,torso}).catch(e=>{type2WalkingLoad=null;throw e})
+ return type2WalkingLoad
+}
 // 길이별 앞머리와 뒷머리를 분리해 읽는다.
 export async function loadStudio() {
   const rows = await Promise.all(
@@ -71,8 +78,7 @@ export async function loadStudio() {
   )
   // 타입 2 자산 로드 실패 시 기존 옷장은 계속 사용할 수 있다.
   try {
-    const [head,base,torso] = await Promise.all(['head','base','torso'].map(k=>img(new URL('./type2/'+k+'.png', import.meta.url).href)))
-    kit={head,base,torso}
+    await loadType2WalkingAssets()
   } catch { kit=null }
   origSkin = { base: await img(rows[0].base), torso: await img(rows[0].torso), arms: [], hands: [] }
   backs = await Promise.all(rows.flatMap((r) => r.back).map(img))

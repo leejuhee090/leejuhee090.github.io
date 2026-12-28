@@ -49,3 +49,5 @@ node GCC/tools/check.mjs
 - GCC 32의 [3D 방 시험판](lab/RoomWalkingReview/README.md)은 홈에서 저장한 방으로 진입하는 로컬 검토 기능이며 승인 아바타/외부 친구 동기화는 별도다.
 
 - GCC 34의 [로컬 3D 동행 검수](lab/RoomLiveReview/README.md)는 저장 방과 현재 착장 근사 모델을 실제로 연결하고 승인 친구와의 동시 보행을 두 로컬 브라우저에서 확인했다. 최종 아트, 실제 외부 기기와 운영은 별도 확인한다.
+
+- GCC 35는 [입체형 모델 검수](lab/RoomWalkingReview/README.md)와 [친구 외형 동의](lab/RoomLiveReview/README.md), 기기 성능 진단을 추가한다. 기존 기본 디자인을 승인 전에 교체하지 않는다. 실제 iPhone과 외부 접속은 아직 검증하지 않았다.

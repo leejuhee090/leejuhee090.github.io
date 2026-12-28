@@ -5,8 +5,9 @@ export const walkingRoot=[new URL('../GCC/lab/RoomWalkingReview/',import.meta.ur
 if(!walkingRoot)throw Error('RoomWalkingReview 원본 폴더를 확인해 주세요.')
 const {validateLayout,toWorld,canStand,locateStart,ROOM_W,ROOM_D}=await import(new URL('layout.js',walkingRoot))
 const {createMotionState,MOTION}=await import(new URL('motion.js',walkingRoot))
+const {validateSharedAppearance}=await import(new URL('shared-appearance.js',walkingRoot))
 export const LIVE_NOTICE='지금은 이 방에서 함께 걸을 수 없어요.'
-const SESSION_TTL=4500,MIN_SYNC_MS=60,JOIN_GAP_MS=1000
+const SESSION_TTL=8000,MIN_SYNC_MS=60,JOIN_GAP_MS=1000
 const exact=(obj,keys)=>Boolean(obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.hasOwn(obj,k)))
 const account=id=>typeof id==='string'&&/^id0[1-5]$/.test(id)
 const uuid=id=>typeof id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)
@@ -78,7 +79,7 @@ export function makeLiveRoutes(db,clock=()=>performance.now()){
   // Stopped/stalled peers settle in idle before the session timeout.
   const stale=now-s.lastSync>350
   const p=s.pose
-  return {member:s.actor,role:s.role,seq:s.seq,pose:stale?{...p,speed:0,vx:0,vz:0,moving:false,walkWeight:0,turnRate:0}: {...p},exampleAvatar:true}
+  return {member:s.actor,role:s.role,seq:s.seq,pose:stale?{...p,speed:0,vx:0,vz:0,moving:false,walkWeight:0,turnRate:0}: {...p},exampleAvatar:!s.appearance,...(s.appearance?{appearance:s.appearance}:{})}
  }
  function snapshot(s,now){
   purge(now)
@@ -123,6 +124,18 @@ export function makeLiveRoutes(db,clock=()=>performance.now()){
    const dt=clamp((now-s.lastSync)/1000,.001,.22)
    s.pose=stepPose(s.pose,b.pose,dt,s.bounds);s.seq=b.seq;s.lastSync=s.lastSeen=now
    return good(snapshot(s,now))
+  }
+  if(route==='/room/live/appearance'){
+   if(!exact(b,['session','appearance'])||!uuid(b.session))return bad()
+   const s=sessions.get(b.session)
+   if(!s||s.actor!==actor||!valid(s,now))return generic()
+   // Null revocation must never be rate limited. Consent does not renew movement heartbeat.
+   if(b.appearance===null){delete s.appearance;return good({ok:true,shared:false})}
+   const appearance=validateSharedAppearance(b.appearance)
+   if(!appearance)return bad()
+   if(now-(s.lastAppearance??-Infinity)<300)return slow()
+   s.appearance=appearance;s.lastAppearance=now
+   return good({ok:true,shared:true})
   }
   if(route==='/room/live/leave'){
    if(!exact(b,['session'])||!uuid(b.session))return bad()

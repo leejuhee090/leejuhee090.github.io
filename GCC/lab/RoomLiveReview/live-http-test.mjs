@@ -83,9 +83,9 @@ try{
  await wait(1000)
  const H2=await good('room/live/join',host,{role:'host'})
  const G3=await good('room/live/join',guest,{role:'guest',id:id2})
- await wait(4700)
+ await wait(8200)
  await deny('room/live/sync',guest,{session:G3.session,seq:1,pose:{x:G3.self.pose.x,z:G3.self.pose.z,heading:0}})
  checks.push('하트비트 타임아웃 만료')
- const report={test:'live room HTTP movement, isolated synthetic accounts',passed:checks,passedCount:checks.length,realPhones:0,externalRequests:0,paidAiCalls:0,serverMaxSpeed:1.48,serverSessionTtlMs:4500,nominalClientPollMs:110}
+ const report={test:'live room HTTP movement, isolated synthetic accounts',passed:checks,passedCount:checks.length,realPhones:0,externalRequests:0,paidAiCalls:0,serverMaxSpeed:1.48,serverSessionTtlMs:8000,nominalClientPollMs:110}
  console.log(JSON.stringify(report,null,2));await mkdir(new URL('evidence/',import.meta.url),{recursive:true});await writeFile(new URL('evidence/http-result.json',import.meta.url),JSON.stringify(report,null,2)+'\n')
 }finally{await lab.stop()}

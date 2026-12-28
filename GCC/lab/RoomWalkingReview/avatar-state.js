@@ -1,6 +1,6 @@
 import { categories, garment, installCatalog, isUpload } from '../../catalog.js?v=photo38'
 import { loadItemImages } from '../../art.js?v=photo38'
-import { loadStudio, renderWalkingArtwork } from '../../studio120.js?v=photo38'
+import { loadStudio, loadType2WalkingAssets, renderWalkingArtwork } from '../../studio120.js?v=photo38'
 
 export const AVATAR_KEY = 'pixelday.room-walking.avatar.v1'
 const allowedProfiles = new Set(['pixelday.web.v1', 'pixelday.test.wardrobe.v1'])
@@ -61,6 +61,6 @@ export async function loadWalkingAvatar() {
   for (const [cat,item] of Object.entries(look)) {
     try { await loadItemImages([item]) } catch { missing.push(item.id); delete look[cat] }
   }
-  await loadStudio()
+  if(snapshot.appearance.avatarType===2)await loadType2WalkingAssets();else await loadStudio()
   return {snapshot, artwork:renderWalkingArtwork(snapshot.appearance,look), missing, source:'current-studio120-front-artwork'}
 }

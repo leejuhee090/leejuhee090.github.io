@@ -1,0 +1,137 @@
+import {folders} from './folders.mjs'
+import http from 'node:http'
+import {randomBytes,randomUUID} from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {spawn} from 'node:child_process'
+import {DatabaseSync} from 'node:sqlite'
+process.umask(0o077)
+const dir=process.env.PD_HOME||path.join(os.homedir(),'Library','Application Support','PixelDay-Phone')
+fs.mkdirSync(dir,{recursive:true,mode:0o700})
+const db=new DatabaseSync(path.join(dir,'accounts.db'))
+const run=(sql,...a)=>db.prepare(sql).run(...a), all=(sql,...a)=>db.prepare(sql).all(...a)
+const token=()=>randomBytes(18).toString('base64url'),admin=token()
+db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,secret TEXT UNIQUE,enabled INTEGER DEFAULT 1,cap INTEGER DEFAULT 25);
+CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,who TEXT,day TEXT,mode TEXT,status TEXT,usage TEXT);
+UPDATE jobs SET status='interrupted' WHERE status='running';`)
+for(let i=1;i<=5;i++)run('INSERT OR IGNORE INTO users(id,secret,enabled) VALUES(?,?,?)','id0'+i,token(),i===1?1:0)
+const mode=process.argv.includes('--manual')?'manual':'demo', limit=125
+const day=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10)
+let paused=false,url='http://127.0.0.1:4173',tunnel
+const prepare=folders(dir,db)
+const passcodes=new Map(all('SELECT id FROM users').map(u=>[u.id,token().slice(0,16)]))
+const seen=new Map(),pending=new Map()
+const active=new Set(),results=new Map()
+const hairstyles=['long straight dark hair, middle part','chin-length dark bob','low ponytail with light fringe']
+function stats(){
+ const rows=all('SELECT * FROM users ORDER BY id')
+ const jobs=all('SELECT * FROM jobs WHERE day=? AND mode=?',day(),mode)
+ for(const u of rows){
+  const list=jobs.filter(j=>j.who===u.id)
+  u.last=seen.get(u.id)||null;u.temporary=passcodes.get(u.id);u.count=list.length;u.done=list.filter(j=>j.status==='ok').length
+  u.failed=list.filter(j=>['failed','interrupted'].includes(j.status)).length
+ }
+ const usage=jobs.map(j=>JSON.parse(j.usage||'null')).filter(Boolean)
+ return {queue:[...pending].map(([id,j])=>({id,who:j.who,hair:j.hair})),mode,day:day(),limit,paused,total:jobs.length,url,rows,measured:usage.length,
+ estimate:usage.reduce((sum,u)=>sum+((u.input_tokens_details?.text_tokens||0)*5+(u.input_tokens_details?.image_tokens??u.input_tokens??0)*8+(u.output_tokens||0)*30)/1e6,0)}
+}
+function fail(message){throw Error(message)}
+async function body(req,max){
+ const parts=[];let n=0
+ for await(const b of req){n+=b.length;if(n>max)fail('사진 용량 초과');parts.push(b)}
+ try{return JSON.parse(Buffer.concat(parts).toString())}catch{fail('입력 오류')}
+}
+// 서버에는 이미지 파일을 쓰지 않고 결과만 5분간 메모리에 둔다.
+async function work(id,user,photos,hair){
+ try{
+  if(mode==='manual'){
+   const image=await new Promise((resolve,reject)=>{
+    const job=prepare(user,id,photos,hair,finish)
+    const timer=setTimeout(()=>finish(null),1800000)
+    function finish(value){
+     clearTimeout(timer);pending.delete(id);job.remove()
+     value?resolve(value):reject(Error('rejected'))
+    }
+    pending.set(id,{photos,who:user,hair,finish,open:job.open})
+    if(process.platform==='darwin'&&process.argv.includes('--open-chatgpt'))spawn('open',['-a','ChatGPT'])
+    if(process.platform==='darwin')spawn('osascript',['-e','display notification "새 아바타 요청이 도착했습니다" with title "PIXEL DAY"'])
+   })
+   run("UPDATE jobs SET status='ok' WHERE id=?",id);results.set(id,{image});return
+  }
+  const out={image:photos[0]}
+  run("UPDATE jobs SET status='ok',usage=? WHERE id=?",JSON.stringify(out.usage??null),id)
+  results.set(id,{image:out.image})
+ }catch(e){
+  run("UPDATE jobs SET status='failed' WHERE id=?",id)
+  results.set(id,{error:e.message.startsWith('OpenAI ')?e.message:'처리 실패 또는 시간 초과. 사용량을 확인하세요.'})
+ }finally{active.delete(user);setTimeout(()=>results.delete(id),mode==='manual'?1800000:300000).unref()}
+}
+function serve(manage,port){
+ const html=fs.readFileSync(new URL(manage?'admin.html':'index.html',import.meta.url))
+ const server=http.createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+  const send=(v,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(v))}
+  try{
+   if(manage&&req.headers.host!=='127.0.0.1:'+port)return send({},403)
+   if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html)}
+   if(req.method!=='POST'||req.headers['content-type']!=='application/json')return send({},404)
+   const key=req.headers.authorization
+   if(manage){
+    if(key!=='Bearer '+admin)return send({error:'관리자 코드 확인'},403)
+    const {action,id,cap,image}=await body(req,5000000)
+    if(['read','deliver','reject','folder'].includes(action)){
+     const j=pending.get(id)
+     if(!j)fail('만료된 요청입니다.')
+     if(action==='folder'){j.open();return send({ok:true})}
+     if(action==='read')return send({photos:j.photos,hair:j.hair})
+     if(action==='deliver'&&!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(image))fail('파일을 확인하세요.')
+     j.finish(action==='deliver'?image:null)
+    }
+    if(action==='reset'||action==='toggle'){
+     if(passcodes.has(id))passcodes.set(id,token().slice(0,16))
+     for(const j of pending.values())if(j.who===id)j.finish(null)
+     for(const r of all('SELECT id FROM jobs WHERE who=?',id))results.delete(r.id)
+    }
+    if(action==='pause')paused=!paused
+    if(action==='reset')run('UPDATE users SET secret=? WHERE id=?',token(),id)
+    if(action==='toggle')run('UPDATE users SET enabled=1-enabled WHERE id=?',id)
+    if(action==='cap'&&Number.isInteger(cap)&&cap>=0&&cap<=limit)run('UPDATE users SET cap=? WHERE id=?',cap,id)
+    return send(stats())
+   }
+   const u=all('SELECT * FROM users WHERE enabled=1 AND secret=?',key?.startsWith('Bearer ')?key.slice(7):'')[0]
+   if(!u||req.headers['x-login']!==u.id||req.headers['x-pass']!==passcodes.get(u.id))return send({error:'접속 코드가 만료되었거나 계정이 중지됐어요.'},403)
+   seen.set(u.id,Date.now());const b=await body(req,req.url==='/generate'?6000000:2048)
+   const current=all('SELECT * FROM users WHERE enabled=1 AND secret=?',u.secret)[0]
+   if(!current)fail('다시 로그인하세요.')
+   if(req.url==='/result'){
+    const j=all('SELECT status FROM jobs WHERE id=? AND who=?',b.id,u.id)[0]
+    if(!j)fail('결과를 찾을 수 없어요.')
+    return send(results.get(b.id)??(j.status==='running'?{waiting:true}:{error:'결과가 만료됐어요.'}))
+   }
+   const s=stats(),row=s.rows.find(r=>r.id===u.id)
+   if(req.url==='/me')return send({pending:[...pending].find(([,j])=>j.who===u.id)?.[0],latest:mode==='manual'?all('SELECT id FROM jobs WHERE who=? AND mode=? ORDER BY rowid DESC LIMIT 1',u.id,mode).find(j=>results.get(j.id)?.image)?.id:null,id:u.id,mode,count:row.count,cap:row.cap,paused,remaining:limit-s.total})
+   if(req.url!=='/generate')return send({},404)
+   if(paused||active.has(u.id)||row.count>=row.cap||s.total>=limit)fail('진행 중이거나 일일 한도 또는 일시정지 상태입니다.')
+   if(!Array.isArray(b.photos)||b.photos.length<1||b.photos.length>4||b.photos.some(p=>typeof p!=='string'||p.length>1450000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(p))||!Number.isInteger(b.hair)||!hairstyles[b.hair])fail('사진 1~4장을 다시 선택하세요.')
+   if(b.mode!==mode||b.consent!==true)fail('실행 모드와 동의를 확인하세요.')
+   if(typeof b.id!=='string'||!/^[a-f0-9-]{36}$/.test(b.id)||all('SELECT id FROM jobs WHERE id=?',b.id).length)fail('중복 요청입니다.')
+   run("INSERT INTO jobs VALUES(?,?,?,?,'running',NULL)",b.id,u.id,day(),mode)
+   active.add(u.id);void work(b.id,u.id,b.photos,b.hair);send({id:b.id})
+  }catch(e){send({error:e.code?'요청을 처리하지 못했어요.':e.message},400)}
+ })
+ server.requestTimeout=60000
+ return server.listen(port,'127.0.0.1')
+}
+serve(false,4173);const local=serve(true,4174)
+local.on('listening',()=>{
+ console.log('관리자 http://127.0.0.1:4174  관리자 코드',admin,'모드',mode)
+ if(process.platform==='darwin')spawn('open',['http://127.0.0.1:4174'])
+ if(!process.argv.includes('--remote'))return
+ tunnel=spawn('cloudflared',['tunnel','--url','http://127.0.0.1:4173','--no-autoupdate'])
+ tunnel.stderr.on('data',b=>{const m=b.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);if(m){url=m[0];console.log('휴대폰 접속',url)}})
+ tunnel.on('error',()=>console.log('cloudflared 설치를 확인하세요.'))
+ tunnel.on('exit',()=>{url='http://127.0.0.1:4173';console.log('외부 접속 종료')})
+})
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{for(const j of pending.values())j.finish(null);tunnel?.kill();db.close();process.exit()})

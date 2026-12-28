@@ -9,7 +9,8 @@ let canvas,
   mode = 'auto',
   generation = 0,
   engineJob,
-  currentSprite
+  currentSprite,
+  saving = false
 let fullPhoto, focusStart
 function message(text) {
   $('importStatus').textContent = text
@@ -337,6 +338,9 @@ function isolatedFabric(photo, mask) {
 }
 let lengths
 // 원본 사진은 유지하고 기장과 소매 설정만 갱신한다.
+function updateSaveState() {
+  $('saveItem').disabled = saving || !currentSprite || !Object.hasOwn(categories, $('itemCategory').value)
+}
 function updateLength(clear = false) {
   const cat = $('itemCategory').value
   $('sleeveField').hidden = !['top', 'outer', 'dress'].includes(cat)
@@ -384,10 +388,12 @@ function finish(next) {
     piece.height * k,
   )
   $('detectedColor').textContent = '대표색 ' + currentSprite.color.toUpperCase()
-  $('saveItem').disabled = false
+  updateSaveState()
   selectionPoints = []
   redraw()
-  message('선택한 부분을 확인하세요. 필요하면 윤곽을 직접 지정해 주세요.')
+  message(Object.hasOwn(categories, $('itemCategory').value)
+    ? '선택한 부분을 확인하세요. 필요하면 윤곽을 직접 지정해 주세요.'
+    : '옷의 종류를 직접 선택한 뒤 저장해 주세요. 사진에서 종류를 추정하지 않아요.')
 }
 async function pick(x, y) {
   if (!source) return
@@ -451,6 +457,7 @@ async function pick(x, y) {
 function setMode(next) {
   generation++
   mode = next
+  resetResult()
   focusStart = null
   $('focusPick').setAttribute('aria-pressed', String(next === 'focus'))
   selectionPoints = []
@@ -512,11 +519,18 @@ async function chooseFile(file) {
 // 카메라와 앨범 사진을 같은 경로로 등록한다.
 export function setupImport(onSave, read) {
   lengths = lengthControl($('importLength'), read)
-  $('itemCategory').onchange = () => updateLength(true)
+  $('itemCategory').onchange = () => {
+    updateLength(true)
+    updateSaveState()
+    if (currentSprite) message('선택한 종류와 옷 영역을 확인하고 저장하세요.')
+  }
   $('sleeveType').onchange = () => updateLength()
 
   canvas = $('photoCanvas')
-  $('itemCategory').replaceChildren(...Object.entries(categories).map(([k, v]) => new Option(v, k)))
+  const unselected = new Option('종류를 선택하세요', '')
+  unselected.disabled = true
+  $('itemCategory').replaceChildren(unselected, ...Object.entries(categories).map(([k, v]) => new Option(v, k)))
+  $('itemCategory').value = ''
   for (const id of ['camera', 'album'])
     $(id).onchange = (e) => {
       chooseFile(e.target.files[0])
@@ -575,8 +589,9 @@ export function setupImport(onSave, read) {
     $('closeOutline').disabled = true
   }
   $('saveItem').onclick = async () => {
-    if (!currentSprite || $('saveItem').disabled) return
-    $('saveItem').disabled = true
+    if (!currentSprite || $('saveItem').disabled || saving) return
+    saving = true
+    updateSaveState()
     const cat = $('itemCategory').value
     const item = {
       id: crypto.randomUUID(),
@@ -599,7 +614,8 @@ export function setupImport(onSave, read) {
     try {
       await onSave(item)
     } finally {
-      if (currentSprite) $('saveItem').disabled = false
+      saving = false
+      updateSaveState()
     }
   }
   $('importDialog').addEventListener('close', () => {

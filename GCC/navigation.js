@@ -1,3 +1,4 @@
+import { mountFriendWidget } from './friend-widget.js?v=mock1'
 const shell = document.getElementById('pixelShell')
 const root = shell.attachShadow({ mode: 'open' })
 root.innerHTML = String.raw`<style>
@@ -16,6 +17,7 @@ dialog{box-sizing:border-box;padding:26px 24px;border:0;border-radius:26px;width
 <main id="friends" hidden>
 <div class="row"><h1>뻐꾸기</h1><button class="account">로그인</button></div><div class="row"><span>내 약속</span><button class="dark" id="add">＋ 새 방</button></div>
 <div id="widget"><img src="widget.webp" alt="위젯 예시"><div><small>오늘의 위젯 · 예시</small><br><b>18° 맑음</b><br>가벼운 겉옷 한 겹</div></div>
+<section id="friendWidgetLab"></section>
 <h2>함께하는 공간</h2><p>약속은 이 브라우저에만 저장돼요. 친구에게 초대가 전송되지 않아요.</p><div id="list"></div><p id="feedback" role="status"></p>
 <form hidden id="edit"><article><h2 id="title"></h2>
 <label>방 이름<input id="room" required maxlength="30" pattern=".*\S.*"></label>
@@ -38,6 +40,7 @@ dialog{box-sizing:border-box;padding:26px 24px;border:0;border-radius:26px;width
 <details><summary>맥북 초대 계정으로 접속하려면</summary><p>맥북에서 받은 개인 초대 링크를 열고 이메일 PIN과 임시 비밀번호로 로그인하세요. 이 브라우저의 옷장과 맥북 테스트 계정은 서로 동기화되지 않아요.</p></details>
 </dialog>`
 const $ = (id) => root.getElementById(id)
+mountFriendWidget($('friendWidgetLab'))
 const tabs = [
   ['home', '홈', 'M3 10 12 3 21 10V21H15V14H9V21H3Z'],
   [
@@ -310,7 +313,7 @@ gate.oncancel = (e) => {
 function startApp() {
   if (started) return
   started = true
-  import('./app120.js?v=29').catch((e) => {
+  import('./app120.js?v=29-review5-2').catch((e) => {
     console.error(e)
     document
       .getElementById('content')

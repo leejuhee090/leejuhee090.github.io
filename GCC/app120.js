@@ -11,7 +11,8 @@ import {
   wearItem,
 } from './outfits.js?v=photo38'
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
-import { openState } from './storage.js?v=photo38'
+import { openState } from './storage.js?v=backup1'
+import { setupBackup } from './backup.js?v=backup1'
 import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=type2'
 try {
   await loadStudio()
@@ -26,7 +27,8 @@ try {
 import { setupPhotoParts } from './photo-parts.js?v=photo38'
 
 import { categories, drawRoom, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=photo38'
-import { setupImport } from './wardrobe.js?v=photo38'
+import { setupImport } from './wardrobe.js?v=photo38-measure1'
+import { setupWardrobeTools } from './measurements.js?v=1'
 import { cities, samples, example, readWeather, recommend } from './weather.js?v=photo38'
 import { icons } from './icons.js'
 const $ = (id) => document.getElementById(id)
@@ -493,6 +495,16 @@ $('hemDialog').onclose = () => {
   editId = null
   hemEditor.show(null)
 }
+const wardrobeTools = setupWardrobeTools({
+  readItems: () => data.items,
+  change,
+  render,
+  toast,
+  onCategoryChanged(id) {
+    if (Object.values(fittedLook || {}).some((row) => row.id === id)) fittedLook = null
+    filter = 'all'
+  },
+})
 // 보유 구분과 분류를 먼저 적용해 보이는 수만큼만 그린다.
 function closet() {
   const collection = data.items.filter((item) => (item.ownership || 'owned') === ownership)
@@ -606,7 +618,7 @@ function closet() {
         }),
       )
     if (adjustable(item.cat)) actions.append(button('기장 수정', 'chip', () => adjustLength(item)))
-    actions.append(del)
+    actions.append(...wardrobeTools(item), del)
     card.append(
       pic,
       elem('small', categories[item.cat] + (item.hemPct != null ? ' · ' + describe(item.hemPct) : '')),
@@ -1155,6 +1167,7 @@ setupImport(async (item) => {
   toast(ownership === 'wishlist' ? '사고 싶은 옷에 저장했어요.' : '내 옷장에 저장했어요.')
 }, activeAppearance)
 document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
+setupBackup({ storage, version: CURRENT_VERSION, normalize: cleanProfile, open: show, restored: () => updates?.postMessage('backup-restored') })
 $('clearData').onclick = async () => {
   if (!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?')) return
   try {
@@ -1630,6 +1643,7 @@ else if (pageRoute() !== 'channel' && !hasAvatar(activeAppearance()) && !data.on
 
 if (updates)
   updates.onmessage = async (event) => {
+    if (event.data === 'backup-restored') return location.reload()
     if (!storage) return
     const profile = await storage.readProfile()
     if (!profile) return

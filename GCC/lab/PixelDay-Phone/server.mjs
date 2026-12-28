@@ -1,6 +1,6 @@
 import {folders} from './folders.mjs'
 import http from 'node:http'
-import {randomBytes,randomUUID} from 'node:crypto'
+import {createHash,randomBytes} from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -24,6 +24,8 @@ const token=()=>randomBytes(18).toString('base64url'),admin=token()
 db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,secret TEXT UNIQUE,enabled INTEGER DEFAULT 1,cap INTEGER DEFAULT 25);
 CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,who TEXT,day TEXT,mode TEXT,status TEXT,usage TEXT);
 UPDATE jobs SET status='interrupted' WHERE status='running';`)
+// 요청 재전송을 구분하기 위해 원본 사진 대신 요청 해시만 남긴다.
+if(!all('PRAGMA table_info(jobs)').some(c=>c.name==='request_hash'))db.exec('ALTER TABLE jobs ADD COLUMN request_hash TEXT')
 for(let i=1;i<=5;i++)run('INSERT OR IGNORE INTO users(id,secret,enabled) VALUES(?,?,?)','id0'+i,token(),i===1?1:0)
 if(remote && all('SELECT id FROM users WHERE enabled=1').map(r=>r.id).join(',')!=='id01')
  throw Error('로컬 관리자로 id01만 활성화한 뒤 재실행하세요.')
@@ -116,21 +118,28 @@ function serve(manage,port){
    if(!u||req.headers['x-login']!==u.id||req.headers['x-pass']!==passcodes.get(u.id))return send({error:'접속 코드가 만료되었거나 계정이 중지됐어요.'},403)
    seen.set(u.id,Date.now());const b=await body(req,req.url==='/generate'?6000000:2048)
    const current=all('SELECT * FROM users WHERE enabled=1 AND secret=?',u.secret)[0]
-   if(!current)fail('다시 로그인하세요.')
+   if(!current||req.headers['x-pass']!==passcodes.get(u.id))fail('다시 로그인하세요.')
    if(req.url==='/result'){
     const j=all('SELECT status FROM jobs WHERE id=? AND who=?',b.id,u.id)[0]
-    if(!j)fail('결과를 찾을 수 없어요.')
+    if(!j)return send({error:'결과를 찾을 수 없어요.',code:'not_found'},400)
     return send(results.get(b.id)??(j.status==='running'?{waiting:true}:{error:'결과가 만료됐어요.'}))
    }
    const s=stats(),row=s.rows.find(r=>r.id===u.id)
    if(req.url==='/me')return send({pending:[...pending].find(([,j])=>j.who===u.id)?.[0],latest:mode==='manual'?all('SELECT id FROM jobs WHERE who=? AND mode=? ORDER BY rowid DESC LIMIT 1',u.id,mode).find(j=>results.get(j.id)?.image)?.id:null,id:u.id,mode,count:row.count,cap:row.cap,paused,remaining:limit-s.total})
    if(req.url!=='/generate')return send({},404)
-   if(paused||active.has(u.id)||row.count>=row.cap||s.total>=limit)fail('진행 중이거나 일일 한도 또는 일시정지 상태입니다.')
    if(mode==='demo'&&b.photos?.length!==1)fail('샘플 한 장만 전송하세요.')
    if(!Array.isArray(b.photos)||b.photos.length<1||b.photos.length>4||b.photos.some(p=>typeof p!=='string'||p.length>1450000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(p))||!Number.isInteger(b.hair)||!hairstyles[b.hair])fail('사진 1~4장을 다시 선택하세요.')
    if(b.mode!==mode||b.consent!==true)fail('실행 모드와 동의를 확인하세요.')
-   if(typeof b.id!=='string'||!/^[a-f0-9-]{36}$/.test(b.id)||all('SELECT id FROM jobs WHERE id=?',b.id).length)fail('중복 요청입니다.')
-   run("INSERT INTO jobs VALUES(?,?,?,?,'running',NULL)",b.id,u.id,day(),mode)
+   if(typeof b.id!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(b.id))fail('요청 ID를 확인하세요.')
+   const requestHash=createHash('sha256').update(JSON.stringify([b.photos,b.hair,b.mode])).digest('hex')
+   const previous=all('SELECT who,mode,request_hash FROM jobs WHERE id=?',b.id)[0]
+   // 동일 계정+동일 내용이면 기존 요청을 반환한다. 새 집계/폴더/처리를 생성하지 않는다.
+   if(previous){
+    if(previous.who!==u.id||previous.mode!==mode||previous.request_hash!==requestHash)fail('중복 요청입니다.')
+    return send({id:b.id,replayed:true})
+   }
+   if(paused||active.has(u.id)||row.count>=row.cap||s.total>=limit)fail('진행 중이거나 일일 한도 또는 일시정지 상태입니다.')
+   run("INSERT INTO jobs(id,who,day,mode,status,usage,request_hash) VALUES(?,?,?,?,'running',NULL,?)",b.id,u.id,day(),mode,requestHash)
    active.add(u.id);void work(b.id,u.id,b.photos,b.hair);send({id:b.id})
   }catch(e){send({error:e.code?'요청을 처리하지 못했어요.':e.message},400)}
  })

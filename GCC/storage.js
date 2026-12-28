@@ -65,8 +65,65 @@ export async function openState(key, defaults, normalize = (s) => s) {
   try {
     localStorage.removeItem(key)
   } catch {}
+  // 파일 백업은 현재 키의 옷장과 사진만 다룬다. 로그인 자격증명은 포함하지 않는다.
+  const rollbackKey = key + '.restore-rollback.v1'
+  const photoRange = (k) => IDBKeyRange.bound([k], [k, []], false, true)
+  function backupSnapshot(rollback = false) {
+    const target = rollback ? rollbackKey : key
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(['profiles', 'photos'], 'readonly')
+      const profile = tx.objectStore('profiles').get(target),
+        photos = tx.objectStore('photos'),
+        keys = photos.getAllKeys(photoRange(target)),
+        blobs = photos.getAll(photoRange(target))
+      tx.onabort = () => reject(tx.error || Error('Backup read failed'))
+      tx.oncomplete = () => {
+        if (!profile.result) return resolve(null)
+        resolve({ profile: profile.result, photos: keys.result.map((k, i) => [k[1], blobs.result[i]]) })
+      }
+    })
+  }
+
+  // 복구 직전의 데이터까지 같은 트랜잭션에서 보존한다. 용량 부족·오류면 변경 전체가 취소된다.
+  function restoreBackup(incoming, incomingPhotos, expectedProfile) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(['profiles', 'photos'], 'readwrite')
+      const profiles = tx.objectStore('profiles'), photos = tx.objectStore('photos')
+      const current = profiles.get(key),
+        oldKeys = photos.getAllKeys(photoRange(key)), oldBlobs = photos.getAll(photoRange(key))
+      let error, count = 0
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(error || tx.error || Error('Restore failed'))
+      const ready = () => {
+        if (++count !== 3) return
+        try {
+          // 다른 탭이 미리보기 이후에 저장했으면 복구를 멈춘다.
+          if (JSON.stringify(current.result) !== expectedProfile) throw Error('changed')
+          const next = structuredClone(incoming)
+          const before = JSON.stringify(next)
+          normalize(next)
+          if (JSON.stringify(next) !== before) throw Error('version')
+          if (current.result) {
+            profiles.put(current.result, rollbackKey)
+            photos.delete(photoRange(rollbackKey))
+            oldKeys.result.forEach((k, i) => photos.put(oldBlobs.result[i], [rollbackKey, k[1]]))
+          }
+          photos.delete(photoRange(key))
+          incomingPhotos.forEach(([id, blob]) => photos.put(blob, [key, id]))
+          profiles.put(next, key)
+        } catch (e) {
+          error = e
+          tx.abort()
+        }
+      }
+      current.onsuccess = oldKeys.onsuccess = oldBlobs.onsuccess = ready
+    })
+  }
+
   return {
     initial,
+    backupSnapshot,
+    restoreBackup,
     readProfile() {
       return new Promise((resolve, reject) => {
         const r = db.transaction('profiles').objectStore('profiles').get(key)
@@ -88,7 +145,9 @@ export async function openState(key, defaults, normalize = (s) => s) {
         transaction.oncomplete = () => resolve()
         transaction.onabort = () => reject(transaction.error)
         transaction.objectStore('profiles').delete(key)
-        transaction.objectStore('photos').delete(IDBKeyRange.bound([key], [key, []], false, true))
+        transaction.objectStore('profiles').delete(rollbackKey)
+        transaction.objectStore('photos').delete(photoRange(key))
+        transaction.objectStore('photos').delete(photoRange(rollbackKey))
       })
     },
   }

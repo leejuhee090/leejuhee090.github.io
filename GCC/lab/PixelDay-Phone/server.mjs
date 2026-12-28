@@ -4,8 +4,17 @@ import {randomBytes,randomUUID} from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {spawn} from 'node:child_process'
+import {tunnelArgs} from './tunnel.mjs'
+import {spawn,spawnSync} from 'node:child_process'
 import {DatabaseSync} from 'node:sqlite'
+const remote=process.argv.includes('--remote')
+let args
+if(remote){
+ const version=spawnSync('cloudflared',['--version'],{encoding:'utf8',timeout:5000})
+ args=tunnelArgs(process.env.PD_OWNER_EMAIL,version.status===0?version.stdout.trim():'')
+ delete process.env.PD_OWNER_EMAIL
+ if(process.argv.includes('--manual'))throw Error('외부 검사는 샘플 전용입니다.')
+}
 process.umask(0o077)
 const dir=process.env.PD_HOME||path.join(os.homedir(),'Library','Application Support','PixelDay-Phone')
 fs.mkdirSync(dir,{recursive:true,mode:0o700})
@@ -16,6 +25,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,secret TEXT UNIQUE
 CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,who TEXT,day TEXT,mode TEXT,status TEXT,usage TEXT);
 UPDATE jobs SET status='interrupted' WHERE status='running';`)
 for(let i=1;i<=5;i++)run('INSERT OR IGNORE INTO users(id,secret,enabled) VALUES(?,?,?)','id0'+i,token(),i===1?1:0)
+if(remote && all('SELECT id FROM users WHERE enabled=1').map(r=>r.id).join(',')!=='id01')
+ throw Error('로컬 관리자로 id01만 활성화한 뒤 재실행하세요.')
 const mode=process.argv.includes('--manual')?'manual':'demo', limit=125
 const day=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10)
 let paused=false,url='http://127.0.0.1:4173',tunnel
@@ -89,6 +100,7 @@ function serve(manage,port){
      if(action==='deliver'&&!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(image))fail('파일을 확인하세요.')
      j.finish(action==='deliver'?image:null)
     }
+    if(remote&&action==='toggle'&&id!=='id01')return send({error:'본인 전용 시험입니다.'},403)
     if(action==='reset'||action==='toggle'){
      if(passcodes.has(id))passcodes.set(id,token().slice(0,16))
      for(const j of pending.values())if(j.who===id)j.finish(null)
@@ -114,6 +126,7 @@ function serve(manage,port){
    if(req.url==='/me')return send({pending:[...pending].find(([,j])=>j.who===u.id)?.[0],latest:mode==='manual'?all('SELECT id FROM jobs WHERE who=? AND mode=? ORDER BY rowid DESC LIMIT 1',u.id,mode).find(j=>results.get(j.id)?.image)?.id:null,id:u.id,mode,count:row.count,cap:row.cap,paused,remaining:limit-s.total})
    if(req.url!=='/generate')return send({},404)
    if(paused||active.has(u.id)||row.count>=row.cap||s.total>=limit)fail('진행 중이거나 일일 한도 또는 일시정지 상태입니다.')
+   if(mode==='demo'&&b.photos?.length!==1)fail('샘플 한 장만 전송하세요.')
    if(!Array.isArray(b.photos)||b.photos.length<1||b.photos.length>4||b.photos.some(p=>typeof p!=='string'||p.length>1450000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(p))||!Number.isInteger(b.hair)||!hairstyles[b.hair])fail('사진 1~4장을 다시 선택하세요.')
    if(b.mode!==mode||b.consent!==true)fail('실행 모드와 동의를 확인하세요.')
    if(typeof b.id!=='string'||!/^[a-f0-9-]{36}$/.test(b.id)||all('SELECT id FROM jobs WHERE id=?',b.id).length)fail('중복 요청입니다.')
@@ -129,7 +142,7 @@ local.on('listening',()=>{
  console.log('관리자 http://127.0.0.1:4174  관리자 코드',admin,'모드',mode)
  if(process.platform==='darwin'&&!process.argv.includes('--selftest'))spawn('open',['http://127.0.0.1:4174'])
  if(!process.argv.includes('--remote'))return
- tunnel=spawn('cloudflared',['tunnel','--url','http://127.0.0.1:4173','--no-autoupdate'])
+ tunnel=spawn('cloudflared',args)
  tunnel.stderr.on('data',b=>{const m=b.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);if(m){url=m[0];console.log('휴대폰 접속',url)}})
  tunnel.on('error',()=>console.log('cloudflared 설치를 확인하세요.'))
  tunnel.on('exit',()=>{url='http://127.0.0.1:4173';console.log('외부 접속 종료')})

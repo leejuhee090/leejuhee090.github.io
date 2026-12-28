@@ -34,3 +34,14 @@ test('외부 터널 없이 임시 계정 인증, 재발급, 격리, 한도 확�
  await manage({action:'reset',id:a.id})
  assert.ok((await post('me',a)).error)
 })
+
+import {tunnelArgs} from '../lab/PixelDay-Phone/tunnel.mjs'
+test('본인 이메일 한 주소와 지원 버전이 있어야 사용자 포트만 연결',()=>{
+ const version='cloudflared version 2026.9.2 (built for test)'
+ const owner='owner@example.com'
+ for(const email of [undefined,'','*@example.com',owner+','+owner,'a b@example.com'])
+  assert.throws(()=>tunnelArgs(email,version))
+ for(const v of ['','unknown','cloudflared version 2026.9.1','cloudflared version 2025.12.5'])
+  assert.throws(()=>tunnelArgs(owner,v))
+ assert.deepEqual(tunnelArgs(owner,version),['tunnel','--url','http://127.0.0.1:4173','--no-autoupdate','--allowed-mail',owner])
+})

@@ -17,7 +17,8 @@
 | 23 | [개발 흐름 27개](../lab/flows/PIXEL_DAY_GCC_flows.html), [원문](../lab/flows/flows.txt), [편집 벡터](../lab/flows/PIXEL_DAY_GCC_Figma_vectors.zip) | 초기 상태 기준. layout.py·export.py와 그룹 JSON 보관. 새 탭·서버 분기는 후속 반영 |
 | 24 | [정면 헤어 비교 소스](../lab/avatar/index.html) | 가로 3칸의 개인용 헤어 시트를 기기에서 직접 선택한다. 긴 머리·단발·묶음 전환과 선택 저장. 실시간 생성 기능은 없음 |
 | 25 | [영역 분리](../lab/segmentation/README.md), [회귀 검사 원본](../lab/legacy/), [화면 캡처](../lab/flows/capture.py) | 보관용. 오래된 로컬 경로와 당시 화면 구조를 먼저 확인한다 |
-| 26 이후 | [작업 시작](../START.md), [다음 지시](NEXT.md), [팀 운영](team.md) | 문서 검사, 로컬 훅, 테스트와 주간 검수 절차 |
+| 26–27 | [작업 시작](../START.md), [다음 지시](NEXT.md), [팀 운영](team.md) | 문서 검사, 로컬 훅, 테스트와 주간 검수 절차 |
+| 28 | [본인 휴대폰 시험](../lab/PixelDay-Phone/README.md) | 이메일 PIN 필수, id01 전용, 내장 샘플 1장. 실제 외부 접속 확인 대기 |
 
 ## 보관 원칙
 

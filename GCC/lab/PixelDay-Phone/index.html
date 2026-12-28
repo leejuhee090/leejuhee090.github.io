@@ -14,12 +14,6 @@ async function post(url,b={}){
  if(j.error)throw Error(j.error)
  return j
 }
-async function jpeg(file){
- const im=await createImageBitmap(file),c=document.createElement('canvas'),f=Math.min(1,1024/Math.max(im.width,im.height))
- c.width=im.width*f;c.height=im.height*f
- c.getContext('2d').drawImage(im,0,0,c.width,c.height);im.close()
- return c.toDataURL('image/jpeg',.88)
-}
 function error(e){$('msg').textContent=e.message;scrollTo(0,0)}
 $('enter').onsubmit=async e=>{
  e.preventDefault();pass=$('key').value.trim();if(!token)return error(Error('관리자의 개인 초대 링크를 열어 주세요.'))
@@ -29,29 +23,25 @@ $('enter').onsubmit=async e=>{
 <section hidden id="panel">
 <div class=row><h1>나</h1><button onclick="location.reload()">로그아웃</button></div>
 <div id="status"></div><p id="limit"></p>
-<article><b>얼굴 사진 1~4장</b><p>첫 사진은 정면, 추가 사진은 각도를 달리해 주세요. 다른 사람이 나온 사진은 제외해 주세요.</p>
-<input id="file" type=file accept="image/jpeg,image/png,image/webp" multiple><div id="pics"></div>
-<label>머리 스타일<select id="hair"><option>긴 생머리</option><option>단발</option><option>앞머리와 낮은 묶음</option></select></label></article>
+<article><b>통신 확인용 샘플 1장</b><p>아래 그림이 그대로 돌아오면 성공입니다. 개인 사진은 사용하지 않습니다.</p>
+<canvas id="sample" width="240" height="140"></canvas></article>
 <label><input type=checkbox id="yes"> <span id="notice"></span></label>
-<button class="main" id="send" disabled>요청하기</button>
+<button class="main" id="send" disabled>샘플 보내기</button>
 <div role=status id="state"></div><img id="result" alt="" hidden><a id="download" hidden download="my-avatar.png">결과 저장</a></section>
 <script>
 let photos=[],mode,busy=false
 function ready(){$('send').disabled=busy||!photos.length||!$('yes').checked}
 $('yes').onchange=ready
-$('file').onchange=async()=>{
- photos=[];ready();$('pics').replaceChildren();$('msg').textContent=''
- const files=[...$('file').files]
- if(files.length>4)return error(Error('최대 4장입니다.'))
- $('file').disabled=true
- try{for(const f of files){const src=await jpeg(f);photos.push(src);const img=new Image();img.src=src;$('pics').append(img)}}catch{photos=[];error(Error('JPG, PNG 또는 WebP 사진으로 시도하세요.'))}
- $('file').disabled=false;ready()
-}
+const ctx=$('sample').getContext('2d')
+ctx.fillStyle='#d9eaff';ctx.fillRect(0,0,240,140)
+ctx.fillStyle='#ffc347';ctx.beginPath();ctx.arc(120,53,31,0,2*Math.PI);ctx.fill()
+ctx.fillStyle='#182338';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('PIXEL DAY   /   01',120,116)
+photos=[$('sample').toDataURL('image/jpeg',.9)]
 async function start(){
  const j=await post('me')
  mode=j.mode;$('status').textContent=j.id+' · 접속 확인 · '+modes[mode]
  $('limit').textContent='오늘 내 요청 '+j.count+' / '+j.cap+' · 전체 잔여 '+j.remaining+(j.paused?' · 일시 정지':'')
- $('notice').textContent=({demo:'본인 사진을 테스트 서버로 전송합니다. 첫 사진을 그대로 돌려받습니다.',manual:'본인 사진을 Cloudflare를 통해 관리자 맥북 폴더에 임시 저장하고 관리자가 ChatGPT에 직접 올려 생성하는 데 동의합니다. 처리 또는 30분 대기 만료 후 작업 폴더 삭제, 서버 결과는 메모리에 30분 보관됩니다. ChatGPT 기록은 별도입니다.',live:'본인 사진을 맥북 서버를 통해 OpenAI API로 보내 아바타를 생성하는 데 동의합니다. 서버 결과 보관은 5분입니다.'})[mode]
+ $('notice').textContent='샘플 한 장을 맥북으로 보내고 반환받는 데 동의합니다. AI 호출과 과금은 없습니다.'
  const saved=sessionStorage.getItem(j.id+mode)
  if(!busy&&(j.pending||j.latest||saved))poll(j.pending||j.latest||saved,j.id+mode)
  $('send').dataset.key=j.id+mode
@@ -63,7 +53,7 @@ async function poll(id,key){
    const j=await post('result',{id})
    if(!j.waiting){
     $('result').src=$('download').href=j.image;$('result').hidden=$('download').hidden=false
-    $('download').download=j.image.startsWith('data:image/jpeg')?'avatar.jpg':j.image.startsWith('data:image/webp')?'avatar.webp':'avatar.png'
+    $('download').download=j.image.startsWith('data:image/jpeg')?'sample.jpg':j.image.startsWith('data:image/webp')?'avatar.webp':'avatar.png'
     $('state').textContent=mode==='demo'?'테스트 완료 · 원본 사진입니다.':'완료 · 결과를 저장하세요.'
     sessionStorage.removeItem(key);break
    }
@@ -77,7 +67,7 @@ $('send').onclick=async()=>{
  busy=true;ready();$('msg').textContent='';$('result').hidden=$('download').hidden=true
  try{
   const id=crypto.randomUUID(),key=$('send').dataset.key
-  await post('generate',{photos,hair:$('hair').selectedIndex,mode,id,consent:$('yes').checked})
+  await post('generate',{photos,hair:0,mode,id,consent:$('yes').checked})
   sessionStorage.setItem(key,id);$('yes').checked=false;await start();await poll(id,key)
  }catch(e){busy=false;ready();error(e)}
 }

@@ -12,8 +12,10 @@ import {
 } from './outfits.js?v=photo38'
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=backup1'
-import { setupBackup } from './backup.js?v=backup1'
-import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=type2'
+import { setupBackup } from './backup.js?v=backup-room1'
+import { setupRoomEditor } from './room-editor.js?v=room1'
+import { copyRoom,isRoom } from './room-model.js?v=room1'
+import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=type2-room31'
 try {
   await loadStudio()
 } catch (error) {
@@ -26,7 +28,7 @@ try {
 }
 import { setupPhotoParts } from './photo-parts.js?v=photo38'
 
-import { categories, drawRoom, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=photo38'
+import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=photo38'
 import { setupImport } from './wardrobe.js?v=photo38-measure1'
 import { setupWardrobeTools } from './measurements.js?v=1'
 import { cities, samples, example, readWeather, recommend } from './weather.js?v=photo38'
@@ -103,6 +105,20 @@ async function change(fn) {
     return false
   }
 }
+// 방 편집은 기존 프로필의 방 필드만 갱신한다. 미리보기 후 다른 탭에서 변경되면 덮지 않는다.
+const roomEditor = setupRoomEditor({read:()=>data.room,save:async(layout,expected)=>{
+  if(!isRoom(layout))return false
+  let conflict=false
+  const ok=await change(s=>{
+    if(JSON.stringify(copyRoom(s.room))!==expected){conflict=true;throw Error('room conflict')}
+    s.room=copyRoom(layout)
+  })
+  if(!ok)return conflict?'conflict':false
+  render()
+  updates?.postMessage('room')
+  toast('나의 방을 저장했어요.')
+  return true
+}})
 let ownership = 'owned',
   visibleItems = 48,
   fittedLook = null
@@ -387,6 +403,11 @@ function renderHome() {
   $('friendName').textContent = data.name
   $('weatherLocation').textContent = weather.place
   $('temperature').textContent = Math.round(weather.temp) + '°C'
+  $('roomWeatherText').textContent=weather.source==='예시 날씨'?' · 예시 날씨':' · '+weather.desc
+  $('roomWeatherText').title=weather.source
+  $('roomCity').textContent=weather.place
+  $('roomDate').textContent=format(new Date(),{weekday:'short',month:'2-digit',day:'2-digit'})
+  roomEditor.render()
   $('weatherDescription').textContent = weather.desc
   $('feels').textContent = '체감 ' + Math.round(weather.feel) + '°C'
   $('weatherSource').textContent = weather.source
@@ -1434,7 +1455,6 @@ $('planForm').onsubmit = async (event) => {
   host.append(rows)
 }
 setPlanMode('week')
-drawRoom($('roomFurniture'))
 window.addEventListener('hashchange', route)
 icons()
 wordmark($('brand'))
@@ -1650,6 +1670,7 @@ if (updates)
     data.appearance = profile.appearance || {}
     data.hairLibrary = profile.hairLibrary || []
     data.onboardingComplete = profile.onboardingComplete
+    data.room = profile.room
     character.refresh()
     render()
     if ($('settingsDialog').open) hairChoices()

@@ -14,7 +14,8 @@
     <title>PIXEL DAY · 오늘의 픽셀 친구</title>
     <link rel="icon" href="./assets/sun.png" />
     <link rel="stylesheet" href="./style.css?v=approved-avatar-only" />
-    <link rel="stylesheet" href="./zig.css?v=type2" />
+    <link rel="stylesheet" href="./zig.css?v=room31-responsive" />
+    <link rel="stylesheet" href="./room-editor.css?v=room1" />
     <style>
       body {padding-bottom:calc(104px + env(safe-area-inset-bottom))}
       #deviceAccount {font:600 13px system-ui;white-space:nowrap;padding:9px 13px;border:0;background:#20231f;color:white;border-radius:24px;cursor:pointer}
@@ -31,7 +32,7 @@
           ><img src="./assets/sun.png" width="33" height="33" alt="" /><canvas
             id="brand"
             aria-hidden="true"
-          ></canvas
+          ></canvas><span class="editorial-brand" aria-hidden="true">PIXEL DAY</span
         ></a>
         <nav aria-label="주 메뉴">
           <a href="#today" data-nav="today"><i data-icon="sun"></i>오늘</a
@@ -48,56 +49,39 @@
     </header>
     <main class="wrap" id="content">
       <section id="today">
-        <h1 class="sr-only">오늘의 코디</h1>
+        <div class="room-editorial-head">
+          <div><p id="roomDate">TODAY</p><h1>오늘, 나의 작은 방.</h1></div>
+          <span id="roomCity" aria-label="현재 날씨 지역">서울</span>
+        </div>
         <div class="todaygrid">
           <article class="avatar-stage" aria-label="내 캐릭터">
-            <div class="scene">
-              <canvas id="roomFurniture" aria-hidden="true"></canvas>
+            <div class="scene room-scene" id="roomScene" data-wall="white" data-floor="oak" data-window="square">
+              <div class="room-wall" aria-hidden="true"></div>
+              <div class="room-floor" aria-hidden="true"></div>
+              <div class="room-baseboard" aria-hidden="true"></div>
+              <div class="room-object-layer room-layer-wall" data-room-layer="wall" aria-hidden="true"></div>
               <div class="room-window">
-                <canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas
-                ><strong id="temperature"></strong>
+                <canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas>
               </div>
-
+              <div class="room-object-layer room-layer-rug" data-room-layer="rug" aria-hidden="true"></div>
+              <div class="room-object-layer room-layer-floor" data-room-layer="floor" aria-hidden="true"></div>
               <canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas>
-              <section class="message" id="messageCard">
-                <div class="cardhead">
-                  <h2 id="noteTitle"></h2>
-                  <button class="quiet-icon" id="noteButton" aria-label="메시지 설정">
-                    <i data-icon="sliders"></i>
-                  </button>
-                </div>
-                <p id="noteText"></p>
-                <small id="noteColor"></small>
-              </section>
+              <div class="room-weather-badge"><i data-icon="sun"></i><strong id="temperature"></strong><span id="roomWeatherText"></span></div>
+              <span class="room-my-badge">MY ROOM</span>
+              <button id="roomEdit" class="room-edit-action" type="button"><span class="room-plus" aria-hidden="true">+</span> 방 꾸미기</button>
             </div>
-            <div id="typeSwitch" role="group" aria-label="캐릭터 타입"><button disabled>타입 1 · 기존</button><button disabled>타입 2 · 웨이브</button></div>
-            <div class="room-caption">
-              <div class="avatar-name">
-                <span class="date" id="todayDate"></span><span id="friendName">나의 픽셀 친구</span
-                ><button
-                  class="quiet-icon"
-                  id="widgetButton"
-                  aria-label="위젯 미리보기"
-                  title="위젯 미리보기"
-                >
-                  <i data-icon="widget"></i>
-                </button>
+            <section class="room-shortcuts" aria-label="방 꾸미기 바로가기">
+              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><small>방 꾸미기</small></div>
+              <div class="room-shortcut-tabs">
+                <button type="button" data-open-room-tab="furniture">가구</button>
+                <button type="button" data-open-room-tab="decor">소품</button>
+                <button type="button" data-open-room-tab="finish">벽·바닥·창</button>
               </div>
-              <button class="text-btn edit-avatar" id="changeHomeAvatar">내 캐릭터 바꾸기</button>
-              <form id="roomMemoForm">
-                <label class="sr-only" for="roomMemo">오늘의 한 줄 메모</label
-                ><input id="roomMemo" maxlength="80" placeholder="오늘의 기분 & 한 줄 메모" /><button
-                  type="submit"
-                  class="text-btn"
-                >
-                  저장
-                </button>
-              </form>
-            </div>
+            </section>
           </article>
           <section class="card outfit">
             <div class="cardhead">
-              <h2>오늘의 코디 아이템</h2>
+              <h2>오늘의 착장</h2>
               <button
                 class="quiet-icon"
                 id="saveLook"
@@ -136,6 +120,43 @@
             <div id="weatherLooks"></div>
             <p id="scheduleStatus" role="status" hidden></p>
             <button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button>
+          </section>
+          <section class="room-profile-controls" aria-label="내 캐릭터와 메모">
+            <h2>내 캐릭터와 메모</h2>
+            <div id="typeSwitch" role="group" aria-label="캐릭터 타입"><button disabled>타입 1 · 기존</button><button disabled>타입 2 · 웨이브</button></div>
+            <div class="room-caption">
+              <div class="avatar-name">
+                <span class="date sr-only" id="todayDate"></span><span id="friendName">나의 픽셀 친구</span
+                ><button
+                  class="quiet-icon"
+                  id="widgetButton"
+                  aria-label="위젯 미리보기"
+                  title="위젯 미리보기"
+                >
+                  <i data-icon="widget"></i>
+                </button>
+              </div>
+              <button class="text-btn edit-avatar" id="changeHomeAvatar">내 캐릭터 바꾸기</button>
+              <form id="roomMemoForm">
+                <label class="sr-only" for="roomMemo">오늘의 한 줄 메모</label
+                ><input id="roomMemo" maxlength="80" placeholder="오늘의 기분 & 한 줄 메모" /><button
+                  type="submit"
+                  class="text-btn"
+                >
+                  저장
+                </button>
+              </form>
+            </div>
+            <section class="message" id="messageCard">
+              <div class="cardhead">
+                <h2 id="noteTitle"></h2>
+                <button class="quiet-icon" id="noteButton" aria-label="메시지 설정">
+                  <i data-icon="sliders"></i>
+                </button>
+              </div>
+              <p id="noteText"></p>
+              <small id="noteColor"></small>
+            </section>
           </section>
         </div>
         <section class="home-closet" aria-labelledby="paletteTitle">
@@ -305,6 +326,40 @@
         <a href="https://open-meteo.com/" rel="external">Weather data by Open-Meteo</a></small
       >
     </dialog>
+    <dialog id="roomEditorDialog" aria-labelledby="roomEditorTitle">
+      <div class="dialog-head">
+        <h2 id="roomEditorTitle">나의 룸 스튜디오</h2>
+        <button id="roomEditorClose" aria-label="닫기" type="button">×</button>
+      </div>
+      <p class="hint">가구를 선택하고 끌거나 이동 버튼으로 편집할 수 있어요. 저장 전에는 홈에 반영되지 않아요.</p>
+      <div id="roomEditorPreview" class="room-editor-preview" aria-label="편집 중인 방"></div>
+      <div id="roomEditorTabs" role="group" aria-label="꾸미기 종류">
+        <button type="button" data-room-tab="furniture" aria-pressed="true">가구</button>
+        <button type="button" data-room-tab="decor" aria-pressed="false">소품</button>
+        <button type="button" data-room-tab="finish" aria-pressed="false">벽·바닥·창</button>
+      </div>
+      <div id="roomPalette" aria-label="배치할 가구와 옵션"></div>
+      <div class="room-object-select-row">
+        <label>선택한 물건<select id="roomObjectSelect"></select></label>
+        <span id="roomCount"></span>
+      </div>
+      <section id="roomObjectControls" hidden aria-label="선택한 물건 편집">
+        <div class="room-nudge">
+          <button type="button" data-room-move="-25,0" aria-label="왼쪽으로 이동">← 왼쪽</button>
+          <button type="button" data-room-move="25,0" aria-label="오른쪽으로 이동">오른쪽 →</button>
+          <button type="button" data-room-move="0,-25" aria-label="위로 이동">↑ 위</button>
+          <button type="button" data-room-move="0,25" aria-label="아래로 이동">↓ 아래</button>
+          <button id="roomDelete" type="button">삭제</button>
+        </div>
+        <label class="room-size-row">크기<input type="range" id="roomScale" min="50" max="150" step="1" /><output for="roomScale" id="roomScaleValue"></output></label>
+      </section>
+      <p id="roomEditorStatus" role="status"></p>
+      <div class="room-editor-actions">
+        <button id="roomReset" type="button" class="button">기본 방</button>
+        <button id="roomCancel" type="button" class="button">취소</button>
+        <button id="roomSave" class="primary" type="button">방 저장</button>
+      </div>
+    </dialog>
     <dialog id="settingsDialog">
       <div class="dialog-head">
         <h2>설정</h2>
@@ -384,7 +439,7 @@
         <h2 id="backupTitle">옷장 백업 및 가져오기</h2>
         <button data-close aria-label="닫기">×</button>
       </div>
-      <p class="hint">옷장, 캐릭터 설정, 사진, 코디 기록과 메모를 파일로 보관할 수 있어요. 파일은 서버로 전송되지 않아요.</p>
+      <p class="hint">옷장, 캐릭터 설정, 꾸민 방, 사진, 코디 기록과 메모를 파일로 보관할 수 있어요. 파일은 서버로 전송되지 않아요.</p>
       <p class="hint">암호화되지 않은 개인 파일이에요. 안전한 장소에 보관하고 다른 사람에게 공유하지 마세요. 계정·패스키와 뻐꾸기 약속은 포함되지 않아요.</p>
       <div class="actions">
         <button id="exportProfile" class="primary" type="button">백업 파일 저장</button>
@@ -544,6 +599,6 @@
     </dialog>
     <dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
     <div id="pixelShell"></div>
-    <script type="module" src="./navigation.js?v=29-review5-2"></script>
+    <script type="module" src="./navigation.js?v=31-room-responsive"></script>
   </body>
 </html>

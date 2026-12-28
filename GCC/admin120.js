@@ -4,7 +4,7 @@ import { example } from './weather.js?v=photo38'
 import { categories, drawThumb } from './art.js?v=photo38'
 import { lengths, finishes, tones, hairColors } from './onboarding.js?v=photo38'
 
-import { styles, types, moods, drawScene, loadStudio } from './studio120.js?v=type2'
+import { styles, types, moods, drawScene, loadStudio } from './studio120.js?v=type2-room31'
 await loadStudio()
 const byId = (id) => document.getElementById(id)
 import { readAppearance } from './storage.js?v=photo38'

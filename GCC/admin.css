@@ -28,3 +28,16 @@ select{max-width:100%;min-height:36px;background:white;border:1px solid #bfcec3;
 #garmentCards small{font-size:11px}
 #garmentCards strong{font-size:13px}
 #garmentCards .sample{border-radius:15px}
+
+/* Responsive catalog navigation and controls. */
+.mast,.brand,main,nav,.controls,.controls label,.section-head>*,.sample {min-width:0}
+.mast {flex-wrap:wrap}
+nav {flex-wrap:wrap}
+nav a {display:inline-flex;align-items:center}
+.controls label {max-width:100%;overflow-wrap:anywhere}
+.controls select {min-width:0;max-width:100%}
+@media(max-width:820px){
+  nav a,.mast>a,select {min-height:44px}
+  .mast>a {display:inline-flex;align-items:center}
+  .controls {align-items:flex-start}
+}

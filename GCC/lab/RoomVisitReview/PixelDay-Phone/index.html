@@ -1,0 +1,258 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PIXEL DAY • 나</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:540px;padding:28px 18px 80px;font:15px/1.6 system-ui;color:#181919;word-break:keep-all}header,.row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}b{letter-spacing:.06em}small,p{color:#696c70}h1{font-size:29px;margin:20px 0 10px}h2{font-size:18px}article{border-radius:20px;border:1px solid #e5e6e9;padding:16px;margin:14px 0}input,button,select,a{max-width:100%;padding:12px;border-radius:14px;background:#f1f2f3;color:inherit;border:0;font:inherit;cursor:pointer}input:not([type=checkbox]),select{width:100%;margin:8px 0}button.main{width:100%;background:#171817;color:white;margin:12px 0;font-weight:600}button:disabled{opacity:.4}img{max-width:100%;border-radius:16px}#msg{color:#8c3927}#msg:empty{display:none}#status{background:#ebf3eb;padding:10px 14px;border-radius:14px}#friend-panel .pill{border-radius:14px;background:#eceee9;padding:5px 10px}.friend-block{border-top:1px solid #e8ece7;padding:12px 0;margin-top:14px}.friend-block h3{font-size:15px;margin:12px 0 4px}#f-error{color:#8c3927;margin:10px 0}#f-error:empty{display:none}#f-code{display:block;margin:8px 0;padding:12px;border-radius:14px;background:#eef1ec;overflow-wrap:anywhere;user-select:all;font-family:monospace}#f-code[hidden]{display:none}.friend-card{padding:14px;border-radius:18px;background:linear-gradient(150deg,#e8eff7,#f3f5f1);margin:10px 0;overflow-wrap:anywhere}.friend-card button{background:#fff;width:100%}.friend-dot{display:inline-block;background:#bf354b;width:10px;height:10px;border-radius:50%;margin-left:6px;vertical-align:middle}.friend-request{border-radius:14px;background:#f0f2ee;padding:10px;margin:5px 0}.friend-request button{margin:4px;background:#fff}#f-open{border:1px solid #e1e7e0;border-radius:14px;padding:10px;margin:10px 0;overflow-wrap:anywhere}.friend-block button{min-height:44px}#pics img{width:23%;aspect-ratio:1;object-fit:cover;margin:1%}a{display:inline-block;overflow-wrap:anywhere}code{user-select:all;overflow-wrap:anywhere}label{display:block;margin-top:10px}
+#room-panel hr{border:0;border-top:1px solid #e8ece7;margin:18px 0}#room-panel h3{font-size:16px}#r-message{color:#4f6448;min-height:1.4em;overflow-wrap:anywhere}#r-revision{font-size:12px;color:#6d7469}.room-preview{position:relative;isolation:isolate;aspect-ratio:4/3;border:8px solid #f2f2ef;border-radius:18px;background:linear-gradient(#ecefe8 0 66%,#cbbba0 66% 100%);overflow:hidden}.room-preview .room-window{position:absolute;top:7%;left:12%;width:23%;height:36%;background:linear-gradient(145deg,#d9edff,#f5faff);border:5px solid #fafafa;box-shadow:0 1px 5px #0002;z-index:0}.room-preview .room-window.arch{border-radius:50% 50% 3px 3px}.room-preview .room-asset{width:26%;aspect-ratio:1;position:absolute;background-image:url(room-sprites.png);background-size:300% 300%;background-repeat:no-repeat;transform-origin:center}.room-preview .room-avatar{position:absolute;display:grid;justify-items:center;bottom:2%;width:24%;z-index:200}.room-preview .room-avatar img{width:75%;height:auto;mix-blend-mode:multiply}.room-preview .room-avatar small{padding:2px 4px;background:#ffffffeb;border-radius:8px;font-size:10px;white-space:nowrap}.room-edit-row,.room-invite-row{margin:8px 0;padding:10px;border-radius:13px;background:#f0f2ed}.room-edit-row label{font-size:12px;margin:0;min-width:60px;flex:1}.room-edit-row .row{gap:5px}.room-edit-row input,.room-edit-row select{margin:3px 0;font-size:12px;padding:8px}.room-invite-row button{margin:3px}.room-preview .room-empty{padding:20px;position:absolute;color:#73766e;inset:0;display:grid;place-items:center;text-align:center}#r-visit-pane{padding-top:12px;border-top:1px solid #e3e6e1}#r-visit-pane[hidden]{display:none}#room-panel button{min-height:44px}#room-panel label{font-size:13px}#room-panel>.row>label{flex:1;min-width:75px;margin-top:4px}#room-panel button{overflow-wrap:anywhere}#room-panel select,#room-panel input{min-width:0}.room-edit-row{min-width:0}.room-edit-row .row>*{min-width:65px}@media(min-width:768px){body{max-width:900px;padding:32px 28px 90px}#room-panel{padding:22px}.room-preview{max-width:620px;margin-inline:auto}#r-objects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#r-objects .room-edit-row{margin:0}}@media(min-width:1024px){body{max-width:1120px;padding-inline:36px}#room-panel{padding:26px}.room-preview{max-width:720px}}@media(max-width:360px){body{padding-inline:12px}article{padding:12px}#room-panel .row{gap:5px}.room-preview{border-width:5px}.room-edit-row .row>*{flex-basis:44%;min-width:60px}}</style>
+<header><b>PIXEL DAY</b><small>PRIVATE TEST　/　01</small></header>
+<section id="login"><h1 id="title">나</h1><form id="enter"><label>아이디<input id="uid" autocomplete="username" required></label><label>비밀번호<input id="key" type=password required autocomplete=off></label><button class="main">시작하기</button></form></section>
+<div id="msg" role=alert></div>
+<script>
+const $=id=>document.getElementById(id),modes={demo:'통신 테스트 · AI 꺼짐',manual:'관리자 직접 처리',live:'GPT 이미지 API · 유료'}
+let token=location.hash.slice(1),pass=''
+async function post(url,b={}){
+ const r=await fetch('/'+url,{method:'POST',headers:{'X-Login':$('uid').value.trim(),'X-Pass':pass,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(b)})
+ let j
+ try{j=await r.json()}catch{throw new TypeError('서버 응답을 확인하지 못했어요.')}
+ if(j.error)throw Object.assign(Error(j.error),{code:j.code,status:r.status})
+ if(!r.ok)throw new TypeError('서버 응답을 확인하지 못했어요.')
+ return j
+}
+function error(e){$('msg').textContent=e.message;scrollTo(0,0)}
+$('enter').onsubmit=async e=>{
+ e.preventDefault();pass=$('key').value.trim();if(!token)return error(Error('관리자의 개인 초대 링크를 열어 주세요.'))
+ try{await start();$('login').hidden=true;$('panel').hidden=false;$('key').value='';$('msg').textContent=''}catch(e){error(e)}
+}
+</script>
+<section hidden id="panel">
+<div class=row><h1>나</h1><button onclick="location.reload()">로그아웃</button></div>
+<div id="status"></div><p id="limit"></p>
+<article><b>통신 확인용 샘플 1장</b><p>아래 그림이 그대로 돌아오면 성공입니다. 개인 사진은 사용하지 않습니다.</p>
+<canvas id="sample" width="240" height="140"></canvas></article>
+<label><input type=checkbox id="yes"> <span id="notice"></span></label>
+<button class="main" id="send" disabled>샘플 보내기</button>
+<div role=status id="state"></div><img id="result" alt="" hidden><a id="download" hidden download="my-avatar.png">결과 저장</a>
+<article id="friend-panel">
+  <div class="row"><h2>뻐꾸기 · 친구 공간</h2><small class="pill">로컬 서버 시험</small></div>
+  <p>실제 HTTP와 서버 계정별 권한으로 시험해요. 테스트 계정만 사용하며, 홈 화면 위젯·외부 기기 통신은 아닙니다.</p>
+  <div class="row"><label><input id="f-accepting" type="checkbox"> 새 초대 받기</label><button type="button" id="f-refresh">새로고침</button></div>
+  <div id="f-error" role="status" aria-live="polite"></div>
+  <section class="friend-block">
+    <h3>내가 초대하기</h3><p>일회용 코드를 초대할 사람에게 직접 전달하세요. 실제 연락처에서 자동 검색하거나 발송하지 않아요.</p>
+    <button type="button" id="f-create">초대 코드 만들기</button><output hidden id="f-code"></output>
+    <label>받은 초대 코드<input id="f-invite-code" type="text" autocomplete="off" spellcheck="false"></label>
+    <button type="button" id="f-request">연결 요청</button>
+    <h3>받은 요청</h3><div id="f-incoming"></div>
+    <h3>보낸 요청</h3><div id="f-outgoing"></div>
+  </section>
+  <section class="friend-block">
+    <h3>친구 위젯 미리보기</h3><p>친구가 남긴 한마디예요. 새로고침만으로 빨간 점은 없어지지 않아요. 현재 서버 실험에는 캐릭터와 실제 날씨 동기화가 없습니다.</p>
+    <div id="f-friends"></div><div id="f-open" hidden tabindex="-1" role="region" aria-label="열어 본 한마디"></div>
+    <label>연결된 친구<select id="f-peer"></select></label>
+    <label>한마디<input id="f-text" maxlength="100" placeholder="50자 이내 한 줄"></label>
+    <button type="button" id="f-send">한마디 보내기</button>
+  </section>
+  <p><small>정원 2명은 테스트 설정입니다. 실제 정원은 미확정이며 상대방의 정원과 거절 사유를 공개하지 않습니다.</small></p>
+</article>
+<article id="room-panel">
+  <div class="row"><h2>내 방 · 친구 방문</h2><small>서버 연결 시험</small></div>
+  <p>승인된 친구 중 내가 초대하고 상대가 수락한 사람만 내 방에 방문해요. 실제 기기·개인 캐릭터·위젯·걷기는 아직 연결되지 않았어요.</p>
+  <div class="row"><button type="button" id="r-refresh">서버 새로고침</button><span id="r-revision">서버 저장 전</span></div>
+  <p id="r-message" role="status" aria-live="polite"></p>
+  <h3>내 방 편집</h3>
+  <div id="r-own-scene" class="room-preview" aria-label="내 방 미리보기"></div>
+  <div class="row">
+   <label>벽 색상<select id="r-wall"><option value="white">화이트</option><option value="sage">세이지</option><option value="gray">그레이</option></select></label>
+   <label>바닥<select id="r-floor"><option value="oak">오크</option><option value="stone">스톤</option><option value="white">화이트</option></select></label>
+   <label>창문<select id="r-window"><option value="square">사각</option><option value="arch">아치</option><option value="none">없음</option></select></label>
+  </div>
+  <div class="row"><button type="button" id="r-sample">샘플 가구 배치</button><button type="button" id="r-add-object">가구 추가</button></div>
+  <div id="r-objects"></div>
+  <button type="button" class="main" id="r-save">내 방 저장</button>
+  <button type="button" id="r-load">서버 저장본 불러오기</button>
+  <hr><h3>방 초대 관리</h3>
+  <label><input id="r-open" type="checkbox"> 초대받은 친구에게 방 열기</label>
+  <p>방을 닫으면 모든 방문 초대와 승인이 철회돼요. 다시 열어도 이전 승인은 복구되지 않아요.</p>
+  <label>승인된 친구<select id="r-peer"></select></label>
+  <button type="button" id="r-invite">이 친구만 방에 초대</button>
+  <div id="r-outgoing"></div>
+  <hr><h3>받은 방 초대</h3><div id="r-incoming"></div>
+  <section id="r-visit-pane" hidden>
+    <div class="row"><h3 id="r-visit-title">친구 방</h3><span>읽기 전용</span></div>
+    <div id="r-visit-scene" class="room-preview" aria-label="친구 방 미리보기"></div>
+    <p>두 캐릭터는 공통 예시입니다. 실제 캐릭터/날씨 정보는 아직 연동하지 않았어요.</p>
+    <div class="row"><button type="button" id="r-visit-refresh">방 새로고침</button><button type="button" id="r-leave">내 방으로 돌아가기</button></div>
+  </section>
+  <p><small>방 방문 정원 1명은 시험용입니다. 실제 정원은 미확정이에요. 상대의 거절 이유와 정원은 공개되지 않아요.</small></p>
+</article></section>
+<script>
+let photos=[],mode,busy=false
+const sendingKey=key=>key+':sending'
+function ready(){
+ const key=$('send').dataset.key
+ $('send').disabled=busy||!photos.length||!$('yes').checked
+ $('send').textContent=key&&(sessionStorage.getItem(sendingKey(key))||sessionStorage.getItem(key))?'같은 요청 확인 / 다시 보내기':'샘플 보내기'
+}
+$('yes').onchange=ready
+const ctx=$('sample').getContext('2d')
+ctx.fillStyle='#d9eaff';ctx.fillRect(0,0,240,140)
+ctx.fillStyle='#ffc347';ctx.beginPath();ctx.arc(120,53,31,0,2*Math.PI);ctx.fill()
+ctx.fillStyle='#182338';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('PIXEL DAY   /   01',120,116)
+photos=[$('sample').toDataURL('image/jpeg',.9)]
+async function start(){
+ const j=await post('me')
+ mode=j.mode;$('status').textContent=j.id+' · 접속 확인 · '+modes[mode]
+ $('limit').textContent='오늘 내 요청 '+j.count+' / '+j.cap+' · 전체 잔여 '+j.remaining+(j.paused?' · 일시 정지':'')
+ $('notice').textContent='샘플 한 장을 맥북으로 보내고 반환받는 데 동의합니다. AI 호출과 과금은 없습니다.'
+ const key=j.id+mode,saved=sessionStorage.getItem(key),uncertain=sessionStorage.getItem(sendingKey(key))
+ $('send').dataset.key=key
+ if(!busy&&(j.pending||j.latest||saved||uncertain))poll(j.pending||j.latest||saved||uncertain,key)
+ if(friendCache===null)await friendRefresh()
+ if(roomCache===null)await roomRefresh()
+ ready()
+}
+async function poll(id,key){
+ busy=true;ready();$('state').textContent=mode==='manual'?'관리자 처리 대기 중 · 이 화면을 열어 두세요.':'처리 중…'
+ try{
+  while(true){
+   const j=await post('result',{id})
+   if(!j.waiting){
+    $('result').src=$('download').href=j.image;$('result').hidden=$('download').hidden=false
+    $('download').download=j.image.startsWith('data:image/jpeg')?'sample.jpg':j.image.startsWith('data:image/webp')?'avatar.webp':'avatar.png'
+    $('state').textContent=mode==='demo'?'테스트 완료 · 원본 사진입니다.':'완료 · 결과를 저장하세요.'
+    sessionStorage.removeItem(key);sessionStorage.removeItem(sendingKey(key));break
+   }
+   await new Promise(r=>setTimeout(r,mode==='manual'?4000:1800))
+  }
+ }catch(e){
+  const retry=e instanceof TypeError||(e.code==='not_found'&&sessionStorage.getItem(sendingKey(key))===id)
+  if(!retry){sessionStorage.removeItem(key);sessionStorage.removeItem(sendingKey(key))}
+  $('state').textContent=retry?'전송 여부를 확인하지 못했어요. 같은 요청을 다시 보내면 중복 집계되지 않습니다.':'확인 중단 · 다시 시도해 주세요.'
+  error(e)
+ }
+ finally{busy=false;ready()}
+}
+$('send').onclick=async()=>{
+ if(busy)return
+ busy=true;ready();$('msg').textContent='';$('result').hidden=$('download').hidden=true
+ const key=$('send').dataset.key
+ const id=sessionStorage.getItem(key)||sessionStorage.getItem(sendingKey(key))||crypto.randomUUID()
+ let accepted=false
+ try{
+  // 응답이 끊겨도 같은 ID를 재전송해 중복 집계를 피한다.
+  sessionStorage.setItem(sendingKey(key),id)
+  const reply=await post('generate',{photos,hair:0,mode,id,consent:$('yes').checked})
+  if(reply.id!==id)throw new TypeError('전송 여부를 확인하지 못했어요.')
+  accepted=true;sessionStorage.setItem(key,id);sessionStorage.removeItem(sendingKey(key))
+  $('yes').checked=false;await start();await poll(id,key)
+ }catch(e){
+  if(!accepted&&!(e instanceof TypeError)&&!sessionStorage.getItem(key))sessionStorage.removeItem(sendingKey(key))
+  busy=false;ready();error(e)
+ }
+}
+</script>
+<script>
+let friendCache=null, friendRefreshSeq=0
+const fEl=(tag,text,cls)=>{
+ const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el
+}
+const fButton=(text,click)=>{
+ const b=fEl('button',text);b.type='button';b.onclick=click;return b
+}
+function friendStatus(text=''){ $('f-error').textContent=text }
+function clearInviteCode(){ $('f-code').textContent='';$('f-code').hidden=true }
+function clearFriendCache(){
+ friendCache=null
+ for(const id of ['f-friends','f-incoming','f-outgoing','f-peer','f-open'])$(id).replaceChildren()
+ $('f-open').hidden=true;$('f-send').disabled=true
+ clearInviteCode()
+}
+function friendRender(){
+ if(!friendCache)return
+ $('f-accepting').checked=friendCache.accepting
+ $('f-incoming').replaceChildren()
+ if(!friendCache.incoming.length)$('f-incoming').append(fEl('p','아직 받은 요청이 없어요.'))
+ for(const r of friendCache.incoming){
+  const line=fEl('div','', 'friend-request');line.append(fEl('strong',r.requester+'의 연결 요청'))
+  const accept=fButton('수락',()=>friendAction('friend/decision',{requestId:r.id,action:'accept'},'연결을 수락했어요.'))
+  const decline=fButton('거절',()=>friendAction('friend/decision',{requestId:r.id,action:'decline'},'받은 요청을 정리했어요.'))
+  line.append(accept,decline);$('f-incoming').append(line)
+ }
+ $('f-outgoing').replaceChildren()
+ if(!friendCache.outgoing.length)$('f-outgoing').append(fEl('p','아직 보낸 요청이 없어요.'))
+ for(const r of friendCache.outgoing)$('f-outgoing').append(fEl('p',r.status==='accepted'?r.friend+' 연결 완료':r.notice,'friend-request'))
+ $('f-friends').replaceChildren()
+ const old=$('f-peer').value
+ $('f-peer').replaceChildren()
+ if(!friendCache.friends.length)$('f-friends').append(fEl('p','승인된 친구가 없어요.'))
+ for(const r of friendCache.friends){
+  const box=fEl('div','', 'friend-card');box.dataset.friend=r.id
+  const name=fEl('strong',r.id)
+  if(r.unread){const dot=fEl('span','','friend-dot');dot.setAttribute('aria-label','새 한마디');name.append(dot)}
+  box.append(name,fEl('p',r.note?r.note.text:'아직 받은 한마디가 없어요.'))
+  if(r.note)box.append(fButton('한마디 열기',()=>friendOpen(r)))
+  $('f-friends').append(box)
+  const option=fEl('option',r.id);option.value=r.id;$('f-peer').append(option)
+ }
+ if(friendCache.friends.some(r=>r.id===old))$('f-peer').value=old
+ $('f-send').disabled=!friendCache.friends.length
+}
+async function friendRefresh(announce=false){
+ const seq=++friendRefreshSeq
+ try{
+  const data=await post('friend/overview')
+  if(seq!==friendRefreshSeq)return false
+  friendCache=data
+  friendRender();if(announce)friendStatus('최신 한마디를 확인했어요.')
+  return true
+ }catch(e){
+  if(seq!==friendRefreshSeq)return false
+  // Connection failures retain a prior note; explicit authentication revocation does not.
+  if(e.status===403)clearFriendCache()
+  friendStatus(e instanceof TypeError?'연결하지 못했어요. 마지막으로 확인한 위젯을 보여드려요.':e.message)
+  return false
+ }
+}
+async function friendAction(route,payload,notice='완료했어요.'){
+ try{
+  await post(route,payload)
+  if(await friendRefresh())friendStatus(notice)
+ }catch(e){
+  if(e.status===403)await friendRefresh()
+  friendStatus(e instanceof TypeError?'연결하지 못했어요. 상태는 그대로 유지돼요.':e.message)
+ }
+}
+async function friendOpen(r){
+ $('f-open').replaceChildren(fEl('strong',r.id+'의 한마디'),fEl('p',r.note.text),fButton('닫기',()=>{$('f-open').hidden=true;$('f-open').replaceChildren()}))
+ $('f-open').hidden=false;$('f-open').focus({preventScroll:true});$('f-open').scrollIntoView({block:'nearest'})
+ try{
+  await post('friend/read',{friend:r.id,seq:r.note.seq})
+  if(await friendRefresh())friendStatus('이 한마디를 확인했어요.')
+ }catch(e){
+  if(e.status===403)await friendRefresh()
+  friendStatus(e instanceof TypeError?'연결하지 못했어요. 받아온 한마디의 읽음 상태를 아직 확인하지 못했어요.':e.message)
+ }
+}
+$('f-refresh').onclick=()=>{clearInviteCode();void friendRefresh(true)}
+$('f-create').onclick=async()=>{
+ clearInviteCode()
+ try{
+  const j=await post('friend/invite')
+  $('f-code').textContent=j.code;$('f-code').hidden=false
+  friendStatus('24시간 일회용 코드예요. 원하는 사람에게만 전달하세요.')
+ }catch(e){if(e.status===403)await friendRefresh();friendStatus(e.message)}
+}
+$('f-request').onclick=async()=>{
+ await friendAction('friend/request',{code:$('f-invite-code').value.trim()},'연결 요청을 보냈어요.')
+ $('f-invite-code').value=''
+}
+$('f-accepting').onchange=async()=>{
+ clearInviteCode()
+ await friendAction('friend/settings',{accepting:$('f-accepting').checked},'초대 설정을 변경했어요.')
+ friendRender()
+}
+$('f-send').onclick=async()=>{
+ try{
+  await post('friend/note',{friend:$('f-peer').value,text:$('f-text').value})
+  $('f-text').value='';friendStatus('연결된 친구에게 한마디를 남겼어요.')
+ }catch(e){if(e.status===403)await friendRefresh();friendStatus(e.message)}
+}
+</script><script src="room-client.js"></script></html>

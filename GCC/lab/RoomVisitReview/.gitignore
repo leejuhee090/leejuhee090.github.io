@@ -1,0 +1,7 @@
+evidence/*
+!evidence/.gitkeep
+node_modules/
+*.db
+*.db-wal
+*.db-shm
+.env*

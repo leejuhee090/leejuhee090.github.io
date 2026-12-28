@@ -726,6 +726,27 @@ const markup = `<style>*{box-sizing:border-box}button,input{font:inherit;color:#
 #swatches{grid-template-columns:repeat(12,1fr);gap:4px}#swatches button{padding:0;height:30px}
 #picker label{font-size:14px}#picker p,#saved{margin-top:12px}
 @media(max-width:760px){#samples button{font-size:10px}#samples{gap:3px}#now{font-size:11px}#menu button,#targets button{padding:7px 1px;font-size:13px}#cast h1{display:none}#groups button{padding:5px 0}}
+/* Keep all avatar selectors and the apply footer reachable on touch screens. */
+main{grid-template-columns:minmax(0,36%) minmax(0,1fr)}
+nav button,.pair>* ,#cast,#samples button,#groups button{min-width:0;overflow-wrap:anywhere}
+#notice{max-width:calc(100vw - 32px);white-space:normal}
+#feedback{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ nav button,footer button,#groups button,#pinBtn,#resetColors{min-height:44px}
+ #samples button{font-size:11px;overflow-wrap:anywhere}
+ #groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #groups:has(:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+ #swatches{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+ #swatches button{height:40px}
+ .pair{flex-wrap:wrap;justify-content:flex-start}
+ #code{max-width:100%}
+}
+@media(orientation:landscape) and (min-width:500px) and (max-height:500px){
+ main{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:10px}
+ #model{position:sticky;top:0;height:min(56dvh,220px);z-index:3}
+ #cast{min-width:0}
+ footer{z-index:4}
+}
 </style><main><canvas width=550 height=875 id=model></canvas><article id="cast"><h1>내 캐릭터</h1><nav id=versions><button>타입 1 · 기존</button><button>타입 2 · 웨이브</button></nav><p id=now aria-live=polite></p>
 <nav id=menu><button>얼굴 60</button><button>헤어 60</button><button>색상</button></nav>
 <div id=looks><div id=groups></div><div id=samples></div>

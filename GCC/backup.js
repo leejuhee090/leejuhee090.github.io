@@ -1,3 +1,4 @@
+import { isRoom } from './room-model.js?v=room1'
 // 개인 데이터 이동용 로컬 파일. 브라우저 자격증명/친구 관계나 서버 데이터는 다루지 않는다.
 const FORMAT = 'pixelday.profile-backup'
 const FORMAT_VERSION = 1
@@ -65,6 +66,7 @@ const color = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
 const date = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v)
 const time = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v)
 function validateProfile(p, version, normalize) {
+  if (p?.room !== undefined) requireThat(isRoom(p.room))
   requireThat(isObject(p) && p.photoWardrobe === version && array(p.items) && array(p.hairLibrary) &&
     array(p.favorites) && isObject(p.records) && isObject(p.appearance) && isObject(p.worn) &&
     isObject(p.schedule) && isObject(p.memos) && isObject(p.channelLikes) &&

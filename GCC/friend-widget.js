@@ -74,6 +74,13 @@ export function mountFriendWidget(host) {
 .fw-root .fw-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0}.fw-root .fw-toggle input{appearance:auto;width:20px;height:20px;margin:0;padding:0;accent-color:#52674b;cursor:pointer}
 .fw-root .fw-test-label{font-weight:bold;font-size:13px}.fw-root .fw-test-info {font-size:11px;color:#71746e;line-height:1.45}
 .fw-root .fw-closed{border-radius:13px;background:#f2f3f2;padding:12px;margin:8px 0}
+@media(max-width:450px){
+ .fw-root{padding:13px}
+ .fw-root .fw-actions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .fw-root .fw-widget{grid-template-columns:minmax(58px,33%) minmax(0,1fr);gap:8px;padding:10px}
+ .fw-root .fw-widget img{width:100%;max-width:80px;height:auto;max-height:100px;object-fit:contain}
+ .fw-root .fw-controls button{max-width:100%;overflow-wrap:anywhere}
+}
 </style>
 <div class="row"><h2>친구 위젯</h2><span class="fw-demo-badge">로컬 모의 시험</span></div>
 <p class="fw-caption">가상 친구와 예시 날씨만 사용해요. 실제 초대·메시지 전송, 계정 공유 또는 아이폰 홈 화면 위젯이 아닙니다.</p>

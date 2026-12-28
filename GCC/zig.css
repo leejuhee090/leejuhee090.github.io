@@ -255,3 +255,8 @@ canvas[data-personal] {
     font-size: 11px;
   }
 }
+
+#typeSwitch{display:flex;gap:4px;margin:10px auto;padding:4px;border-radius:24px;background:#f4f2f0;width:min(94%,330px)}
+#typeSwitch button{flex:1;padding:10px 0;border:0;border-radius:22px;font-size:14px;font-weight:700;color:#554950;background:transparent;cursor:pointer}
+#typeSwitch button[aria-pressed=true]{background:#57253a;color:white}
+#typeSwitch button:disabled{opacity:.55}

@@ -16,6 +16,7 @@ const img = async (src) => {
   await i.decode()
   return i
 }
+let kit, draftType = 1
 let heads,
   head = 12,
   root,
@@ -68,6 +69,11 @@ export async function loadStudio() {
       return r.json()
     }),
   )
+  // 타입 2 자산 로드 실패 시 기존 옷장은 계속 사용할 수 있다.
+  try {
+    const [head,base,torso] = await Promise.all(['head','base','torso'].map(k=>img('./type2/'+k+'.png')))
+    kit={head,base,torso}
+  } catch { kit=null }
   origSkin = { base: await img(rows[0].base), torso: await img(rows[0].torso), arms: [], hands: [] }
   backs = await Promise.all(rows.flatMap((r) => r.back).map(img))
   heads = await Promise.all(rows.flatMap((r) => r.head).map(img))
@@ -89,11 +95,14 @@ function paintHat(p, o) {
   }
 }
 // 신발과 하의 위에 상의와 소품을 겹친다.
-function paintClothes(p, o) {
-  bodyTone()
+export function hasType2(){return !!kit}
+function paintClothes(p, o, second=false) {
+  if (!second) bodyTone()
+  const bare=second?kit.base:portrait
+  const covered=second?kit.torso:pieces.torso
   const layer = o.outer || o.dress || o.set || o.top
   const shortSleeve = layer?.id === 'photo-dress-5' || ['short', 'none'].includes(layer?.sleeve)
-  p.drawImage(layer && !shortSleeve ? pieces.torso : portrait, 0, 0)
+  p.drawImage(layer && !shortSleeve ? covered : bare, 0, 0)
   // 샘플에는 전용 패턴을 쓰고 등록한 옷에는 분리한 사진을 입힌다.
   function wear(k, x, y, w, h, partial) {
     const item = o[k]
@@ -123,7 +132,7 @@ function paintClothes(p, o) {
     p.drawImage(s, ...b, x, y, w, h)
   }
   if ((design(layer) || layer?.sleeve) && !shortSleeve && layer.id !== 'photo-outer-5') {
-    for (const x of [139, 357]) p.drawImage(portrait, x, 594, 54, 62, x, 590, 54, 62)
+    for (const x of [139, 357]) p.drawImage(bare, x, 594, 54, 62, x, 590, 54, 62)
   }
   wear('shoes', 175, 729, 200, 93)
   wear('bottom', 177, 565, 196, 204)
@@ -149,11 +158,16 @@ function paintClothes(p, o) {
 }
 // 설정 화면과 전신 화면에서 레이어 순서를 통일한다.
 function paintCharacter(p, o, a, layer, drawFeatures = features) {
-  p.drawImage(tinted(head, true), 0, 0)
+  const second=a?.avatarType===2 && !!kit
+  p.canvas.dataset.avatarType=second?'2':'1'
+  if (!second) p.drawImage(tinted(head, true), 0, 0)
   if (layer) p.drawImage(layer, 0, 0)
-  else paintClothes(p, o)
-  p.drawImage(tinted(head, false), 0, 0)
-  drawFeatures(p, chosen)
+  else paintClothes(p, o, second)
+  if(second) p.drawImage(kit.head,0,0)
+  else {
+    p.drawImage(tinted(head, false), 0, 0)
+    drawFeatures(p, chosen)
+  }
   if (o.jewelry?.id === 'photo-jewelry-2') {
     const studs = drawFittedGarment(o.jewelry, surface)
     p.drawImage(studs, studs.left, studs.top)
@@ -487,11 +501,11 @@ let currentLook = {},
 function draw() {
   const d = ctx(outfitLayer)
   d.clearRect(0, 0, 550, 875)
-  paintClothes(d, currentLook)
+  paintClothes(d, currentLook,draftType===2)
   const p = ctx(preview)
   p.clearRect(0, 0, 550, 875)
-  paintCharacter(p, currentLook, draftBase, outfitLayer)
-  el('now').textContent =
+  paintCharacter(p, currentLook, {...draftBase,avatarType:draftType}, outfitLayer)
+  el('now').textContent = draftType===2?'웨이브 단발 · 고정 얼굴과 체형 · 타입 1의 설정은 유지됩니다':
     'F' +
     num(chosen) +
     ' · ' +
@@ -712,7 +726,7 @@ const markup = `<style>*{box-sizing:border-box}button,input{font:inherit;color:#
 #swatches{grid-template-columns:repeat(12,1fr);gap:4px}#swatches button{padding:0;height:30px}
 #picker label{font-size:14px}#picker p,#saved{margin-top:12px}
 @media(max-width:760px){#samples button{font-size:10px}#samples{gap:3px}#now{font-size:11px}#menu button,#targets button{padding:7px 1px;font-size:13px}#cast h1{display:none}#groups button{padding:5px 0}}
-</style><main><canvas width=550 height=875 id=model></canvas><article id="cast"><h1>내 캐릭터</h1><p id=now aria-live=polite></p>
+</style><main><canvas width=550 height=875 id=model></canvas><article id="cast"><h1>내 캐릭터</h1><nav id=versions><button>타입 1 · 기존</button><button>타입 2 · 웨이브</button></nav><p id=now aria-live=polite></p>
 <nav id=menu><button>얼굴 60</button><button>헤어 60</button><button>색상</button></nav>
 <div id=looks><div id=groups></div><div id=samples></div>
 <div id=pin><button id=pinBtn>＋ 현재 헤어와 색상 저장</button><div id=saved></div></div></div>
@@ -734,12 +748,21 @@ export function setupOnboarding({ read, save, storeHair, look }) {
   root.innerHTML = markup
   preview = el('model')
   let only = false
+  function switchDraft(n){
+    draftType=n
+    for(const [i,b] of [...el('versions').children].entries()) b.setAttribute('aria-pressed',i+1===n)
+    for(const id of ['menu','looks','picker']) el(id).style.display=n===2?'none':''
+    draw()
+  }
+  el('versions').children[0].onclick=()=>switchDraft(1)
+  el('versions').children[1].onclick=()=>switchDraft(2)
+  el('versions').children[1].disabled=!kit
   el('close').onclick = () => dlg.close()
   el('apply').onclick = async () => {
     let b = el('apply')
     b.disabled = true
     try {
-      if (await (only ? storeHair(settings().hair) : save(settings()))) dlg.close()
+      if (await (only ? storeHair(settings().hair) : save(draftType===2?{avatarType:2}:{...settings(),avatarType:1}))) dlg.close()
     } finally {
       b.disabled = false
     }
@@ -762,7 +785,8 @@ export function setupOnboarding({ read, save, storeHair, look }) {
     preview.dataset.garments = Object.values(currentLook)
       .map((i) => i.id)
       .join(' ')
-    draw()
+    el('versions').hidden=only
+    switchDraft(!only && kit && read()?.avatarType===2?2:1)
     openPanel(only || !read()?.face ? 1 : 0)
     dlg.showModal()
     dlg.scrollTop = 0

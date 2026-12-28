@@ -12,7 +12,7 @@ import {
 } from './outfits.js?v=photo38'
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=photo38'
-import { setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=photo38'
+import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=type2'
 try {
   await loadStudio()
 } catch (error) {
@@ -155,7 +155,7 @@ function note() {
   }
 }
 function hasAvatar(appearance) {
-  return Boolean(appearance?.face || appearance?.hair)
+  return Boolean(appearance?.avatarType===1 || appearance?.avatarType===2 || appearance?.face || appearance?.hair)
 }
 // 미리보기는 항상 현재 사용자 설정을 참조한다.
 function activeAppearance() {
@@ -300,7 +300,23 @@ function renderChannel() {
     host.append(elem('p', '코디를 불러오지 못했어요. 잠시 후 다시 열어 주세요.', 'hint'))
 }
 // 홈과 옷장, 위젯에 같은 착장을 그린다.
+// 전환할 때는 외형 구분만 저장한다. 착장과 기존 얼굴은 변경하지 않는다.
+const versionButtons=[...document.querySelectorAll('#typeSwitch button')]
+for(const [i,b] of versionButtons.entries()) b.onclick=async()=>{
+  if(b.getAttribute('aria-pressed')==='true')return
+  versionButtons.forEach(el=>el.disabled=true)
+  if(await change(s=>{
+    s.appearance={...s.appearance,avatarType:i+1}
+    s.onboardingComplete=true
+  })) render()
+  versionButtons.forEach((el,j)=>el.disabled=j===1&&!hasType2())
+}
 function renderHome() {
+  const second=hasType2() && activeAppearance().avatarType===2
+  versionButtons.forEach((el,i)=>{
+    el.disabled=i===1&&!hasType2()
+    el.setAttribute('aria-pressed',String(i===Number(second)))
+  })
   const appearance = activeAppearance()
   const rec = recommend(weather)
   state = rec.state
@@ -875,7 +891,7 @@ function renderHairWardrobe() {
             (s.appearance = {
               ...s.appearance,
               reference: { ...s.appearance.reference, hair: false },
-              hair: { ...hair },
+              avatarType:1, hair: { ...hair },
             }),
         )
       ) {
@@ -885,7 +901,7 @@ function renderHairWardrobe() {
     })
     const swatch = elem('canvas')
     swatch.setAttribute('aria-hidden', 'true')
-    drawScene(swatch, outfit, null, { ...activeAppearance(), hair })
+    drawScene(swatch, outfit, null, { ...activeAppearance(), avatarType:1, hair })
     card.append(swatch, title, use)
     host.append(card)
   }
@@ -950,7 +966,7 @@ $('applyHair').onclick = async () => {
       s.appearance = {
         ...s.appearance,
         reference: { ...s.appearance.reference, hair: false },
-        hair: { ...hair, finish: $('hairFinish').value },
+        avatarType:1, hair: { ...hair, finish: $('hairFinish').value },
       }
     })
   ) {
@@ -1566,6 +1582,7 @@ setInterval(checkSchedule, 30000)
 checkSchedule()
 
 function applyCharacterSettings(current, { hairChanged, ...settings }) {
+  if(settings.avatarType===2) return {...current,avatarType:2}
   const { baseSprite, ...appearance } = current
   return {
     ...appearance,
@@ -1584,7 +1601,7 @@ const openCharacterSetup = setupOnboarding({
       !(await change((s) => {
         s.appearance = applyCharacterSettings(s.appearance, settings)
         s.onboardingComplete = true
-        rememberHair(s, settings.hair)
+        if(settings.hair) rememberHair(s, settings.hair)
       }))
     )
       return false

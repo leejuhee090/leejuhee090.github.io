@@ -1,0 +1,14 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const origin=process.env.GCC_ORIGIN||'http://localhost:8920';const out=process.env.ROOM_TEST_OUTPUT||'room-evidence';fs.mkdirSync(out,{recursive:true})
+;(async()=>{const b=await chromium.launch({...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl','--disable-gpu-sandbox']});try{
+ const ctx=await b.newContext({viewport:{width:393,height:852},hasTouch:true,isMobile:true});const p=await ctx.newPage();const errors=[],blocked=[];p.on('pageerror',e=>errors.push(e.message));await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():(blocked.push(new URL(r.request().url()).hostname),r.abort()))
+ await p.goto(origin+'/GCC/?profile=test');await p.locator('#landscape[data-garments]').waitFor({state:'attached'})
+ await p.locator('#roomEdit').click();await p.locator('#roomEditorTabs [data-room-tab="finish"]').click();
+ const choice=p.locator('#roomPalette').getByRole('button',{name:'세이지',exact:true});await choice.click();
+ await p.locator('#roomSave').click();await p.locator('#roomEditorDialog').waitFor({state:'hidden'})
+ await p.waitForFunction(()=>document.querySelector('#roomScene').dataset.wall==='sage')
+ const saved=await p.evaluate(async()=>{const r=indexedDB.open('pixelday',2);const db=await new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});const g=db.transaction('profiles').objectStore('profiles').get('pixelday.test.wardrobe.v1');const record=await new Promise(a=>g.onsuccess=()=>a(g.result));db.close();return record.room})
+ await p.locator('#roomWalk3D').click();await p.waitForURL('**/RoomWalkingReview/index.html');await p.waitForFunction(()=>window.__room3d?.getState().frames>8,{timeout:30000})
+ const actual=await p.evaluate(()=>__room3d.getState());assert.equal(actual.webgl,true);assert.deepEqual(actual.layout,saved);assert.equal(await p.evaluate(()=>sessionStorage.getItem('pixelday.room3d.handoff.v1')),null);await p.screenshot({path:path.join(out,'3d-saved-room.png'),fullPage:true})
+ await p.mouse.click(12,100);await p.keyboard.down('ArrowRight');await p.waitForFunction(s=>Math.hypot(__room3d.getState().x-s.x,__room3d.getState().z-s.z)>.25,actual,{timeout:20000});await p.keyboard.up('ArrowRight');await p.screenshot({path:path.join(out,'3d-saved-room-walk.png'),fullPage:true})
+ await p.goBack();await p.locator('#roomScene[data-wall="sage"]').waitFor();assert.deepEqual(errors,[]);console.log(JSON.stringify({savedRoomPassed:true,oneTimeHandoff:true,webgl:true,walked:true,returnPreserved:true,errors,blocked},null,2))
+ }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)})

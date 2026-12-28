@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PIXEL DAY · 3D Walking Lab</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<style>
+:root{color-scheme:light;--ink:#222720;--muted:#70776f;--line:#e9e9e1;--accent:#354b3c;--cream:#f7f6f0}*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #99bd9c;outline-offset:2px}button:active{transform:translateY(1px)}.shell{max-width:1170px;margin:0 auto;padding:max(17px,env(safe-area-inset-top)) clamp(12px,3vw,32px) max(20px,env(safe-area-inset-bottom));display:grid;gap:14px}.top{display:flex;align-items:center;justify-content:space-between;gap:8px}.brand{font-weight:800;letter-spacing:.075em;font-size:15px}.mark{display:inline-grid;place-items:center;width:26px;height:26px;background:#f4ce70;border:1px solid #d5b255;border-radius:50%;margin-right:7px}.chip{font-size:11px;letter-spacing:.02em;border:1px solid var(--line);padding:6px 9px;border-radius:30px;background:white;color:#566255;white-space:nowrap}.hero{display:grid;gap:2px}.hero h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.05em;line-height:1.2;margin:0}.hero p{font-size:13px;line-height:1.5;color:var(--muted);margin:5px 0 0}.panel{background:white;border:1px solid #e8e7df;border-radius:24px;padding:9px;box-shadow:0 6px 28px #313b3010;min-width:0}.stage{width:100%;height:clamp(305px,80vw,530px);position:relative;overflow:hidden;background:linear-gradient(#f4f4ec,#e3e8dc);border-radius:17px;touch-action:none}.stage canvas{display:block;width:100%;height:100%;outline:none}.stage .status{pointer-events:none;position:absolute;top:10px;left:10px;background:#fffef4dc;border:1px solid #e3e2d6;border-radius:15px;padding:7px 9px;font-size:11px;line-height:1.4}.stage .viewtag{position:absolute;bottom:8px;right:8px;background:#fffef2c9;border-radius:15px;padding:5px 9px;font-size:10px;color:#5d6559;pointer-events:none}.stage .error{position:absolute;inset:0;display:none;place-items:center;padding:20px;text-align:center;background:#f6f5ed;color:#374c3f;font-weight:600}.controls{padding:10px 1px 2px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}.summary{display:grid;gap:5px;align-self:start;padding-top:6px}.summary strong{font-size:14px}.summary p{font-size:12px;color:var(--muted);line-height:1.5;margin:0}.kbd{display:inline-block;font:11px system-ui;background:#f1f2ea;border:1px solid #e3e5da;border-radius:5px;padding:1px 4px}.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px);gap:5px;touch-action:none;user-select:none;-webkit-user-select:none}.pad button{border:1px solid #e0e4d9;border-radius:12px;background:#f5f7f1;box-shadow:0 2px 0 #d5dacb;font-size:20px;font-weight:bold;line-height:1}.pad button[data-active=true]{background:#354b3c;color:#fff;transform:translateY(2px);box-shadow:none}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}.menu{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 1px 2px}.menu button,.menu label,.menu select{border:1px solid #dddfe0;background:#fff;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:650;min-height:36px}.menu label{cursor:pointer}.menu input{display:none}.menu .active{background:#f1f4ed}.foot{font-size:11px;line-height:1.5;color:#778074;padding:0 5px;display:grid;gap:4px}.foot strong{color:#51634b}.grid{display:grid;gap:14px;min-width:0}.aside{border:1px solid var(--line);background:white;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}.aside h2{font-size:17px;margin:0}.aside-card{background:#f7f7f1;border:1px solid #e8ebdf;border-radius:13px;padding:11px 10px;font-size:12px;color:#54634e;line-height:1.65}.aside-card b{display:block;color:#31433a;font-size:13px}.swatch{display:flex;gap:6px;align-items:center}.dot{width:16px;height:16px;display:inline-block;border-radius:50%;border:1px solid #696d6538}.aside p{font-size:12px;color:#677265;margin:0;line-height:1.55}.row{display:flex;gap:7px;flex-wrap:wrap}.row button{padding:7px;border:1px solid #e0e6d8;background:white;border-radius:9px;font-size:12px}.row .chosen{background:#e4ecdc;border-color:#819b71}.legend {display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+@media(min-width:850px){.grid{grid-template-columns:minmax(0,1fr) 245px}.stage{height:520px}.aside{align-self:stretch}.controls{grid-template-columns:1fr auto}}@media(max-width:380px){.shell{padding:12px 9px;gap:10px}.stage{height:305px}.controls{gap:7px}.pad{grid-template-columns:repeat(3,37px);grid-template-rows:repeat(2,36px);gap:4px}.summary p{font-size:11px}.menu button,.menu label,.menu select{padding:7px 8px;font-size:11px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">✳</span>PIXEL DAY</div><div class="chip">LOCAL 3D LAB · 01</div></header>
+<section class="hero"><h1>내 방에서 함께 걷기</h1><p>3D 방과 움직이는 테스트 캐릭터 · 가구 부딪힘 및 터치 이동 검증</p></section>
+<div class="grid">
+<section class="panel">
+<div class="stage" id="stage" aria-label="3D 방 미리보기"><div class="status" id="status" role="status">3D 준비 중</div><div class="viewtag">REAL 3D GEOMETRY · LOCAL</div><div id="error" class="error" role="alert"></div></div>
+<div class="controls">
+<div class="summary"><strong>방 안을 직접 걸어 보세요</strong><p><span class="kbd">WASD</span> 또는 방향키, 화면의 버튼을 누르기. 발·팔이 움직이고 얼굴 방향이 바뀝니다.</p><p>빈 바닥을 탭해 이동할 수도 있어요. 가구에서 멈춥니다.</p></div>
+<div class="pad" aria-label="이동 버튼"><button class="up" data-dir="up" aria-label="위로">↑</button><button class="left" data-dir="left" aria-label="왼쪽">←</button><button class="down" data-dir="down" aria-label="아래로">↓</button><button class="right" data-dir="right" aria-label="오른쪽">→</button></div>
+</div>
+<div class="menu"><button id="reset">↺ 처음 위치</button><button id="camera">카메라 전환</button><label for="import">방 JSON 불러오기</label><input type="file" id="import" accept=".json,application/json"><button id="sample">기본 방</button><a href="../../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 11px;color:#2f5337;font-weight:700">홈 돌아가기</a></div>
+</section>
+<aside class="aside"><h2>3D 시험방</h2>
+<div class="aside-card"><b>진짜 3D 입체공간</b>바닥, 창, 벽, 가구가 각각 실제 3D 메시입니다. 정지한 캐릭터 이미지 합성이 아닙니다.</div>
+<div class="aside-card"><b>독립 테스트 캐릭터</b><p>임시 3D 기하학 캐릭터. 팔·다리 회전 보행을 적용했습니다. 실제 사용 캐릭터는 별도로 승인·연결해야 합니다.</p></div>
+<div class="aside-card"><b>공간 세팅</b><div class="legend"><span class="dot" id="wallDot" style="background:#edf0e4"></span><span id="wallName">흰 벽</span> · <span id="floorName">밝은 오크</span></div><p id="objectCount">가구 0개</p></div>
+<div class="aside-card"><b>밖으로 나가지 않아요</b>벽과 가구는 충돌을 처리하고, 빈 영역에서만 움직입니다.</div>
+<p>현재 방은 검수용. 친구 접속 및 계정, 옷장 동기화는 연결되지 않았습니다.</p>
+</aside>
+</div>
+<footer class="foot"><strong>독립 시험판 · 실제 사운드/AI 생성/서버 공유 없음</strong><span>Three.js MIT 라이선스, 로컬 파일. 방 편집기의 schema:1 JSON을 읽을 수 있습니다. 저장·삭제·공개배포하지 않습니다.</span></footer>
+</main>
+<script type="module" src="./room3d.js"></script>
+</body>
+</html>

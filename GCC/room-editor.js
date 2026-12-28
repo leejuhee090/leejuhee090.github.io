@@ -121,6 +121,14 @@ export function setupRoomEditor({read,save}) {
     dialog.showModal()
   }
   $('roomEdit').onclick=()=>start()
+  // 같은 브라우저 탭에서 방 배치만 전달한다. 외형·옷장·개인 데이터는 넘기지 않는다.
+  $('roomWalk3D').onclick=()=>{
+    try {
+      sessionStorage.setItem('pixelday.room3d.handoff.v1',JSON.stringify(copyRoom(read())))
+      location.href='./lab/RoomWalkingReview/index.html'
+    } catch {alert('이 브라우저에서 방을 전달할 수 없어요. 방 데이터는 그대로예요.')}
+  }
+
   for(const b of document.querySelectorAll('[data-open-room-tab]'))b.onclick=()=>start(b.dataset.openRoomTab)
   $('roomEditorTabs').onclick=(e)=>{const b=e.target.closest('[data-room-tab]');if(!b||busy)return;tab=b.dataset.roomTab;renderPalette();renderDraft()}
   list.onchange=()=>setSelected(list.value)

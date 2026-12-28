@@ -45,3 +45,5 @@ node GCC/tools/check.mjs
 저장소 루트에서 `python3 -m http.server 8080 --bind 127.0.0.1` 실행 후 같은 기기에서 확인한다. Mac 시험 서버와 달리 이 명령은 개발 화면 열람 전용이다.
 
 [기본 홈](http://127.0.0.1:8080/GCC/) · [관리자](http://127.0.0.1:8080/GCC/admin.html) · [세 탭](http://127.0.0.1:8080/GCC/avatar-history/17-tabs/index.html) · [나 헤어 비교](http://127.0.0.1:8080/GCC/lab/avatar/index.html) · [검토서](http://127.0.0.1:8080/GCC/lab/PIXEL-DAY-Review-5of5.html) · [개발 흐름도](http://127.0.0.1:8080/GCC/lab/flows/PIXEL_DAY_GCC_flows.html)
+
+- GCC 32의 [3D 방 시험판](lab/RoomWalkingReview/README.md)은 홈에서 저장한 방으로 진입하는 로컬 검토 기능이며 승인 아바타/외부 친구 동기화는 별도다.

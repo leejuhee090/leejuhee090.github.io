@@ -15,7 +15,7 @@
     <link rel="icon" href="./assets/sun.png" />
     <link rel="stylesheet" href="./style.css?v=approved-avatar-only" />
     <link rel="stylesheet" href="./zig.css?v=room31-responsive" />
-    <link rel="stylesheet" href="./room-editor.css?v=room1" />
+    <link rel="stylesheet" href="./room-editor.css?v=room31-walk" />
     <style>
       body {padding-bottom:calc(104px + env(safe-area-inset-bottom))}
       #deviceAccount {font:600 13px system-ui;white-space:nowrap;padding:9px 13px;border:0;background:#20231f;color:white;border-radius:24px;cursor:pointer}
@@ -71,7 +71,7 @@
               <button id="roomEdit" class="room-edit-action" type="button"><span class="room-plus" aria-hidden="true">+</span> 방 꾸미기</button>
             </div>
             <section class="room-shortcuts" aria-label="방 꾸미기 바로가기">
-              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><small>방 꾸미기</small></div>
+              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><button type="button" id="roomWalk3D" class="room-walk-link">3D 방 둘러보기</button></div>
               <div class="room-shortcut-tabs">
                 <button type="button" data-open-room-tab="furniture">가구</button>
                 <button type="button" data-open-room-tab="decor">소품</button>
@@ -599,6 +599,6 @@
     </dialog>
     <dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
     <div id="pixelShell"></div>
-    <script type="module" src="./navigation.js?v=31-room-responsive"></script>
+    <script type="module" src="./navigation.js?v=31-walk"></script>
   </body>
 </html>

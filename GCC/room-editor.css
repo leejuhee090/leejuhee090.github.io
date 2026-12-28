@@ -141,3 +141,6 @@
 #today .room-profile-controls #typeSwitch button {min-height:31px;padding:5px 0;font-size:12px}
 #today .room-profile-controls .room-caption {padding:4px 0 2px}
 #today .room-profile-controls #messageCard {font-size:12px;padding:9px 11px}
+
+.room-shortcuts-head .room-walk-link {flex:none;min-height:44px;padding:8px 13px;border:1px solid #c7d6c8;background:#fff;border-radius:23px;color:#2c4735;font-size:clamp(11px,3vw,13px);font-weight:800;white-space:nowrap}
+@media(max-width:350px){#today .room-shortcuts-head h2{font-size:14px}.room-shortcuts-head{gap:6px}.room-shortcuts-head .room-walk-link{padding-inline:9px}}

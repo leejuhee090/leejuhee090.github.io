@@ -13,7 +13,7 @@ import {
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=backup1'
 import { setupBackup } from './backup.js?v=backup-room1'
-import { setupRoomEditor } from './room-editor.js?v=room1'
+import { setupRoomEditor } from './room-editor.js?v=room31-walk'
 import { copyRoom,isRoom } from './room-model.js?v=room1'
 import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=type2-room31'
 try {

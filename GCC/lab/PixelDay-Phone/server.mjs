@@ -127,7 +127,7 @@ function serve(manage,port){
 serve(false,4173);const local=serve(true,4174)
 local.on('listening',()=>{
  console.log('관리자 http://127.0.0.1:4174  관리자 코드',admin,'모드',mode)
- if(process.platform==='darwin')spawn('open',['http://127.0.0.1:4174'])
+ if(process.platform==='darwin'&&!process.argv.includes('--selftest'))spawn('open',['http://127.0.0.1:4174'])
  if(!process.argv.includes('--remote'))return
  tunnel=spawn('cloudflared',['tunnel','--url','http://127.0.0.1:4173','--no-autoupdate'])
  tunnel.stderr.on('data',b=>{const m=b.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);if(m){url=m[0];console.log('휴대폰 접속',url)}})

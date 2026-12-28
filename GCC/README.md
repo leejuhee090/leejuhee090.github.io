@@ -1,5 +1,7 @@
 # PIXEL DAY · GCC
 
+**[다른 컴퓨터에서 시작하기 · 팀별 진행 현황과 필수 문서 검사](START.md)**
+
 [웹 앱](https://leejuhee090.github.io/GCC/) · [첨부 옷으로 테스트하기](https://leejuhee090.github.io/GCC/?profile=test)
 
 | 기능 | 사용 경로 |

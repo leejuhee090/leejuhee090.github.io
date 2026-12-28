@@ -1,0 +1,45 @@
+# PIXEL DAY · GCC 작업을 이어받는 곳
+
+**[지금 복사해 시작할 작업지시와 통과·실패별 후속 단계](docs/NEXT.md)**
+
+2026-12-28 인계 · 현재 개발 브랜치 `gcc/avatar-history-20261228` · 운영 main과 별개
+
+## 새 맥북 또는 다른 컴퓨터
+
+Git과 Node.js 24 이상이 있는 터미널에서 다음 순서로 진행한다. ZIP 다운로드만 하면 Git 훅과 이력이 없으므로 Git 복제를 권장한다.
+
+```sh
+git clone --branch gcc/avatar-history-20261228 https://github.com/leejuhee090/leejuhee090.github.io.git pixel-day
+cd pixel-day
+git status --short --branch
+node GCC/tools/start.mjs --install
+node GCC/tools/check.mjs
+```
+
+이미 복제했다면 먼저 수정 중인 파일과 브랜치를 확인한다. 사용 중인 수정본을 덮지 않는다. 다음 작업부터 매번 `node GCC/tools/start.mjs`를 실행한다. 편집 전 문서 확인과 로컬 훅은 [작업 규칙](../AGENTS.md)을 따른다. 이 문서와 팀 문서를 읽은 뒤 현재 요청을 수행한다.
+
+- [팀별 역할·질문·승인·재보고](docs/team.md) · [서비스 기획·결정·남은 일](docs/planning.md)
+- [디자인·두 종류의 캐릭터](docs/design.md) · [개발·맥북·외부 연결](docs/development.md)
+- [마케팅·제휴](docs/marketing.md) · [비용·가격 판단](docs/finance.md)
+- [버전별 소스와 복구 범위](docs/versions.md) · [기존 GCC 웹 운영](README.md) · [캐릭터 변경 이력](avatar-history/README.md)
+
+## 지금 이어 할 한 가지
+
+본인 휴대폰에서 외부 접속을 검증한다. 첫 계정만 활성화한다. 실제 맥북 설치, LTE/5G 접속, 테스트 사용자 초대, API 호출은 확인되지 않았다. 로컬 모의 검사를 통과해도 외부 접속 성공으로 표시하지 않는다.
+
+1. Mac에서 Node.js와 cloudflared를 확인한다. [휴대폰 실행 안내](lab/PixelDay-Phone/README.md)에 따라 `bash GCC/lab/PixelDay-Phone/Start.command` 실행. 관리자는 맥북에서만 접속한다. 새 공개판의 비밀번호는 실행 때마다 생성되고 재발급 때도 바뀐다.
+2. 개인 초대 링크와 임시 비밀번호로 휴대폰에서 로그인한다. 관리자에서 마지막 접속 시각을 확인한다. 비민감 사물 사진 반환, 계정 격리, 재발급 후 이전 링크 거부, 종료 후 외부 연결 중단까지 확인한다. 실제 비밀번호나 개인 링크를 Git에 적지 않는다.
+3. 통과하면 관리자 직접 처리 버전에서 한 계정으로 사진 인계와 삭제를 확인한 뒤 5인 단계로 옮긴다. 방금 만든 Phone 계정은 다른 시험판과 별개다.
+
+## 검토 기준과 상태
+
+- 확정된 테스트 범위는 옷 등록 → 실사 피팅 → 저장. 무광고, 예산 0원. 자동 분류 10장과 같은 인물의 피팅 3종. 사진 1장과 4장 비교부터 진행한다. 품질은 세 기준 동일 비중, 가격은 나중에 결정한다.
+- 코드 확인 완료 범위는 기존 옷 37개·날씨 예시 12개·설정·관리자·저장·기장, Type 2 공유 렌더러, 세 탭 시안, 로컬 통신 모의 시험이다. 실사 AI 자동 피팅, 네이티브 위젯과 실제 친구 공유는 미완료다.
+- 사용자 답변 5개는 시험 방향을 정한 기록이다. 전체 기능 검수 승인, 외부 공개, 유료 전환 승인을 의미하지 않는다.
+- 새로 검증한 결과는 이 파일의 다음 작업과 해당 팀 기록에 함께 반영한다. 주간 검토에서는 Git 변경분과 문서 차이를 기능별로 보고한다. 예약이 실제 활성화됐다고 가정하지 않는다.
+
+## 화면 열기
+
+저장소 루트에서 `python3 -m http.server 8080 --bind 127.0.0.1` 실행 후 같은 기기에서 확인한다. Mac 시험 서버와 달리 이 명령은 개발 화면 열람 전용이다.
+
+[기본 홈](http://127.0.0.1:8080/GCC/) · [관리자](http://127.0.0.1:8080/GCC/admin.html) · [세 탭](http://127.0.0.1:8080/GCC/avatar-history/17-tabs/index.html) · [나 헤어 비교](http://127.0.0.1:8080/GCC/lab/avatar/index.html) · [검토서](http://127.0.0.1:8080/GCC/lab/PIXEL-DAY-Review-5of5.html) · [개발 흐름도](http://127.0.0.1:8080/GCC/lab/flows/PIXEL_DAY_GCC_flows.html)

@@ -1,0 +1,28 @@
+# 작업 기록과 공개 보관 범위
+
+번호는 작업을 다시 찾기 위한 순번이다. 복원 커밋 작성 시각과 실제 작업 시각이 다르다. 커밋 기록은 [브랜치 이력](https://github.com/leejuhee090/leejuhee090.github.io/commits/gcc/avatar-history-20261228/)에서 확인한다.
+
+## 버전과 파일
+
+| 단계 | 보관 내용 | 재개 방법 |
+|---|---|---|
+| 초기 | [초기 제품 기획](history/PIXEL_DAY_MVP.md), [픽셀 기준](history/PIXEL_DAY_character_spec.md), [옛 소스 패치](../lab/legacy/1888c16.patch) | 과거 비교용. 기존 패치는 해당 커밋의 별도 복제본에서만 검토 |
+| 01–16 | [Type 2 → 3 → 3.5 복귀 → Satin → 30종 → 결 → 웹툰 → 잔머리 정리](../avatar-history/README.md) | 각 행에 미리보기·스크립트 유무 표시. 실험용 조형 소스는 [sculpt](../lab/sculpt/) |
+| 17 | [세 탭 원본](../avatar-history/17-tabs/index.html) | 기존 홈을 열고 나와 뻐꾸기 비교. 예시 아바타, 비용 계산과 로컬 약속 폼 |
+| 18 | [v1](../lab/PIXEL-DAY-Review.html) → [v2](../lab/PIXEL-DAY-Review-v2.html) → [v3](../lab/PIXEL-DAY-Review-v3.html) → [응답 5개](../lab/PIXEL-DAY-Review-5of5.html) | 자동 저장, 하단 팝업, 임시 사본과 제출본. 사용자 최종 회신은 [팀 문서](team.md) 기준 |
+| 19 | [Mac-Test](../lab/PixelDay-Mac-Test/README.md) | 모의·직접·API 모드를 비교한 초기판. 유료 4번 제외 |
+| 20 | [Folders](../lab/PixelDay-Folders/README.md) | 개인 요청 폴더 수신과 결과 전달. ChatGPT 앱 조작과 다운로드는 직접 진행 |
+| 21 | [Phone](../lab/PixelDay-Phone/README.md) | 1인 외부 연결 전용. 개인 보관본과 달리 공개판 비밀번호는 런타임 생성 |
+| 22 | [공통 렌더러](../studio120.js), [기장](../hem.js), [관리자](../admin120.js), [표본 ID](../lab/cases.json) | Type 2 전환 시 모듈 URL이 달라 기장 미리보기의 헤어 배열이 비었던 오류를 같은 모듈 참조로 해결 |
+| 23 | [개발 흐름 27개](../lab/flows/PIXEL_DAY_GCC_flows.html), [원문](../lab/flows/flows.txt), [편집 벡터](../lab/flows/PIXEL_DAY_GCC_Figma_vectors.zip) | 초기 상태 기준. layout.py·export.py와 그룹 JSON 보관. 새 탭·서버 분기는 후속 반영 |
+| 24 | [정면 헤어 비교 소스](../lab/avatar/index.html) | 가로 3칸의 개인용 헤어 시트를 기기에서 직접 선택한다. 긴 머리·단발·묶음 전환과 선택 저장. 실시간 생성 기능은 없음 |
+| 25 | [영역 분리](../lab/segmentation/README.md), [회귀 검사 원본](../lab/legacy/), [화면 캡처](../lab/flows/capture.py) | 보관용. 오래된 로컬 경로와 당시 화면 구조를 먼저 확인한다 |
+| 26 이후 | [작업 시작](../START.md), [다음 지시](NEXT.md), [팀 운영](team.md) | 문서 검사, 로컬 훅, 테스트와 주간 검수 절차 |
+
+## 보관 원칙
+
+- 공개 저장소에는 재사용 코드·비식별 기획·검토 시안·검증 항목을 둔다. 원본 셀카, 개인 얼굴이 포함된 실사 결과와 HTML, 제3자 의류 원본, 만화 원화, 외부 서비스 로그인과 연락처는 별도다. 과거 개인 결재 사본은 응답이 담긴 버전만 검토 대상으로 사용한다.
+- 개인 Library에서 PIXEL-DAY-Me-Front.html과 세 가지 헤어스타일 살롱 시트.png를 찾아 같은 기기에서 열 수 있다. 1인 얼굴·피부색 적용 → 눈코입만 → 얼굴형 포함 정면 보정과 헤어 분리 순으로 시험했다. 새로운 환경에서 원본이 없으면 소유자가 허용한 대체 시트로 UI만 검사한다. 공개 서버에 개인 시트를 넣지 않는다.
+- PIXEL-DAY-Test-Pack.zip 내 10장과 원본 자료는 사용 권한이 있는 로컬 경로에서만 대조한다. 해당 ZIP의 파일명은 cases.json 기준이다. 개인 자료와 원시 DB를 저장소에 복사하지 않는다.
+- 초기 Blender 장면·전체 ZIP·스크린샷·임시 결과·외부 라이브러리·모델 파일은 모두 Git에 있는 것이 아니다. 과거 조형 스크립트는 작업 경로와 Blender 버전에 의존한다. 현재 앱 검사에서 자동 실행하지 않는다. 흐름도 PDF는 원문과 HTML로 다시 확인할 수 있다. Figma 서비스 내부 파일, 팀 이전·원본 삭제, 디자인 동기화는 별도 확인이 필요하다.
+- 새 단계는 브랜치와 변경 이유, 수정 파일, 비교 링크, 실제 검사와 미실행 범위, 다음 행동을 기록한다. 과거 흐름은 지우지 않고 새 행을 추가한다. 기존 커밋 수정과 강제 푸시를 피한다. 잘못 반영된 커밋은 후속 수정 또는 검토 후 되돌리기 커밋으로 복구한다.

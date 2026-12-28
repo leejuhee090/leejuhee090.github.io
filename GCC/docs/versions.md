@@ -25,6 +25,7 @@
 
 | 32 | [3D Walking Lab](../lab/RoomWalkingReview/README.md) · [방 진입 검수](../tests/room-walk-bridge.cjs) | 실제 3D 방과 임시 보행 모델, 키보드/터치·충돌·카메라. 홈의 저장한 방을 전달하며 기존 데이터 유지. 실제 아바타·동시보행·실기기 미확인. |
 | 33 | [모델 교체 및 보행](../lab/RoomWalkingReview/AVATAR-ADAPTER.md) · [의상 연동 검수](../tests/room-avatar-bridge.cjs) | 가속/정지/회전·조이스틱, 확대, 기존 정면·착장 ID를 3D 근사 모델에서 표시, 교체형 관절 규격. 정식 모델·실기기·외부 동행 미검증. |
+| 34 | [3D 초대 동행](../lab/RoomLiveReview/README.md) | 로컬 실제 두 웹 브라우저에서 홈 저장 방/현재 착장 3D 근사 모델과 초대 친구 동시 이동, 나가기/철회 검증. 실제 외부 친구/기기, 개인 외형 전달 및 운영 미검증. |
 
 ## 보관 원칙
 

@@ -304,7 +304,7 @@ function init(){
    motion:{...locomotion},pose:lastPose,artRig,rig:activeRig.metadata??{kind:'art-adapter'},motionConfig:{...rigConfig()},
    bounds:bounds.map(b=>({...b})),schema:layout.schema,webgl:renderer.getContext() instanceof WebGL2RenderingContext,renderInfo:renderer.info.render,layout}),
   getMotionState:()=>({...locomotion}),installArtRig,
-  live:{applyLayout:input=>buildRoom(input),pose:()=>({...locomotion}),setLocalPose,createRemoteAvatar,updateRemoteAvatar,removeRemoteAvatar,remoteIds:()=>[...remoteRigs.keys()]},
+  live:{applyLayout:input=>buildRoom(input),pose:()=>({...locomotion}),setLocalPose,createRemoteAvatar,updateRemoteAvatar,removeRemoteAvatar,remoteIds:()=>[...remoteRigs.keys()],remotePose:id=>{const e=remoteRigs.get(id);return e?{...e.state,x:e.rig.avatar.position.x,z:e.rig.avatar.position.z,visible:e.rig.avatar.visible}:null}},
   // Camera-space analogue direction. Joystick UI can be swapped independently.
   setAnalogInput:(right,forward)=>{
    if(!Number.isFinite(right)||!Number.isFinite(forward))throw new TypeError('Joystick expects numeric x/y')

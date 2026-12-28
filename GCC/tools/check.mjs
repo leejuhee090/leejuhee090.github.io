@@ -7,3 +7,7 @@ for(const name of readdirSync('GCC/lab').filter(n=>n.startsWith('PixelDay-'))){
  for(const file of readdirSync(dir).filter(f=>f.endsWith('.mjs')))run('--check',dir+'/'+file)
 }
 run('--test','GCC/tests/wardrobe.test.mjs','GCC/tests/phone.test.mjs','GCC/tests/measurements.test.mjs','GCC/tests/friend-widget.test.mjs','GCC/tests/room-model.test.mjs','GCC/lab/RoomWalkingReview/layout.test.mjs','GCC/lab/RoomWalkingReview/motion.test.mjs','GCC/lab/RoomWalkingReview/avatar-adapters.test.mjs','GCC/tests/room-avatar-handoff.test.mjs')
+
+// Isolated authenticated live-room HTTP regression uses synthetic accounts and a temporary DB.
+for(const file of readdirSync('GCC/lab/RoomLiveReview/PixelDay-Phone').filter(f=>f.endsWith('.mjs')))run('--check','GCC/lab/RoomLiveReview/PixelDay-Phone/'+file)
+run('GCC/lab/RoomLiveReview/live-http-test.mjs')

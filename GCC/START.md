@@ -47,3 +47,5 @@ node GCC/tools/check.mjs
 [기본 홈](http://127.0.0.1:8080/GCC/) · [관리자](http://127.0.0.1:8080/GCC/admin.html) · [세 탭](http://127.0.0.1:8080/GCC/avatar-history/17-tabs/index.html) · [나 헤어 비교](http://127.0.0.1:8080/GCC/lab/avatar/index.html) · [검토서](http://127.0.0.1:8080/GCC/lab/PIXEL-DAY-Review-5of5.html) · [개발 흐름도](http://127.0.0.1:8080/GCC/lab/flows/PIXEL_DAY_GCC_flows.html)
 
 - GCC 32의 [3D 방 시험판](lab/RoomWalkingReview/README.md)은 홈에서 저장한 방으로 진입하는 로컬 검토 기능이며 승인 아바타/외부 친구 동기화는 별도다.
+
+- GCC 34의 [로컬 3D 동행 검수](lab/RoomLiveReview/README.md)는 저장 방과 현재 착장 근사 모델을 실제로 연결하고 승인 친구와의 동시 보행을 두 로컬 브라우저에서 확인했다. 최종 아트, 실제 외부 기기와 운영은 별도 확인한다.

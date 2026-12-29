@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>샘플 관리자 · PIXEL DAY</title>
     <link rel="icon" href="./assets/sun.png" />
-    <link rel="stylesheet" href="./admin.css?v=photo38" />
-  </head>
-  <body>
+    <link rel="stylesheet" href="./admin.css?v=31-responsive" />
+  <link rel="stylesheet" href="./renewal-management.css?v=renewal1">
+</head>
+  <body class="renewal-admin">
     <header class="mast">
       <a class="brand" href="./"><img src="./assets/sun.png" alt="" width="28" height="28" /> PIXEL DAY</a>
       <a href="./">앱으로 돌아가기</a>
@@ -15,8 +16,20 @@
     <main>
       <h1>샘플 관리자</h1>
       <nav aria-label="샘플 구분">
-        <a href="#hair">머리</a><a href="#face">얼굴</a><a href="#wardrobe">의상·소품</a>
+        <a href="./avatar-catalog.html">아바타 디자인 비교</a><a href="#bodyReview">바디·관절</a><a href="#qualityReview">3D 검수</a><a href="#hair">머리</a><a href="#face">얼굴</a><a href="#wardrobe">의상·소품</a>
       </nav>
+      <section id="bodyReview" aria-labelledby="bodyReviewTitle" class="admin-review-section">
+        <div class="section-head"><div><span class="review-tag">D3-A · 원본 기준</span><h2 id="bodyReviewTitle">바디·관절 관리</h2><p class="review-muted">선택된 캐릭터의 원본 몸체, 앞·옆·뒤와 의상 부착 기준을 비교합니다. 운영 캐릭터 설정을 변경하지 않습니다.</p></div><a role="button" id="body3DLink" class="review-action" href="./lab/RoomWalkingReview/admin-body-3d.html" hidden>실제 3D 회전 보기</a></div>
+        <div class="body-review-grid">
+          <figure class="review-card"><div class="review-card-head"><b>원본 바디 360°</b><span class="review-tag">옷 없음</span></div><img id="body360Image" alt="D3-A 몸체 정면·사선·측면·후면" hidden /><p id="body360Empty" class="review-empty">비공개 검수 이미지를 불러오면 여기에 표시됩니다.</p><figcaption>몸체와 얼굴 형상은 원본 Blender 기준입니다.</figcaption><label class="review-action">로컬 이미지 불러오기<input id="body360File" type="file" accept="image/*" hidden /></label><button type="button" class="review-action" id="body360Reset">원본 이미지 복원</button></figure>
+          <figure class="review-card"><div class="review-card-head"><b>관절 및 의상 부착</b><span class="review-tag">검토 기준점</span></div><img id="bodyAnchorsImage" alt="몸체 목, 어깨, 팔꿈치, 골반, 무릎, 발목 기준점" hidden /><p id="bodyAnchorsEmpty" class="review-empty">비공개 관절 검수 이미지를 불러오면 여기에 표시됩니다.</p><figcaption>실제 보행 기준, 최종 골격 확정 전 검수용입니다.</figcaption><label class="review-action">로컬 이미지 불러오기<input id="bodyAnchorsFile" type="file" accept="image/*" hidden /></label><button type="button" class="review-action" id="bodyAnchorsReset">원본 이미지 복원</button></figure>
+        </div>
+        <p id="bodyReviewStatus" role="status" class="review-muted">검수용 이미지와 바디 구조는 현재 브라우저/비공개 자산에서만 확인합니다.</p>
+      </section>
+      <section id="qualityReview" aria-labelledby="qualityReviewTitle" class="admin-review-section">
+        <div class="section-head"><div><h2 id="qualityReviewTitle">3D 품질 검수표</h2><p class="review-muted">데이터 전체의 정면·측면·후면과 원본 품질 개선 항목을 구분해 봅니다.</p></div><div class="controls"><label>검수 종류 <select id="qualityMode"><option value="all">전체 데이터 37종</option><option value="native">원본 바디 입체 개선</option></select></label><label>분류 <select id="qualityCategory"><option value="top">상의</option><option value="outer">아우터</option><option value="bottom">팬츠</option><option value="skirt">치마</option><option value="dress">원피스</option><option value="shoes">신발</option><option value="bag">가방</option><option value="jewelry">주얼리</option></select></label></div></div>
+        <div class="review-card"><a id="quality3DLink" class="review-action" href="./lab/RoomWalkingReview/admin-body-3d.html?mode=outfit" hidden>실제 원본 바디 착장 보기</a><div id="qualitySummary" class="review-muted" role="status">37종 자동 뒤쪽 규칙 · 실제 원본 모델 품질 개선 중</div><img id="qualityImage" alt="선택한 의상 카테고리의 실제 3D 각도별 검수 결과" hidden /><p id="qualityEmpty" class="review-empty">비공개 검수표가 설치되면 분류별로 확인할 수 있어요.</p><label class="review-action">선택 분류 검수표 불러오기<input type="file" id="qualityFile" accept="image/*" hidden /></label><button type="button" class="review-action" id="qualityReset">원본 검수표 복원</button></div>
+      </section>
       <section id="hair" aria-labelledby="hairTitle">
         <div class="section-head">
           <h2 id="hairTitle">헤어 60종</h2>
@@ -47,6 +60,7 @@
               >종류
               <select id="garmentFilter"></select
             ></label>
+            <label>뒷면 규칙<select id="garmentRearFilter"><option value="">전체</option><option value="denim-pockets">청바지 주머니</option><option value="plain-pants">일반 팬츠</option><option value="same-hem">앞뒤 동일 기장</option><option value="plain-back">기본 뒷면</option></select></label>
             <label
               >미리보기
               <select id="garmentScope">
@@ -60,6 +74,7 @@
         <div id="garmentCards" class="grid"></div>
       </section>
     </main>
-    <script type="module" src="./admin120.js?v=photo38"></script>
+    <script type="module" src="./admin120.js?v=v2-41"></script>
+    <script type="module" src="./admin-review.js?v=37"></script>
   </body>
 </html>

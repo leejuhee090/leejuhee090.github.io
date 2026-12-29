@@ -255,3 +255,79 @@ canvas[data-personal] {
     font-size: 11px;
   }
 }
+
+#typeSwitch{display:flex;gap:4px;margin:10px auto;padding:4px;border-radius:24px;background:#f4f2f0;width:min(94%,330px)}
+#typeSwitch button{flex:1;padding:10px 0;border:0;border-radius:22px;font-size:14px;font-weight:700;color:#554950;background:transparent;cursor:pointer}
+#typeSwitch button[aria-pressed=true]{background:#57253a;color:white}
+#typeSwitch button:disabled{opacity:.55}
+
+/* Responsive review 30 — preserve the approved room, cards and three-tab shell.
+   Shrink intrinsic controls instead of hiding horizontal overflow. */
+html {scroll-padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.wrap, main>section, .card, .field, .twofields>*, .pagehead>*, fieldset,
+.rack-layout>*, .weather-look>div, .channel-head>div, .channel-items li>div {min-width:0}
+.field input, .field select, input[type='date'], input[type='time'],
+input[type='datetime-local'], input[type='file'], input[type='url'] {
+  min-width:0;max-width:100%;box-sizing:border-box
+}
+.twofields {grid-template-columns:repeat(2,minmax(0,1fr))}
+dialog {max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overscroll-behavior:contain}
+dialog .dialog-head h2 {min-width:0;overflow-wrap:anywhere}
+dialog .dialog-head button {flex:0 0 auto}
+#widgetDialog #widgetDetail {width:min(245px,100%);max-width:100%;min-width:0}
+#widgetDetail strong,#widgetDetail span {min-width:0;overflow-wrap:anywhere}
+#toast {bottom:calc(91px + env(safe-area-inset-bottom));z-index:1001}
+#today .palette {flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+#today #swatches {flex-wrap:wrap;max-width:100%}
+#today .palette>span {overflow-wrap:anywhere}
+#today #messageCard .cardhead {gap:3px;min-width:0;margin-bottom:3px}
+#today #messageCard h2 {min-width:0;overflow-wrap:anywhere}
+#today #messageCard .quiet-icon {flex:0 0 auto}
+#friendName,.channel-items strong,.channel-items small {overflow-wrap:anywhere}
+#planForm fieldset {min-inline-size:0}
+#capsuleItems {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+@media(max-width:820px) {
+  .mast nav a, .primary, .button, .chip, .text-btn, #deviceAccount,
+  .icon-btn,.quiet-icon,.dialog-head button, #calendar button, #typeSwitch button,
+  #items .piece .actions button,#closetFilters .chip {min-height:44px}
+  .mast .icon-btn, .quiet-icon,.dialog-head button {width:44px;min-width:44px}
+  .mast nav a {min-width:0}
+  #today .room-caption .quiet-icon {width:40px;min-width:40px;min-height:44px}
+  /* The tiny decorative room control keeps its original scale; the full-size
+     Settings button exposes the same message settings. */
+  #today #messageCard .quiet-icon {width:19px;min-width:19px;min-height:19px;height:19px}
+  .closet-layout {grid-template-columns:minmax(0,1fr)}
+  #wardrobe .fitting {grid-column:1/-1;min-width:0}
+  #wardrobe .fitting a,#wardrobe .fitting button {min-height:44px}
+  #items .piece .actions button {white-space:normal;overflow-wrap:anywhere}
+  .hemSteps button {min-height:40px}
+  .pagehead {flex-wrap:wrap;min-width:0}
+  .field input,.field select {min-height:44px}
+}
+@media (min-width:481px) and (max-width:820px) {
+  #items {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+}
+@media(max-width:480px) {
+  /* Date/time controls have a native intrinsic min width, especially iOS. */
+  .twofields {grid-template-columns:minmax(0,1fr);gap:0}
+  #weatherLooks {grid-template-columns:minmax(0,1fr)}
+  #today .palette {max-width:78px}
+  .rack-layout {gap:6px}
+  .cardhead {gap:7px}
+  dialog {padding:16px}
+  #characterSetup {max-width:calc(100vw - 24px);max-height:calc(100dvh - 20px)}
+}
+@media(max-width:420px) {
+  #today #messageCard {width:25%;padding:5px;left:43%;top:16%}
+  #today #messageCard .cardhead {gap:2px}
+}
+@media(orientation:landscape) and (max-height:500px) {
+  html {scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  #toast {bottom:calc(67px + env(safe-area-inset-bottom))}
+  /* A pinned fitting preview must not occupy most of a short landscape screen. */
+  #wardrobe .fitting {position:static}
+  #wardrobe #fittingCanvas {max-height:180px}
+  dialog {max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}

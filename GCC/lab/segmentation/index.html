@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="ko" data-assets="bundled">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7f9" />
+    <meta
+      name="description"
+      content="사진에서 터치한 물건만 픽셀화하고 PNG로 저장합니다."
+    />
+    <title>물건 픽셀화</title>
+    <!-- SPDX-License-Identifier: Apache-2.0. Third-party information is included below. -->
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172026;
+        --muted: #52606a;
+        --line: #d5dde0;
+        --paper: #fff;
+        --teal: #06675e;
+        --pale: #e0f1ee;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f7f9;
+        color: var(--ink);
+        font:
+          1rem/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          sans-serif;
+        word-break: keep-all;
+      }
+      main {
+        width: min(100% - 2rem, 54rem);
+        margin: 0 auto;
+        padding: clamp(1.1rem, 5vw, 3.8rem) 0 2rem;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin-bottom: 1.15rem;
+      }
+      .mark {
+        display: grid;
+        grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+        gap: 2px;
+        width: 2.3rem;
+        aspect-ratio: 1;
+        transform: rotate(-5deg);
+      }
+      .mark i {
+        background: var(--teal);
+        border-radius: 1px;
+      }
+      .mark i:nth-child(3),
+      .mark i:nth-child(7) {
+        opacity: 0;
+      }
+      .mark i:nth-child(2),
+      .mark i:nth-child(4) {
+        opacity: 0.4;
+      }
+      h1 {
+        font-size: clamp(1.65rem, 4.3vw, 2.45rem);
+        letter-spacing: -0.065em;
+        line-height: 1.2;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+      }
+      .panel {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 1.2rem;
+        box-shadow: 0 8px 28px #14252e08;
+        overflow: hidden;
+      }
+      .intro {
+        padding: clamp(2.2rem, 8vw, 4.8rem) 1rem;
+        text-align: center;
+        background:
+          radial-gradient(#c9d6d5 0.85px, transparent 1px) 0 0/14px 14px,
+          #eff5f4;
+      }
+      .intro h2 {
+        display: table;
+        margin: 0 auto 0.45rem;
+        background: #eff5f4;
+        font-size: clamp(1.25rem, 3vw, 1.65rem);
+        line-height: 1.35;
+        letter-spacing: -0.055em;
+      }
+      .intro p {
+        display: inline;
+        background: #eff5f4;
+        color: var(--muted);
+      }
+      .sources,
+      .settings,
+      .toolbar {
+        padding: 0.9rem clamp(0.9rem, 3vw, 1.5rem);
+      }
+      .sources,
+      .tools,
+      .actions,
+      .output-options,
+      .check,
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .sources {
+        border-top: 1px solid var(--line);
+      }
+      button,
+      .button {
+        font: inherit;
+        font-weight: 620;
+        color: var(--ink);
+        background: #fff;
+        border: 1px solid #b8c3c7;
+        border-radius: 0.62rem;
+        min-height: 44px;
+        padding: 0.5rem 0.9rem;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      button.primary,
+      .button.primary {
+        color: white;
+        background: var(--teal);
+        border-color: var(--teal);
+      }
+      button:disabled,
+      .button[aria-disabled="true"] {
+        opacity: 0.42;
+        cursor: default;
+      }
+      button[aria-pressed="true"] {
+        background: var(--pale);
+        border-color: var(--teal);
+        color: #004e46;
+      }
+      :focus-visible {
+        outline: 3px solid #2363a0;
+        outline-offset: 3px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .stage {
+        display: grid;
+        place-items: center;
+        padding: 0.65rem;
+        background: #253137;
+        min-height: 8rem;
+      }
+      .frame {
+        --ratio: 1;
+        position: relative;
+        width: min(100%, calc(60vh * var(--ratio)));
+        width: min(100%, calc(60svh * var(--ratio)));
+        background: repeating-conic-gradient(#e6ebec 0% 25%, #fff 0% 50%) 0
+          0/18px 18px;
+      }
+      #view {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      #interaction {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      .settings {
+        display: grid;
+        gap: 0.85rem;
+        border-top: 1px solid var(--line);
+      }
+      .toolbar {
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+      }
+      legend,
+      .heading {
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin: 0 0 0.35rem;
+        padding: 0;
+      }
+      .hint,
+      footer,
+      #status {
+        color: var(--muted);
+        font-size: 0.89rem;
+      }
+      .hint {
+        margin-top: 0.35rem;
+      }
+      .row {
+        gap: 0.65rem;
+      }
+      input[type="range"] {
+        width: clamp(7.5rem, 32vw, 16rem);
+        height: 32px;
+        accent-color: var(--teal);
+      }
+      input[type="checkbox"] {
+        width: 1.15rem;
+        height: 1.15rem;
+        accent-color: var(--teal);
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+        min-width: 3.15rem;
+        font-size: 0.9rem;
+      }
+      #status {
+        min-height: 1.45em;
+        margin: 0.8rem 0 0.15rem;
+      }
+      footer {
+        margin-top: 1rem;
+      }
+      details summary {
+        cursor: pointer;
+        width: fit-content;
+      }
+      details p {
+        margin: 0.5rem 0;
+        max-width: 65ch;
+      }
+      a {
+        color: var(--teal);
+      }
+      @media (max-width: 33rem) {
+        main {
+          width: calc(100% - 1rem);
+        }
+        .tools button {
+          flex: 1;
+          padding-inline: 0.45rem;
+        }
+        .sources button {
+          flex: 1;
+        }
+        .toolbar {
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="mark" aria-hidden="true"
+          ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+        ></span>
+        <h1>물건 픽셀화</h1>
+      </header>
+      <section class="panel" aria-label="사진 편집">
+        <div class="intro" id="intro">
+          <h2>어떤 물건을 픽셀로 바꿀까요?</h2>
+          <p>사진을 열고 원하는 물건을 톡 누르세요.</p>
+        </div>
+        <div class="stage" id="stage" hidden>
+          <div class="frame" id="frame">
+            <canvas id="view" aria-label="편집 결과"></canvas>
+            <canvas
+              id="interaction"
+              aria-label="사진 편집 영역. 자동 선택에서는 방향키로 위치를 옮기고 Enter로 선택할 수 있습니다."
+              tabindex="0"
+            ></canvas>
+          </div>
+        </div>
+        <div class="sources">
+          <button type="button" class="primary" id="cameraButton">
+            사진 찍기
+          </button>
+          <button type="button" id="albumButton">앨범에서 열기</button>
+          <input
+            id="camera"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+          />
+          <input id="album" type="file" accept="image/*" hidden />
+        </div>
+        <div class="settings" id="settings" hidden>
+          <fieldset>
+            <legend>물건 선택</legend>
+            <div class="tools">
+              <button type="button" data-tool="auto" aria-pressed="true">
+                자동 선택
+              </button>
+              <button type="button" data-tool="add" aria-pressed="false">
+                칠해서 추가
+              </button>
+              <button type="button" data-tool="erase" aria-pressed="false">
+                지우기
+              </button>
+            </div>
+            <p class="hint" id="toolHint">
+              물건 안쪽을 눌러 주세요. 다른 곳을 누르면 선택이 바뀌어요.
+            </p>
+          </fieldset>
+          <div id="brushRow" class="row" hidden>
+            <label for="brush">붓 크기</label
+            ><input type="range" id="brush" min="1" max="18" value="5" /><output
+              id="brushValue"
+              for="brush"
+              >5%</output
+            >
+          </div>
+          <div class="row">
+            <label for="block">픽셀 크기</label
+            ><input
+              type="range"
+              id="block"
+              min="4"
+              max="96"
+              value="28"
+            /><output id="blockValue" for="block">28 px</output>
+          </div>
+          <div class="output-options">
+            <label class="check"
+              ><input type="checkbox" id="cutout" /> 배경 투명</label
+            ><label class="check"
+              ><input type="checkbox" id="highlight" /> 선택 영역 표시</label
+            >
+          </div>
+        </div>
+        <div class="toolbar" id="toolbar" hidden>
+          <button type="button" id="undo" disabled>실행 취소</button
+          ><a
+            class="button primary"
+            id="save"
+            download="pixel-object.png"
+            aria-disabled="true"
+            >PNG 저장</a
+          >
+        </div>
+      </section>
+      <p id="status" role="status" aria-live="polite">
+        사진은 이 기기에서 처리해요.
+      </p>
+      <footer>
+        <details>
+          <summary>사용 방법 · 라이선스</summary>
+          <p>
+            자동 선택이 빠뜨린 부분은 ‘칠해서 추가’로, 배경까지 잡힌 부분은
+            ‘지우기’로 보정하세요. ‘선택 영역 표시’의 청록색은 편집할 때만
+            보여요.
+          </p>
+          <p>
+            사진은 긴 변 기준 최대 2,048px로 처리해요. ‘배경 투명’을 켜면 같은
+            크기의 투명 PNG에 물건만 남아요.
+          </p>
+          <p>
+            편집 코드와 Google MediaPipe Tasks Vision 0.10.14, MagicTouch
+            float32 모델 v1은 Apache License 2.0으로 제공됩니다.
+            <a
+              href="https://www.apache.org/licenses/LICENSE-2.0"
+              target="_blank"
+              rel="noopener"
+              >라이선스 원문</a
+            >
+            ·
+            <a
+              href="https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MagicTouch.pdf"
+              target="_blank"
+              rel="noopener"
+              >모델 카드</a
+            >
+          </p>
+        </details>
+      </footer>
+    </main>
+    <script>
+      "use strict";
+      const el = (id) => document.getElementById(id);
+      const view = el("view"),
+        interaction = el("interaction");
+      const makeCanvas = () => document.createElement("canvas");
+      const original = makeCanvas(),
+        modelInput = makeCanvas(),
+        output = makeCanvas();
+      const maxEdge = 2048,
+        maskEdge = 768;
+      const sdkRoot = new URL("./vendor/mediapipe/", location.href).href.replace(/\/$/, "");
+      const modelPath = new URL("./vendor/magic_touch.tflite", location.href).href;
+      const hints = {
+        auto: "물건 안쪽을 눌러 주세요. 다른 곳을 누르면 선택이 바뀌어요.",
+        add: "포함할 부분을 손가락으로 칠해 주세요.",
+        erase: "선택에서 뺄 부분을 손가락으로 지워 주세요.",
+      };
+      let pixels = null,
+        mask = null,
+        history = [],
+        tool = "auto",
+        stroke = null,
+        modelJob = null;
+      let photoId = 0,
+        taskId = 0,
+        renderId = 0,
+        renderFrame = 0,
+        exportTimer = 0,
+        resultUrl = "";
+      let keyboardPoint = null;
+      function status(message) {
+        el("status").textContent = message;
+      }
+      function fit(w, h, limit) {
+        const scale = Math.min(1, limit / Math.max(w, h));
+        return [
+          Math.max(1, Math.round(w * scale)),
+          Math.max(1, Math.round(h * scale)),
+        ];
+      }
+      function resize(canvas, w, h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      function useTool(next) {
+        taskId++;
+        cancelStroke();
+        tool = next;
+        for (const button of document.querySelectorAll("[data-tool]"))
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.tool === tool),
+          );
+        el("toolHint").textContent = hints[tool];
+        el("brushRow").hidden = tool === "auto";
+        status(hints[tool]);
+      }
+      function disableSave() {
+        el("save").removeAttribute("href");
+        el("save").setAttribute("aria-disabled", "true");
+        if (resultUrl) {
+          URL.revokeObjectURL(resultUrl);
+          resultUrl = "";
+        }
+      }
+      async function openPhoto(file) {
+        if (!file) return;
+        const identity = ++photoId;
+        taskId++;
+        cancelStroke();
+        status("사진을 여는 중이에요.");
+        const url = URL.createObjectURL(file);
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          if (identity !== photoId) return;
+          const [w, h] = fit(img.naturalWidth, img.naturalHeight, maxEdge);
+          const [mw, mh] = fit(w, h, maskEdge);
+          resize(original, w, h);
+          const ctx = original.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          pixels = ctx.getImageData(0, 0, w, h);
+          resize(modelInput, mw, mh);
+          modelInput.getContext("2d").drawImage(original, 0, 0, mw, mh);
+          resize(view, w, h);
+          resize(output, w, h);
+          resize(interaction, mw, mh);
+          mask = new Uint8Array(mw * mh);
+          history = [];
+          keyboardPoint = null;
+          el("cutout").checked = false;
+          el("highlight").checked = false;
+          useTool("auto");
+          el("frame").style.setProperty("--ratio", w / h);
+          el("stage").hidden = false;
+          el("settings").hidden = false;
+          el("toolbar").hidden = false;
+          el("intro").hidden = true;
+          scheduleRender();
+          status(w + " × " + h + " px · 픽셀화할 물건을 눌러 주세요.");
+        } catch {
+          if (identity === photoId)
+            status("사진을 열 수 없어요. JPEG 또는 PNG 사진을 선택해 주세요.");
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      for (const name of ["camera", "album"]) {
+        el(name + "Button").onclick = () => el(name).click();
+        el(name).onchange = (event) => {
+          const file = event.target.files[0];
+          event.target.value = "";
+          openPhoto(file);
+        };
+      }
+      for (const button of document.querySelectorAll("[data-tool]"))
+        button.onclick = () => useTool(button.dataset.tool);
+      function remember() {
+        history.push(mask.slice());
+        if (history.length > 8) history.shift();
+      }
+      el("undo").onclick = () => {
+        if (!history.length) return;
+        taskId++;
+        cancelStroke();
+        mask = history.pop();
+        scheduleRender();
+        status("마지막 선택 변경을 취소했어요.");
+      };
+      function loadSegmenter() {
+        if (!modelJob) {
+          modelJob = (async () => {
+            const { FilesetResolver, InteractiveSegmenter } = await import(
+              sdkRoot + "/vision_bundle.mjs"
+            );
+            const files = await FilesetResolver.forVisionTasks(
+              sdkRoot + "/wasm",
+            );
+            return InteractiveSegmenter.createFromOptions(files, {
+              baseOptions: { modelAssetPath: modelPath, delegate: "CPU" },
+              outputCategoryMask: true,
+              outputConfidenceMasks: false,
+            });
+          })().catch((err) => {
+            modelJob = null;
+            throw err;
+          });
+        }
+        return modelJob;
+      }
+      // Keep the region touched by the user. Small isolated false positives often occur on reflections.
+      function connectedToTouch(candidate, width, height, x, y) {
+        const col = Math.min(width - 1, Math.floor(x * width));
+        const row = Math.min(height - 1, Math.floor(y * height));
+        let start = row * width + col;
+        if (!candidate[start]) {
+          // A touch on an anti-aliased edge may fall just outside the predicted region.
+          const radius = Math.max(
+            2,
+            Math.round(Math.min(width, height) * 0.015),
+          );
+          let nearest = radius * radius + 1;
+          for (
+            let v = Math.max(0, row - radius);
+            v <= Math.min(height - 1, row + radius);
+            v++
+          ) {
+            for (
+              let u = Math.max(0, col - radius);
+              u <= Math.min(width - 1, col + radius);
+              u++
+            ) {
+              const distance = (u - col) ** 2 + (v - row) ** 2;
+              if (candidate[v * width + u] && distance < nearest) {
+                nearest = distance;
+                start = v * width + u;
+              }
+            }
+          }
+          if (!candidate[start]) return null;
+        }
+        const selected = new Uint8Array(candidate.length);
+        const queue = new Int32Array(candidate.length);
+        let read = 0,
+          write = 1;
+        queue[0] = start;
+        selected[start] = 1;
+        function enqueue(i) {
+          if (!candidate[i] || selected[i]) return;
+          selected[i] = 1;
+          queue[write++] = i;
+        }
+        while (read < write) {
+          const i = queue[read++],
+            u = i % width;
+          if (u > 0) enqueue(i - 1);
+          if (u + 1 < width) enqueue(i + 1);
+          if (i >= width) enqueue(i - width);
+          if (i + width < candidate.length) enqueue(i + width);
+        }
+        return selected;
+      }
+      async function selectAt(x, y) {
+        const request = ++taskId;
+        status(
+          "물건의 윤곽을 찾는 중이에요. 처음에는 모델을 불러오는 시간이 걸려요.",
+        );
+        try {
+          const engine = await loadSegmenter();
+          if (request !== taskId) return;
+          let next;
+          engine.segment(modelInput, { keypoint: { x, y } }, (result) => {
+            const m = result.categoryMask;
+            if (!m) throw new Error("Missing category mask");
+            const classes = m.getAsUint8Array();
+            const w = modelInput.width,
+              h = modelInput.height;
+            next = new Uint8Array(w * h);
+            for (let row = 0; row < h; row++) {
+              const sy =
+                Math.min(
+                  m.height - 1,
+                  Math.floor(((row + 0.5) * m.height) / h),
+                ) * m.width;
+              for (let col = 0; col < w; col++) {
+                const sx = Math.min(
+                  m.width - 1,
+                  Math.floor(((col + 0.5) * m.width) / w),
+                );
+                // MagicTouch v1 with Tasks Vision 0.10.14 returns 0 for the subject and 255 for the background.
+                next[row * w + col] = classes[sy + sx] === 0 ? 1 : 0;
+              }
+            }
+          });
+          if (next)
+            next = connectedToTouch(
+              next,
+              modelInput.width,
+              modelInput.height,
+              x,
+              y,
+            );
+          if (!next) {
+            status(
+              "윤곽을 찾지 못했어요. 물건 중심을 다시 누르거나 손으로 칠해 주세요.",
+            );
+            return;
+          }
+          remember();
+          mask = next;
+          scheduleRender();
+          status("물건을 선택했어요. 필요하면 경계를 보정한 뒤 저장하세요.");
+        } catch (err) {
+          if (request !== taskId) return;
+          console.warn("Interactive segmentation unavailable", err);
+          useTool("add");
+          status(
+            "자동 선택을 실행할 수 없어 칠하기로 전환했어요. 물건을 손가락으로 칠해 주세요.",
+          );
+        }
+      }
+      function position(event) {
+        const r = interaction.getBoundingClientRect();
+        const clamp = (n) => Math.max(0, Math.min(0.999999, n));
+        return {
+          x: clamp((event.clientX - r.left) / r.width),
+          y: clamp((event.clientY - r.top) / r.height),
+        };
+      }
+      function brushMark(previous, current) {
+        const ctx = interaction.getContext("2d", { willReadFrequently: true }),
+          w = interaction.width,
+          h = interaction.height;
+        const size = Math.max(
+          1,
+          (Math.min(w, h) * Number(el("brush").value)) / 100,
+        );
+        ctx.fillStyle = ctx.strokeStyle =
+          tool === "erase" ? "#dc5645" : "#00a898";
+        ctx.lineWidth = size;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        if (previous) {
+          ctx.moveTo(previous.x * w, previous.y * h);
+          ctx.lineTo(current.x * w, current.y * h);
+          ctx.stroke();
+        } else {
+          ctx.arc(current.x * w, current.y * h, size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      function cancelStroke() {
+        const id = stroke?.id;
+        stroke = null;
+        if (id !== undefined && interaction.hasPointerCapture(id))
+          interaction.releasePointerCapture(id);
+        interaction
+          .getContext("2d", { willReadFrequently: true })
+          .clearRect(0, 0, interaction.width, interaction.height);
+        interaction.style.opacity = "1";
+      }
+      interaction.onpointerdown = (event) => {
+        if (!mask || stroke || !event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        keyboardPoint = null;
+        cancelStroke();
+        const p = position(event);
+        stroke = { id: event.pointerId, p };
+        interaction.setPointerCapture(event.pointerId);
+        if (tool !== "auto") {
+          interaction.style.opacity = ".65";
+          brushMark(null, p);
+        }
+      };
+      interaction.onpointermove = (event) => {
+        if (!stroke || stroke.id !== event.pointerId || tool === "auto") return;
+        const p = position(event);
+        brushMark(stroke.p, p);
+        stroke.p = p;
+      };
+      interaction.onpointerup = (event) => {
+        if (!stroke || stroke.id !== event.pointerId) return;
+        const p = position(event);
+        if (tool === "auto") {
+          cancelStroke();
+          selectAt(p.x, p.y);
+          return;
+        }
+        brushMark(stroke.p, p);
+        const layer = interaction
+          .getContext("2d", { willReadFrequently: true })
+          .getImageData(0, 0, interaction.width, interaction.height).data;
+        const value = tool === "add" ? 1 : 0;
+        let changed = false;
+        for (let i = 0; i < mask.length; i++) {
+          if (layer[i * 4 + 3] < 128 || mask[i] === value) continue;
+          if (!changed) {
+            remember();
+            changed = true;
+          }
+          mask[i] = value;
+        }
+        cancelStroke();
+        if (changed) {
+          scheduleRender();
+          status(
+            tool === "add"
+              ? "칠한 부분을 추가했어요."
+              : "칠한 부분을 지웠어요.",
+          );
+        }
+      };
+      interaction.onpointercancel = cancelStroke;
+      interaction.onlostpointercapture = (event) => {
+        if (stroke?.id === event.pointerId) cancelStroke();
+      };
+      interaction.onkeydown = (event) => {
+        if (!mask || tool !== "auto") return;
+        if (
+          ![
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "Enter",
+            " ",
+          ].includes(event.key)
+        )
+          return;
+        event.preventDefault();
+        keyboardPoint ??= { x: 0.5, y: 0.5 };
+        if (event.key === "Enter" || event.key === " ") {
+          selectAt(keyboardPoint.x, keyboardPoint.y);
+          return;
+        }
+        const step = event.shiftKey ? 0.01 : 0.05;
+        const delta = {
+          ArrowLeft: [-step, 0],
+          ArrowRight: [step, 0],
+          ArrowUp: [0, -step],
+          ArrowDown: [0, step],
+        }[event.key];
+        keyboardPoint.x = Math.max(
+          0,
+          Math.min(0.9999, keyboardPoint.x + delta[0]),
+        );
+        keyboardPoint.y = Math.max(
+          0,
+          Math.min(0.9999, keyboardPoint.y + delta[1]),
+        );
+        const ctx = interaction.getContext("2d");
+        ctx.clearRect(0, 0, interaction.width, interaction.height);
+        const x = keyboardPoint.x * interaction.width,
+          y = keyboardPoint.y * interaction.height;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(3, interaction.width * 0.012), 0, Math.PI * 2);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#111";
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "white";
+        ctx.stroke();
+      };
+      function scheduleRender() {
+        renderId++;
+        disableSave();
+        clearTimeout(exportTimer);
+        cancelAnimationFrame(renderFrame);
+        renderFrame = requestAnimationFrame(render);
+      }
+      function render() {
+        if (!mask) return;
+        const ctx = output.getContext("2d"),
+          preview = view.getContext("2d");
+        const w = original.width,
+          h = original.height,
+          mw = modelInput.width,
+          mh = modelInput.height;
+        el("undo").disabled = !history.length;
+        if (!mask.includes(1)) {
+          preview.clearRect(0, 0, w, h);
+          preview.drawImage(original, 0, 0);
+          return;
+        }
+
+        const block = Number(el("block").value),
+          nx = Math.ceil(w / block),
+          ny = Math.ceil(h / block);
+        const totals = new Float64Array(nx * ny * 4);
+        const mx = new Uint16Array(w),
+          bx = new Uint16Array(w);
+        for (let x = 0; x < w; x++) {
+          mx[x] = Math.min(mw - 1, Math.floor(((x + 0.5) * mw) / w));
+          bx[x] = Math.floor(x / block);
+        }
+        const src = pixels.data,
+          out = ctx.createImageData(w, h),
+          dst = out.data;
+        if (!el("cutout").checked) dst.set(src);
+        // Average only selected, visible source pixels so the background cannot bleed into the cutout.
+        for (let y = 0; y < h; y++) {
+          const my = Math.min(mh - 1, Math.floor(((y + 0.5) * mh) / h)) * mw,
+            by = Math.floor(y / block) * nx;
+          for (let x = 0; x < w; x++) {
+            if (!mask[my + mx[x]]) continue;
+            const i = (y * w + x) * 4,
+              t = (by + bx[x]) * 4,
+              alpha = src[i + 3];
+            totals[t] += src[i] * alpha;
+            totals[t + 1] += src[i + 1] * alpha;
+            totals[t + 2] += src[i + 2] * alpha;
+            totals[t + 3] += alpha;
+          }
+        }
+        const colors = new Uint8ClampedArray(totals.length);
+        for (let t = 0; t < totals.length; t += 4) {
+          if (!totals[t + 3]) continue;
+          for (let ch = 0; ch < 3; ch++)
+            colors[t + ch] = totals[t + ch] / totals[t + 3];
+        }
+        for (let y = 0; y < h; y++) {
+          const my = Math.min(mh - 1, Math.floor(((y + 0.5) * mh) / h)) * mw,
+            by = Math.floor(y / block) * nx;
+          for (let x = 0; x < w; x++) {
+            if (!mask[my + mx[x]]) continue;
+            const i = (y * w + x) * 4,
+              t = (by + bx[x]) * 4;
+            dst[i] = colors[t];
+            dst[i + 1] = colors[t + 1];
+            dst[i + 2] = colors[t + 2];
+            dst[i + 3] = src[i + 3];
+          }
+        }
+        ctx.putImageData(out, 0, 0);
+        if (el("highlight").checked) {
+          for (let y = 0; y < h; y++) {
+            const my = Math.min(mh - 1, Math.floor(((y + 0.5) * mh) / h)) * mw;
+            for (let x = 0; x < w; x++) {
+              if (!mask[my + mx[x]]) continue;
+              const i = (y * w + x) * 4;
+              dst[i] = dst[i] * 0.6;
+              dst[i + 1] = dst[i + 1] * 0.6 + 70;
+              dst[i + 2] = dst[i + 2] * 0.6 + 62;
+            }
+          }
+        }
+        preview.putImageData(out, 0, 0);
+        const revision = renderId;
+        exportTimer = setTimeout(
+          () =>
+            output.toBlob((blob) => {
+              if (revision !== renderId) return;
+              if (!blob) {
+                status(
+                  "PNG를 만들 수 없어요. 픽셀 크기를 바꿔 다시 시도해 주세요.",
+                );
+                return;
+              }
+              resultUrl = URL.createObjectURL(blob);
+              el("save").href = resultUrl;
+              el("save").setAttribute("aria-disabled", "false");
+            }, "image/png"),
+          120,
+        );
+      }
+      el("block").oninput = () => {
+        el("blockValue").value = el("block").value + " px";
+        scheduleRender();
+      };
+      el("brush").oninput = () => {
+        el("brushValue").value = el("brush").value + "%";
+      };
+      el("highlight").onchange = el("cutout").onchange = scheduleRender;
+    </script>
+  </body>
+</html>

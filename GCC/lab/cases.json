@@ -1,0 +1,130 @@
+{
+  "classification": [
+    {
+      "id": "photo-top-1",
+      "cat": "top",
+      "name": "버건디 브이넥 니트",
+      "color": "#652342",
+      "season": "mild",
+      "fileName": "상의1.webp",
+      "store": "zigzag",
+      "shop": "NEEDSOME",
+      "ownership": "owned",
+      "climate": "regular"
+    },
+    {
+      "id": "photo-outer-1",
+      "cat": "outer",
+      "name": "크림 퍼 하이넥 재킷",
+      "color": "#ddd0af",
+      "season": "cold",
+      "fileName": "아우터1.webp",
+      "store": "zigzag",
+      "shop": "매장 이름영역",
+      "ownership": "owned",
+      "climate": "winter"
+    },
+    {
+      "id": "photo-outer-3",
+      "cat": "outer",
+      "name": "올리브 골지 카디건",
+      "color": "#6a6036",
+      "season": "mild",
+      "fileName": "아우터3.webp",
+      "store": "zigzag",
+      "shop": "shift ei8ht",
+      "ownership": "owned",
+      "climate": "light"
+    },
+    {
+      "id": "photo-outer-5",
+      "cat": "outer",
+      "name": "아이스 블루 후드 패딩",
+      "color": "#c5d2dd",
+      "season": "cold",
+      "fileName": "아우터5.webp",
+      "store": "zigzag",
+      "shop": "매장 이름영역",
+      "ownership": "owned",
+      "climate": "winter"
+    },
+    {
+      "id": "photo-bottom-1",
+      "cat": "bottom",
+      "name": "블루그레이 밴딩 와이드 팬츠",
+      "color": "#3a5566",
+      "season": "all",
+      "fileName": "팬츠1.webp",
+      "store": "zigzag",
+      "shop": "매장 이름영역",
+      "ownership": "owned",
+      "climate": "regular"
+    },
+    {
+      "id": "photo-skirt-1",
+      "cat": "skirt",
+      "name": "그레이 H라인 롱 스커트",
+      "color": "#4a4d56",
+      "season": "all",
+      "fileName": "스커트1.webp",
+      "store": "zigzag",
+      "shop": "TENGTT",
+      "ownership": "owned",
+      "climate": "regular"
+    },
+    {
+      "id": "photo-dress-1",
+      "cat": "dress",
+      "name": "화이트 버튼 플레어",
+      "color": "#eeeef1",
+      "season": "all",
+      "fileName": "원피스1.webp",
+      "store": "zigzag",
+      "shop": "매장 이름영역",
+      "ownership": "owned",
+      "climate": "light"
+    },
+    {
+      "id": "photo-shoes-1",
+      "cat": "shoes",
+      "name": "다크브라운 슬림 롱부츠",
+      "color": "#362726",
+      "season": "all",
+      "fileName": "슈즈1.webp",
+      "store": "zigzag",
+      "shop": "매장 이름영역",
+      "ownership": "owned",
+      "climate": "regular"
+    },
+    {
+      "id": "photo-bag-1",
+      "cat": "bag",
+      "name": "멀티 스트라이프 토트",
+      "color": "#3c4a68",
+      "season": "all",
+      "fileName": "가방1.webp",
+      "store": "zigzag",
+      "shop": "매장 이름영역",
+      "ownership": "owned",
+      "climate": "regular"
+    },
+    {
+      "id": "photo-jewelry-1",
+      "cat": "jewelry",
+      "name": "골드 하트 펜던트",
+      "color": "#caa45f",
+      "season": "all",
+      "fileName": "쥬얼리1.webp",
+      "store": "zigzag",
+      "shop": "매장 이름영역",
+      "ownership": "owned",
+      "climate": "regular"
+    }
+  ],
+  "fitting": [
+    "photo-outer-3",
+    "photo-outer-5",
+    "photo-dress-1"
+  ],
+  "status": "미실행"
+}

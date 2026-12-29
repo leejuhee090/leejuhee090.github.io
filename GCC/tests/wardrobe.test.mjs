@@ -72,7 +72,7 @@ test('이전 옷과 혼합 코디 삭제, 새 사진과 외형과 기장 보존,
   assert.deepEqual(profile.favorites, [valid])
   assert.deepEqual(profile.worn, { skirt: skirt.id })
   assert.deepEqual(profile.hiddenSlots, {})
-  assert.deepEqual(profile.appearance, { hair: { model: 51 }, face: { model: 8 }, reference: {} })
+  assert.deepEqual(profile.appearance, { hair: { model: 49, legacyModel:51, variant:'original', shape:'chest',color:'#583932' }, face: { model: 8 }, reference: {},avatarType:2,avatarRevision:'v2-d3a' })
   assert.equal(profile.memos.today, 'ok')
   assert.deepEqual(cleanProfile(structuredClone(profile)), profile)
   assert.equal(garment({ ...upload, sprite: undefined }), null)

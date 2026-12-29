@@ -1,10 +1,11 @@
+import {rearPlan} from './rear-garment.js?v=rear1'
 import { loadCatalog, purchase } from './catalog.js?v=photo38'
 import { dailyLooks } from './outfits.js?v=photo38'
 import { example } from './weather.js?v=photo38'
 import { categories, drawThumb } from './art.js?v=photo38'
 import { lengths, finishes, tones, hairColors } from './onboarding.js?v=photo38'
 
-import { styles, types, moods, drawScene, loadStudio } from './studio120.js?v=photo38'
+import { V2_HAIRS, drawScene, loadStudio } from './studio120.js?v=v2-41'
 await loadStudio()
 const byId = (id) => document.getElementById(id)
 import { readAppearance } from './storage.js?v=photo38'
@@ -45,28 +46,11 @@ function renderHair() {
   const length = byId('lengthFilter').value
   const color = byId('hairColorFilter').value
   const cards = []
-  Object.keys(lengths).forEach((shape, i) => {
-    if (length && shape !== length) return
-    styles.forEach((name, j) => {
-      const model = i * 12 + j
-      cards.push(
-        sample(
-          'H' + String(model + 1).padStart(2, '0') + ' ' + name,
-          lengths[shape] + ' · ' + (hairColors[color] || color),
-          (c) =>
-            drawScene(c, defaultLook, null, {
-              face: defaultFace,
-              hair: {
-                ...defaultHair,
-                model,
-                color,
-                ombre: color === defaultHair.color && defaultHair.ombre,
-              },
-            }),
-        ),
-      )
-    })
-  })
+  for(const h of V2_HAIRS){
+    if(length&&h.shape!==length)continue
+    cards.push(sample(h.name,(lengths[h.shape]||h.shape)+' · '+(hairColors[color]||color),
+     c=>drawScene(c,defaultLook,null,{avatarType:2,face:defaultFace,hair:{...defaultHair,variant:h.id,model:h.model,color,ombre:false}})))
+  }
   byId('hairCards').replaceChildren(...cards)
 }
 options('lengthFilter', [['', '모든 길이'], ...Object.entries(lengths)])
@@ -80,22 +64,9 @@ function renderProfile() {
   byId('faceCards').replaceChildren()
 
   renderHair()
-  for (let model = 0; model < 60; model++) {
-    byId('faceCards').append(
-      sample(
-        'F' + String(model + 1).padStart(2, '0') + ' ' + types[Math.floor(model / 10)],
-        moods[model % 10],
-        (c) => drawScene(c, defaultLook, null, { face: { ...defaultFace, model }, hair: defaultHair }),
-      ),
-    )
-  }
-  byId('skinCards').replaceChildren(
-    ...tones.map((color, index) =>
-      sample('피부색 ' + (index + 1), color.toUpperCase(), (canvas) =>
-        drawScene(canvas, defaultLook, null, { face: { ...defaultFace, color }, hair: defaultHair }),
-      ),
-    ),
-  )
+  byId('faceCards').append(sample('V2 · D3-A 원본 얼굴','고정 얼굴 · 초록빛 눈과 작은 미소',c=>drawScene(c,defaultLook,null,{avatarType:2,face:defaultFace,hair:defaultHair})))
+  byId('skinCards').replaceChildren(sample('원본 피부 표현','V2 원본 재질 유지 · 피부색별 V2 자산 검수 예정',c=>drawScene(c,defaultLook,null,{avatarType:2,hair:defaultHair})))
+
 }
 for (const id of ['lengthFilter', 'hairColorFilter']) byId(id).addEventListener('change', renderHair)
 renderProfile()
@@ -116,8 +87,8 @@ try {
   // 단품과 착용 모드에 같은 상품 ID를 쓴다.
   function renderGarments() {
     const category = byId('garmentFilter').value
-    const scope = byId('garmentScope').value
-    const visible = garments.filter((item) => !category || item.cat === category)
+    const scope = byId('garmentScope').value, rear=byId('garmentRearFilter').value
+    const visible = garments.filter((item) => (!category || item.cat === category)&&(!rear||rearPlan(item).rule===rear))
     byId('garmentStatus').textContent = visible.length + '개 · 전체 ' + garments.length + '개'
     const get = (cat, n) => garments.find((row) => row.id === 'photo-' + cat + '-' + n)
     const cards = visible.map((item) => {
@@ -128,7 +99,7 @@ try {
       look[item.cat] = item
       return sample(
         item.name,
-        purchase(item),
+        purchase(item)+' · '+({'denim-pockets':'뒷주머니 2개','plain-pants':'후면 주머니 없음','same-hem':'앞뒤 동일 기장','plain-back':'기본 후면'}[rearPlan(item).rule]),
         (c) => {
           if (scope === 'flat') drawThumb(c, item)
           else drawScene(c, look, null, { face: defaultFace, hair: defaultHair })
@@ -139,7 +110,7 @@ try {
     byId('garmentCards').replaceChildren(...cards)
   }
   refreshGarments = renderGarments
-  for (const id of ['garmentFilter', 'garmentScope']) byId(id).addEventListener('change', renderGarments)
+  for (const id of ['garmentFilter', 'garmentScope','garmentRearFilter']) byId(id).addEventListener('change', renderGarments)
   renderGarments()
   if (location.hash === '#wardrobe') byId('wardrobe').scrollIntoView()
 } catch {

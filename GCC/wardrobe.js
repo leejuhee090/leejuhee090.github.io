@@ -1,4 +1,5 @@
 import { lengthControl, adjustable } from './hem.js?v=photo38'
+import {denimHint,inferBackHemExtra} from './rear-garment.js?v=rear1'
 import { categories, surface, tone } from './art.js?v=photo38'
 const $ = (id) => document.getElementById(id)
 let canvas,
@@ -9,8 +10,9 @@ let canvas,
   mode = 'auto',
   generation = 0,
   engineJob,
-  currentSprite
-let fullPhoto, focusStart
+  currentSprite,
+  saving = false
+let fullPhoto, focusStart, backPhoto=null, backPiece=null, backGeneration=0,backLoading=false
 function message(text) {
   $('importStatus').textContent = text
 }
@@ -337,9 +339,13 @@ function isolatedFabric(photo, mask) {
 }
 let lengths
 // 원본 사진은 유지하고 기장과 소매 설정만 갱신한다.
+function updateSaveState() {
+  $('saveItem').disabled = saving || backLoading || !currentSprite || !Object.hasOwn(categories, $('itemCategory').value)
+}
 function updateLength(clear = false) {
   const cat = $('itemCategory').value
   $('sleeveField').hidden = !['top', 'outer', 'dress'].includes(cat)
+  $('pantsRearField').hidden = cat!=='bottom'
   lengths.show(
     fullPhoto
       ? {
@@ -384,10 +390,12 @@ function finish(next) {
     piece.height * k,
   )
   $('detectedColor').textContent = '대표색 ' + currentSprite.color.toUpperCase()
-  $('saveItem').disabled = false
+  updateSaveState()
   selectionPoints = []
   redraw()
-  message('선택한 부분을 확인하세요. 필요하면 윤곽을 직접 지정해 주세요.')
+  message(Object.hasOwn(categories, $('itemCategory').value)
+    ? '선택한 부분을 확인하세요. 필요하면 윤곽을 직접 지정해 주세요.'
+    : '옷의 종류를 직접 선택한 뒤 저장해 주세요. 사진에서 종류를 추정하지 않아요.')
 }
 async function pick(x, y) {
   if (!source) return
@@ -451,6 +459,7 @@ async function pick(x, y) {
 function setMode(next) {
   generation++
   mode = next
+  resetResult()
   focusStart = null
   $('focusPick').setAttribute('aria-pressed', String(next === 'focus'))
   selectionPoints = []
@@ -509,14 +518,86 @@ async function chooseFile(file) {
     URL.revokeObjectURL(url)
   }
 }
+// Optional independent back photo. No AI; crop selected connected fabric locally.
+function clearBackPhoto(){
+ backGeneration++;backPhoto=null;backPiece=null;backLoading=false;updateSaveState()
+ $('backPhotoWork').hidden=true;$('removeBackPhoto').hidden=true;$('backPhotoFile').value=''
+ const c=$('backPhotoCanvas');c.width=1;c.height=1
+ $('backPhotoStatus').textContent=''
+}
+// For standard flat-lay product photos remove a connected uniform edge background,
+// keeping contrast details (including denim pockets) inside the garment.
+function rearForeground(photo,x,y){
+ const {width:w,height:h,data}=photo,corners=[0,w-1,w*(h-1),w*h-1].map(i=>[data[i*4],data[i*4+1],data[i*4+2]])
+ const near=(a,b)=>a.reduce((n,v,k)=>n+(v-b[k])**2,0)
+ if(corners.some(c=>near(c,corners[0])>2500))return null
+ const background=new Uint8Array(w*h),q=new Int32Array(w*h);let read=0,end=0
+ function push(i){if(background[i])return;const a=[data[i*4],data[i*4+1],data[i*4+2]]
+  if(data[i*4+3]<80||corners.some(c=>near(a,c)<2500)){background[i]=1;q[end++]=i}}
+ for(let i=0;i<w;i++){push(i);push(w*(h-1)+i)}
+ for(let j=0;j<h;j++){push(j*w);push(j*w+w-1)}
+ while(read<end){const i=q[read++],c=i%w;if(c)push(i-1);if(c<w-1)push(i+1);if(i>=w)push(i-w);if(i+w<w*h)push(i+w)}
+ const fg=Uint8Array.from(background,(b,i)=>!b&&data[i*4+3]>80?1:0)
+ return isolate(fg,w,h,x,y)
+}
+function pickBack(x,y){
+ if(!backPhoto)return
+ const photo=backPhoto.getContext('2d',{willReadFrequently:true}).getImageData(0,0,backPhoto.width,backPhoto.height)
+ let m=rearForeground(photo,x,y)||fabricMask(photo,x,y)
+ if(!m){$('backPhotoStatus').textContent='옷을 찾지 못했어요. 뒷면 옷 안쪽을 다시 눌러 주세요.';return}
+ const count=m.reduce((n,v)=>n+v,0)
+ const w=photo.width,h=photo.height,edges=[m.slice(0,w).some(Boolean),m.slice(w*(h-1)).some(Boolean),Array.from({length:h},(_,i)=>m[i*w]).some(Boolean),Array.from({length:h},(_,i)=>m[i*w+w-1]).some(Boolean)].filter(Boolean).length
+ if((count>m.length*.94||edges>=3)&&photo.data[3]>200){$('backPhotoStatus').textContent='배경까지 선택되었어요. 옷 안쪽을 눌러 주세요.';return}
+ backPiece=isolatedFabric(photo,m)
+ const c=$('backPhotoCanvas'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(backPhoto,0,0);g.globalCompositeOperation='source-over'
+ const o=g.getImageData(0,0,c.width,c.height)
+ for(let i=0;i<m.length;i++)if(!m[i])for(let ch=0;ch<3;ch++)o.data[i*4+ch]*=.5
+ g.putImageData(o,0,0)
+ $('backPhotoStatus').textContent='뒷면 영역을 선택했어요. 사진을 우선 반영합니다. 필요하면 다시 누르세요.'
+}
+async function chooseBackFile(file){
+ if(!file)return;const token=++backGeneration,url=URL.createObjectURL(file);backPhoto=null;backPiece=null;backLoading=true;updateSaveState();$('backPhotoStatus').textContent='뒷면 사진을 여는 중이에요.'
+ try{
+  const image=new Image();image.src=url;await image.decode();if(token!==backGeneration)return
+  const k=Math.min(1,600/Math.max(image.width,image.height))
+  backPhoto=surface(Math.max(1,Math.round(image.width*k)),Math.max(1,Math.round(image.height*k)))
+  backPhoto.getContext('2d').drawImage(image,0,0,backPhoto.width,backPhoto.height);backPiece=null
+  const c=$('backPhotoCanvas');c.width=backPhoto.width;c.height=backPhoto.height;c.getContext('2d').drawImage(backPhoto,0,0)
+  $('backPhotoWork').hidden=false;$('removeBackPhoto').hidden=false
+  $('backPhotoStatus').textContent='뒷면 옷 안쪽을 눌러 영역을 확인해 주세요. 선택하지 않으면 자동 생성됩니다.'
+  // A transparent cutout can safely be used immediately. For opaque photos choose the garment area.
+  const q=backPhoto.getContext('2d').getImageData(0,0,c.width,c.height)
+  if(q.data.some((v,i)=>i%4===3&&v<80)){
+   const m=Uint8Array.from({length:c.width*c.height},(_,i)=>q.data[i*4+3]>80?1:0)
+   if(m.reduce((n,v)=>n+v,0)>=12){backPiece=isolatedFabric(q,m);$('backPhotoStatus').textContent='투명 배경 뒷면 사진을 반영합니다.'}
+  }else{
+   // Seed off-center so a pants photo may have a central gap.
+   const sx=Math.round(c.width*.43),sy=Math.round(c.height*.48);pickBack(sx,sy)
+  }
+ }catch{$('backPhotoStatus').textContent='뒷면 사진을 열지 못했어요. 다시 선택하거나 자동 생성을 사용할 수 있어요.'}
+ finally{URL.revokeObjectURL(url);if(token===backGeneration){backLoading=false;updateSaveState()}}
+}
 // 카메라와 앨범 사진을 같은 경로로 등록한다.
 export function setupImport(onSave, read) {
   lengths = lengthControl($('importLength'), read)
-  $('itemCategory').onchange = () => updateLength(true)
+  $('openBackPhoto').onclick=()=>$('backPhotoFile').click()
+  $('removeBackPhoto').onclick=clearBackPhoto
+  $('backPhotoFile').onchange=e=>{void chooseBackFile(e.target.files[0]);e.target.value=''}
+  $('backPhotoCanvas').onclick=e=>{const c=$('backPhotoCanvas'),r=c.getBoundingClientRect();pickBack(Math.max(0,Math.min(c.width-1,Math.floor((e.clientX-r.left)*c.width/r.width))),Math.max(0,Math.min(c.height-1,Math.floor((e.clientY-r.top)*c.height/r.height))))}
+  $('backPhotoCanvas').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const c=$('backPhotoCanvas');pickBack(Math.round(c.width*.43),Math.round(c.height*.48))}}
+
+  $('itemCategory').onchange = () => {
+    updateLength(true)
+    updateSaveState()
+    if (currentSprite) message('선택한 종류와 옷 영역을 확인하고 저장하세요.')
+  }
   $('sleeveType').onchange = () => updateLength()
 
   canvas = $('photoCanvas')
-  $('itemCategory').replaceChildren(...Object.entries(categories).map(([k, v]) => new Option(v, k)))
+  const unselected = new Option('종류를 선택하세요', '')
+  unselected.disabled = true
+  $('itemCategory').replaceChildren(unselected, ...Object.entries(categories).map(([k, v]) => new Option(v, k)))
+  $('itemCategory').value = ''
   for (const id of ['camera', 'album'])
     $(id).onchange = (e) => {
       chooseFile(e.target.files[0])
@@ -575,8 +656,9 @@ export function setupImport(onSave, read) {
     $('closeOutline').disabled = true
   }
   $('saveItem').onclick = async () => {
-    if (!currentSprite || $('saveItem').disabled) return
-    $('saveItem').disabled = true
+    if (!currentSprite || $('saveItem').disabled || saving) return
+    saving = true
+    updateSaveState()
     const cat = $('itemCategory').value
     const item = {
       id: crypto.randomUUID(),
@@ -586,6 +668,17 @@ export function setupImport(onSave, read) {
       sprite: currentSprite.sprite,
     }
     if (adjustable(cat)) item.hemPct = lengths.value()
+    if(cat==='bottom'){
+      const style=$('pantsRearStyle').value
+      if(style!=='auto')item.rearStyle=style
+      const piece=currentSprite.preview
+      if(piece)item.denimHint=denimHint(piece.getContext('2d').getImageData(0,0,piece.width,piece.height))
+    }
+    if(backPiece){
+      item.backSprite=backPiece.toDataURL('image/webp',.91)
+      const extra=inferBackHemExtra(currentSprite.preview,backPiece,cat,item.hemPct)
+      if(extra)item.backHemExtra=extra
+    }
     if (!$('sleeveField').hidden) item.sleeve = $('sleeveType').value
     if (fullPhoto) {
       const scale = Math.min(1, 240 / Math.max(fullPhoto.width, fullPhoto.height))
@@ -599,7 +692,8 @@ export function setupImport(onSave, read) {
     try {
       await onSave(item)
     } finally {
-      if (currentSprite) $('saveItem').disabled = false
+      saving = false
+      updateSaveState()
     }
   }
   $('importDialog').addEventListener('close', () => {
@@ -607,6 +701,8 @@ export function setupImport(onSave, read) {
     source = null
     imageCanvas = null
     fullPhoto = null
+    clearBackPhoto()
+    $('pantsRearStyle').value='auto'
     lengths.show(null)
     focusStart = null
     selectionPoints = []

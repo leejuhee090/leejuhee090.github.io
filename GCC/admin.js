@@ -1,1 +1,1 @@
-import './admin120.js?v=photo38';
+import './admin120.js?v=v2-41';

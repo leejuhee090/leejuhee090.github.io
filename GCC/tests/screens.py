@@ -77,7 +77,8 @@ def verify(browser):
         assert {i['id'] for i in profile['items']} == ids
         assert not any(profile[k] for k in ['worn', 'records', 'favorites'])
         assert profile['memos']['keep'] == 'keep'
-        assert profile['appearance']['hair']['model'] == 15
+        assert profile['appearance']['hair']['legacyModel'] == 15
+        assert profile['appearance']['avatarType'] == 2
         assert 'OLD_FIXTURE' not in q('body').text_content()
         assert len(check(page, '#items .piece canvas')) == len(ids)
         print('profile', key, len(ids), 'OK')
@@ -152,7 +153,7 @@ def verify(browser):
     assert next(i for i in stored(page,'pixelday.web.v1')['items'] if i['id']=='photo-skirt-5')['hemPct']==150
     page.goto(url + 'admin.html#wardrobe')
     wait('#garmentCards canvas')
-    for name, expected in [('hairCards', 60), ('faceCards', 60), ('garmentCards', len(ids))]:
+    for name, expected in [('hairCards', 8), ('faceCards', 1), ('garmentCards', len(ids))]:
         assert len(check(page,'#'+name+' canvas')) == expected
     check(page, '#skinCards canvas')
     page.select_option('#garmentScope', 'flat')

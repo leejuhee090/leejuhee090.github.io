@@ -1,0 +1,214 @@
+import {renderWalkingArtwork} from '../../studio120.js?v=v2-41'
+// Optional Type2 sculpted 3D design review. Never replaces the approved art adapter by default.
+export const VOLUMETRIC_ADAPTER='studio120-type2-volumetric.v1'
+const S=.0022,W=550,H=875,GROUND=811
+const clamp=(a,b,v)=>Math.max(a,Math.min(b,v))
+const color=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||'')?v:f
+function mask(canvas,face) {
+  const result=document.createElement('canvas');result.width=W;result.height=H
+  const p=result.getContext('2d');p.drawImage(canvas,0,0)
+  p.globalCompositeOperation=face?'destination-in':'destination-out'
+  p.beginPath()
+  p.moveTo(139,213);p.bezierCurveTo(179,222,216,197,246,171)
+  p.bezierCurveTo(241,190,230,201,228,213);p.bezierCurveTo(253,205,277,190,286,157)
+  p.bezierCurveTo(315,192,360,208,396,212);p.bezierCurveTo(391,242,384,268,387,287)
+  p.bezierCurveTo(385,307,397,326,410,334);p.bezierCurveTo(381,373,331,399,276,401)
+  p.bezierCurveTo(217,400,165,377,137,334);p.bezierCurveTo(151,308,154,279,149,252)
+  p.bezierCurveTo(145,235,142,220,139,213);p.closePath();p.fill()
+  return result
+}
+function texture(T,canvas) {
+  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter
+  return t
+}
+function material(T,c,roughness=.72){return new T.MeshStandardMaterial({color:c,roughness,metalness:0})}
+function profileFrom(canvas,y0,y1,minX,maxX,step=5) {
+  const data=sourcePixels(canvas), rows=[]
+  for(let y=y0;y<=y1;y+=step) {
+    let lo=W,hi=-1, xr=typeof minX==='function'?minX(y):minX, xl=typeof maxX==='function'?maxX(y):maxX
+    for(let x=Math.max(0,Math.floor(xr));x<=Math.min(W-1,Math.ceil(xl));x++) {
+      if(data[(y*W+x)*4+3]>=90){lo=Math.min(lo,x);hi=Math.max(hi,x)}
+    }
+    if(hi>=lo) rows.push({y,c:(lo+hi)/2,r:Math.max(2,(hi-lo)/2)})
+  }
+  const copy=rows.map(p=>({...p}))
+  return rows.map((p,i)=>{const a=copy[Math.max(0,i-1)],b=copy[Math.min(copy.length-1,i+1)];return {...p,c:(a.c+2*p.c+b.c)/4,r:(a.r+2*p.r+b.r)/4}})
+}
+function interpolate(points,step=4) {
+  const out=[]
+  for(let i=0;i<points.length-1;i++){
+    const a=points[i], b=points[i+1], count=Math.max(1,Math.ceil((b[0]-a[0])/step))
+    for(let j=0;j<count;j++){const t=j/count;out.push({y:a[0]+(b[0]-a[0])*t,c:a[1]+(b[1]-a[1])*t,r:a[2]+(b[2]-a[2])*t})}
+  }
+  const a=points.at(-1);out.push({y:a[0],c:a[1],r:a[2]});return out
+}
+// Real closed elliptical ring surface. The front uses orthographic projection of the approved artwork,
+// while side/rear are smooth geometric sections with physically shaded materials. No extruded pixel cells.
+function smooth(a,b,v){const t=clamp(0,1,(v-a)/(b-a));return t*t*(3-2*t)}
+const artworkPixels=new WeakMap()
+function sourcePixels(image) {
+  if(!artworkPixels.has(image))artworkPixels.set(image,image.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data)
+  return artworkPixels.get(image)
+}
+// The texture is a local angular atlas: exact source pixels across the visible front,
+// continuous pigment transition at the cheek/side, procedural back (not an observed back photo).
+function ringAtlas(T,rows,source,baseColor,opts,minY,maxY) {
+  const c=document.createElement('canvas');c.width=opts.remote?256:512;c.height=Math.min(opts.remote?300:600,Math.max(64,rows.length*(opts.remote?2:4)))
+  const p=c.getContext('2d'),out=p.createImageData(c.width,c.height), src=sourcePixels(source.image),base=new T.Color(baseColor)
+  const srgb=base.clone().convertLinearToSRGB(), rgb=[srgb.r*255,srgb.g*255,srgb.b*255]
+  const cols=Array.from({length:c.width},(_,x)=>{const a=-Math.PI/2+2*Math.PI*x/(c.width-1);return {sin:Math.sin(a),front:smooth(.01,.35,Math.cos(a)),hairAngle:9*a,rib:.93+.07*Math.cos(a*24)}})
+  for(let y=0;y<c.height;y++){
+    const index=y/(c.height-1)*(rows.length-1),i=Math.floor(index),a=rows[i],b=rows[Math.min(rows.length-1,i+1)],blend=index-i
+    const row={y:a.y+(b.y-a.y)*blend,c:a.c+(b.c-a.c)*blend,r:a.r+(b.r-a.r)*blend}, t=clamp(0,1,(row.y-minY)/Math.max(1,maxY-minY))
+    const py=Math.round(clamp(0,H-1,clamp(minY,maxY,row.y))),phase=1.55*Math.sin(t*3.5)-t*.8,hairShade=.80+.13*Math.sin(Math.PI*t)
+    for(let x=0;x<c.width;x++){
+      const col=cols[x]
+      const px=Math.round(clamp(0,W-1,row.c+row.r*col.sin))
+      const si=(py*W+px)*4,di=(y*c.width+x)*4
+      const front=col.front,alpha=src[si+3]/255
+      const strand=col.hairAngle+phase
+      const shade=opts.hair?hairShade+.15*Math.cos(strand)+.06*Math.cos(strand*2):opts.rib?col.rib:1
+      const use=front*alpha
+      for(let q=0;q<3;q++)out.data[di+q]=Math.round(clamp(0,255,src[si+q]*use+rgb[q]*shade*(1-use)))
+      out.data[di+3]=Math.round(255*(1-front+front*alpha))
+    }
+  }
+  p.putImageData(out,0,0);return texture(T,c)
+}
+// Real closed elliptical ring surface with smooth vertex normals: no raster-cell side walls.
+function rounded(T,parent,rows,pivot,tex,backColor,opts={}) {
+  if(rows.length<2)return null
+  const N=opts.remote?40:80,pos=[],uv=[],idx=[],maxR=Math.max(...rows.map(r=>r.r))
+  const first=rows[0],last=rows.at(-1), cap=opts.hair||opts.head?.6:4
+  // Smooth caps extend into adjacent joint segments, except the grounded sole.
+  const endCap=opts.floor?0:cap
+  rows=[{...first,y:first.y-cap,r:.08},{...first,y:first.y-cap*.5,r:first.r*.72},...rows,
+    {...last,y:last.y+endCap*.55,r:last.r*.72},{...last,y:last.y+Math.max(.05,endCap),r:.08}]
+  const minY=first.y,maxY=last.y
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i],t=clamp(0,1,(row.y-minY)/Math.max(1,maxY-minY))
+    for(let j=0;j<=N;j++){
+      const angle=-Math.PI/2+2*Math.PI*j/N,f=Math.cos(angle),sx=Math.sin(angle)
+      const strand=9*angle+1.55*Math.sin(t*3.5)-t*.8
+      const ridge=opts.hair?Math.cos(strand)*.022:opts.rib?Math.sin(angle*24)*.0013:0
+      // Vertical cranial taper prevents the broad front bob silhouette becoming a rectangular profile.
+      const cranial=opts.hair?.12+.88*Math.sqrt(Math.max(0,1-((t-.49)/.52)**2)):opts.head?.20+.80*Math.sqrt(Math.max(0,1-((t-.50)/.53)**2)):1
+      const shape=opts.shoe?.70+.42*smooth(.24,.82,t):opts.torso?.84+.16*Math.sin(Math.PI*t):1
+      const depth=(opts.depth||.16)*Math.pow(Math.max(.001,row.r/maxR),.75)*cranial*shape
+      const radialRidge=opts.hair ? ridge*clamp(0,1,-f)*cranial/S : 0
+      const x=row.c+(row.r+radialRidge)*sx,y=row.y
+      const center=(opts.centerZ||0)+(opts.hair?-.035*smooth(.65,1,t):opts.shoe?.045*smooth(.32,.9,t):0)
+      const z=center+(depth+ridge*cranial)*f
+      pos.push((x-pivot[0])*S,(pivot[1]-y)*S,z)
+      uv.push(j/N,1-i/(rows.length-1))
+    }
+  }
+  for(let i=0;i<rows.length-1;i++)for(let j=0;j<N;j++){
+    const a=i*(N+1)+j,b=a+N+1;idx.push(a,b,b+1,a,b+1,a+1)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setIndex(idx);geo.computeVertexNormals();geo.computeBoundingSphere()
+  // Smooth the shared wrapping seam normals (duplicated vertex only for UV stitching).
+  const normals=geo.attributes.normal, tmp=new T.Vector3()
+  for(let i=0;i<rows.length;i++){const a=i*(N+1),b=a+N;tmp.set(normals.getX(a)+normals.getX(b),normals.getY(a)+normals.getY(b),normals.getZ(a)+normals.getZ(b)).normalize();normals.setXYZ(a,tmp.x,tmp.y,tmp.z);normals.setXYZ(b,tmp.x,tmp.y,tmp.z)}
+  normals.needsUpdate=true
+  const atlas=ringAtlas(T,rows,tex,backColor,opts,minY,maxY)
+  const mat=opts.remote?new T.MeshBasicMaterial({map:atlas,alphaTest:.15,side:T.DoubleSide}):new T.MeshStandardMaterial({map:atlas,roughness:opts.hair?.46:.82,alphaTest:.15,side:T.DoubleSide})
+  // The original raster includes frontal lighting. Preserve its color in the frontal arc,
+  // progressively use the room's physical lighting on newly modeled side/rear surfaces.
+  if(!opts.remote)mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','float studioFront = smoothstep(0.12, 0.64, sin(vMapUv.x * 6.2831853)); outgoingLight = mix(outgoingLight, diffuseColor.rgb, studioFront);\n#include <opaque_fragment>')}
+  if(!opts.remote)mat.customProgramCacheKey=()=> 'studio120-angular-atlas.v2'
+  const mesh=new T.Mesh(geo,mat);mesh.name=opts.name||'rounded mesh';mesh.castShadow=true;mesh.receiveShadow=true
+  parent.add(mesh);return mesh
+}
+function group(T,parent,x,y,px=275,py=GROUND,name=''){
+  const g=new T.Group();g.position.set((x-px)*S,(py-y)*S,0);g.name=name;parent.add(g);return g
+}
+function sphere(T,p,c,x,y,z,sx,sy,sz){
+  const o=new T.Mesh(new T.SphereGeometry(1,24,16),material(T,c,.48));o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o
+}
+function* buildVolumetricRig(T,snapshot,artwork,options={}) {
+  const sculpt=(...args)=>{const opts=args.pop();return rounded(...args,{...opts,remote:options.remote===true})}
+  if(artwork?.avatarType!==2||!artwork.face||!artwork.body)throw Error('Type2 원본만 지원하는 3D 검토 모델이에요.')
+  const mappedCats=new Set(['top','bottom','skirt','outer','dress','shoes','set'])
+  const unsupportedGarmentIds=Object.entries(artwork.look||{}).filter(([cat])=>!mappedCats.has(cat)).map(([,item])=>item.id)
+  if(unsupportedGarmentIds.length)artwork=renderWalkingArtwork(snapshot.appearance,Object.fromEntries(Object.entries(artwork.look).filter(([cat])=>mappedCats.has(cat))))
+  const avatar=new T.Group(),body=new T.Group();avatar.add(body);avatar.name='Type2 volumetric study'
+  const headY=388,head=group(T,body,275,headY,275,GROUND,'head')
+  const skin='#e6bfad',hair='#744b3f',faceTex=texture(T,mask(artwork.face,true)),hairTex=texture(T,mask(artwork.face,false)),clothesTex=texture(T,artwork.body)
+  // The visible face and attached hair are separate curved forms. Bob silhouette and face UV refer to actual Type2 PNG.
+  sculpt(T,head,interpolate([[134,275,30],[158,275,99],[200,275,134],[240,275,143],[284,275,145],[322,275,140],[350,275,122],[375,275,89],[393,275,51],[401,275,3]]),[275,headY],faceTex,skin,{depth:.275,centerZ:.115,head:true,name:'cheek & face volume'})
+  yield;
+  const bobRows=profileFrom(artwork.face,30,410,43,508,4).map(row=>{
+    const t=(row.y-30)/380
+    // Only soften crown and underside; retain the dominant frontal silhouette.
+    return {...row,r:row.r*(.36+.64*smooth(0,.105,t))*(1-.15*smooth(.93,1,t))}
+  })
+  sculpt(T,head,bobRows,[275,headY],hairTex,hair,{depth:.37,centerZ:-.045,hair:true,name:'sculpted bob shell'})
+  yield;
+  // Tiny original flower motif is dimensional, with a local original-art color palette.
+  const fx=(404-275)*S,fy=(headY-173)*S
+  for(let i=0;i<5;i++){const a=i*2*Math.PI/5;const petal=sphere(T,head,'#fff8ec',fx+Math.sin(a)*.038,fy+Math.cos(a)*.038,.294,.023,.037,.014);petal.rotation.z=-a}
+  sphere(T,head,'#e4bb70',fx,fy,.31,.024,.024,.017)
+  const look=artwork.look||{}, layer=look.outer||look.dress||look.set||look.top
+  const outerColor=color(layer?.color,'#eae0d7'), sleeveColor=layer&&layer.sleeve!=='none'?outerColor:skin, lowerSleeveColor=layer&& !['short','none'].includes(layer.sleeve)&&layer.id!=='photo-dress-5'?outerColor:skin, lowerColor=color((look.skirt||look.dress||look.set||look.bottom)?.color,'#ead0c1'),shoeColor=color(look.shoes?.color,'#eae0d7')
+  const torsoEnd=look.outer?620:look.dress||look.set?600:look.top?605:625
+  const portrait=artwork.body
+  // Each garment panel follows the fitted original alpha silhouette on the front and has a rounded back.
+  sculpt(T,body,profileFrom(portrait,410,torsoEnd,183,367),[275,GROUND],clothesTex,outerColor,{depth:.135,centerZ:0,torso:true,rib:!!look.outer,name:'rounded tailored torso'})
+  yield;
+  const hip=565,knee=684,ankle=760
+  const hem=look.dress||look.skirt?Math.round(565+119*clamp(0,250,Number((look.dress||look.skirt).hemPct)||0)/100):look.set?727:565
+  const skirtEnd=clamp(torsoEnd,810,hem)
+  if(hem>torsoEnd)sculpt(T,body,profileFrom(portrait,torsoEnd-3,skirtEnd,165,385),[275,GROUND],clothesTex,lowerColor,{depth:.14,centerZ:.005,name:'flared skirt / dress hem'})
+  yield;
+  // Cardigan over a short dress can expose a lower strip beneath the closed cardigan.
+  if((look.dress||look.skirt||look.set) && hem<=torsoEnd) {
+    sculpt(T,body,profileFrom(portrait,torsoEnd-12,Math.max(torsoEnd+9,hem),175,375),[275,GROUND],clothesTex,lowerColor,{depth:.138,centerZ:.005,name:'dress underlayer'})
+  yield;
+  }
+  const upperArms=[],forearms=[],upperLegs=[],lowerLegs=[],ankles=[]
+  for(let i=0;i<2;i++){
+    const left=i===0,x=left?183:367,elbowX=left?155:395,side=(a,b)=>left?[a,b]:[W-b,W-a]
+    const shoulder=group(T,body,x,435,275,GROUND,'upper arm '+i),elbow=group(T,shoulder,elbowX,535,x,435,'forearm '+i)
+    upperArms.push(shoulder);forearms.push(elbow)
+    const [l,r]=side(115,210),[ll,rr]=side(105,196)
+    sculpt(T,shoulder,profileFrom(portrait,435,544,l,r),[x,435],clothesTex,sleeveColor,{depth:.074,rib:!!look.outer,name:'upper rounded sleeve'})
+  yield;
+    sculpt(T,elbow,profileFrom(portrait,535,613,ll,rr),[elbowX,535],clothesTex,lowerSleeveColor,{depth:.069,rib:!!look.outer,name:'lower rounded sleeve'})
+  yield;
+    sculpt(T,elbow,profileFrom(portrait,610,656,ll,rr),[elbowX,535],clothesTex,skin,{depth:.047,name:'rounded hand'})
+  yield;
+    const lx=left?232:318,u=group(T,body,lx,hip,275,GROUND,'hip '+i),k=group(T,u,lx,knee,lx,hip,'knee '+i),a=group(T,k,lx,ankle,lx,knee,'ankle '+i)
+    upperLegs.push(u);lowerLegs.push(k);ankles.push(a)
+    const [bl,br]=side(178,274), legStart=Math.max(hip,skirtEnd,torsoEnd-3)
+    // Hidden upper legs retain rig pivots; visible lower-leg and boot surfaces move with their joints.
+    sculpt(T,u,profileFrom(portrait,legStart,Math.min(knee+5,665),bl,br),[lx,hip],clothesTex,look.bottom?lowerColor:skin,{depth:.059,name:'upper thigh'})
+  yield;
+    sculpt(T,u,profileFrom(portrait,Math.max(legStart,665),knee+6,bl,br),[lx,hip],clothesTex,look.shoes?shoeColor:look.bottom?lowerColor:skin,{depth:.064,name:'boot top / thigh'})
+  yield;
+    sculpt(T,k,profileFrom(portrait,Math.max(knee-4,skirtEnd),ankle+4,bl,br),[lx,knee],clothesTex,look.shoes?shoeColor:look.bottom?lowerColor:skin,{depth:.065,name:'calf / boot'})
+  yield;
+    sculpt(T,a,profileFrom(portrait,Math.max(ankle-4,skirtEnd),GROUND,bl,br),[lx,ankle],clothesTex,shoeColor,{depth:.098,centerZ:.019,floor:true,shoe:true,name:'rounded shoe toe'})
+  yield;
+  }
+  faceTex.dispose();hairTex.dispose();clothesTex.dispose()
+  const garmentIds=Object.values(look).map(i=>i.id)
+  const metadata={rigContract:'pixelday.avatar-rig.v1',artAdapter:VOLUMETRIC_ADAPTER,avatarType:2,garmentIds,unsupportedGarmentIds,renderProfile:options.remote?'remote-lod':'full-study',source:'Type2 source projected onto sculpted rounded geometry; sides/back are approximations, review only',faceModel:artwork.faceModel,hairModel:artwork.hairModel}
+  avatar.userData=metadata
+  const dispose=()=>{const geometries=new Set(), materials=new Set(), textures=new Set();avatar.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m){materials.add(m);if(m.map)textures.add(m.map)}});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose()}
+  return {avatar,body,head,dispose,upperArms,forearms,upperLegs,lowerLegs,ankles,arms:upperArms,legs:upperLegs,metadata,
+    motionConfig:{upperLeg:(knee-hip)*S,lowerLeg:(ankle-knee)*S,hipY:(GROUND-hip)*S,ankleY:(GROUND-ankle)*S,strideDistance:.60}}
+}
+// The asynchronous room path yields between meshes, allowing live-room heartbeats and UI to continue.
+export function createVolumetricRig(T,snapshot,artwork,options={}) {
+ const work=buildVolumetricRig(T,snapshot,artwork,options)
+ let step;do{step=work.next()}while(!step.done)
+ return step.value
+}
+export async function createVolumetricRigAsync(T,snapshot,artwork,options={}) {
+ const work=buildVolumetricRig(T,snapshot,artwork,options)
+ let step;do{step=work.next();if(!step.done)await new Promise(resolve=>setTimeout(resolve,0))}while(!step.done)
+ return step.value
+}

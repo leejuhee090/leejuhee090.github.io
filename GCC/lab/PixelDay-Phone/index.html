@@ -1,0 +1,96 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PIXEL DAY • 나</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:540px;padding:28px 18px 80px;font:15px/1.6 system-ui;color:#181919;word-break:keep-all}header,.row{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}b{letter-spacing:.06em}small,p{color:#696c70}h1{font-size:29px;margin:20px 0 10px}h2{font-size:18px}article{border-radius:20px;border:1px solid #e5e6e9;padding:16px;margin:14px 0}input,button,select,a{max-width:100%;padding:12px;border-radius:14px;background:#f1f2f3;color:inherit;border:0;font:inherit;cursor:pointer}input:not([type=checkbox]),select{width:100%;margin:8px 0}button.main{width:100%;background:#171817;color:white;margin:12px 0;font-weight:600}button:disabled{opacity:.4}img{max-width:100%;border-radius:16px}#msg{color:#8c3927}#msg:empty{display:none}#status{background:#ebf3eb;padding:10px 14px;border-radius:14px}#pics img{width:23%;aspect-ratio:1;object-fit:cover;margin:1%}a{display:inline-block;overflow-wrap:anywhere}code{user-select:all;overflow-wrap:anywhere}label{display:block;margin-top:10px}
+</style>
+<header><b>PIXEL DAY</b><small>PRIVATE TEST　/　01</small></header>
+<section id="login"><h1 id="title">나</h1><form id="enter"><label>아이디<input id="uid" autocomplete="username" required></label><label>비밀번호<input id="key" type=password required autocomplete=off></label><button class="main">시작하기</button></form></section>
+<div id="msg" role=alert></div>
+<script>
+const $=id=>document.getElementById(id),modes={demo:'통신 테스트 · AI 꺼짐',manual:'관리자 직접 처리',live:'GPT 이미지 API · 유료'}
+let token=location.hash.slice(1),pass=''
+async function post(url,b={}){
+ const r=await fetch('/'+url,{method:'POST',headers:{'X-Login':$('uid').value.trim(),'X-Pass':pass,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(b)})
+ let j
+ try{j=await r.json()}catch{throw new TypeError('서버 응답을 확인하지 못했어요.')}
+ if(j.error)throw Object.assign(Error(j.error),{code:j.code})
+ if(!r.ok)throw new TypeError('서버 응답을 확인하지 못했어요.')
+ return j
+}
+function error(e){$('msg').textContent=e.message;scrollTo(0,0)}
+$('enter').onsubmit=async e=>{
+ e.preventDefault();pass=$('key').value.trim();if(!token)return error(Error('관리자의 개인 초대 링크를 열어 주세요.'))
+ try{await start();$('login').hidden=true;$('panel').hidden=false;$('key').value='';$('msg').textContent=''}catch(e){error(e)}
+}
+</script>
+<section hidden id="panel">
+<div class=row><h1>나</h1><button onclick="location.reload()">로그아웃</button></div>
+<div id="status"></div><p id="limit"></p>
+<article><b>통신 확인용 샘플 1장</b><p>아래 그림이 그대로 돌아오면 성공입니다. 개인 사진은 사용하지 않습니다.</p>
+<canvas id="sample" width="240" height="140"></canvas></article>
+<label><input type=checkbox id="yes"> <span id="notice"></span></label>
+<button class="main" id="send" disabled>샘플 보내기</button>
+<div role=status id="state"></div><img id="result" alt="" hidden><a id="download" hidden download="my-avatar.png">결과 저장</a></section>
+<script>
+let photos=[],mode,busy=false
+const sendingKey=key=>key+':sending'
+function ready(){
+ const key=$('send').dataset.key
+ $('send').disabled=busy||!photos.length||!$('yes').checked
+ $('send').textContent=key&&(sessionStorage.getItem(sendingKey(key))||sessionStorage.getItem(key))?'같은 요청 확인 / 다시 보내기':'샘플 보내기'
+}
+$('yes').onchange=ready
+const ctx=$('sample').getContext('2d')
+ctx.fillStyle='#d9eaff';ctx.fillRect(0,0,240,140)
+ctx.fillStyle='#ffc347';ctx.beginPath();ctx.arc(120,53,31,0,2*Math.PI);ctx.fill()
+ctx.fillStyle='#182338';ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.fillText('PIXEL DAY   /   01',120,116)
+photos=[$('sample').toDataURL('image/jpeg',.9)]
+async function start(){
+ const j=await post('me')
+ mode=j.mode;$('status').textContent=j.id+' · 접속 확인 · '+modes[mode]
+ $('limit').textContent='오늘 내 요청 '+j.count+' / '+j.cap+' · 전체 잔여 '+j.remaining+(j.paused?' · 일시 정지':'')
+ $('notice').textContent='샘플 한 장을 맥북으로 보내고 반환받는 데 동의합니다. AI 호출과 과금은 없습니다.'
+ const key=j.id+mode,saved=sessionStorage.getItem(key),uncertain=sessionStorage.getItem(sendingKey(key))
+ $('send').dataset.key=key
+ if(!busy&&(j.pending||j.latest||saved||uncertain))poll(j.pending||j.latest||saved||uncertain,key)
+ ready()
+}
+async function poll(id,key){
+ busy=true;ready();$('state').textContent=mode==='manual'?'관리자 처리 대기 중 · 이 화면을 열어 두세요.':'처리 중…'
+ try{
+  while(true){
+   const j=await post('result',{id})
+   if(!j.waiting){
+    $('result').src=$('download').href=j.image;$('result').hidden=$('download').hidden=false
+    $('download').download=j.image.startsWith('data:image/jpeg')?'sample.jpg':j.image.startsWith('data:image/webp')?'avatar.webp':'avatar.png'
+    $('state').textContent=mode==='demo'?'테스트 완료 · 원본 사진입니다.':'완료 · 결과를 저장하세요.'
+    sessionStorage.removeItem(key);sessionStorage.removeItem(sendingKey(key));break
+   }
+   await new Promise(r=>setTimeout(r,mode==='manual'?4000:1800))
+  }
+ }catch(e){
+  const retry=e instanceof TypeError||(e.code==='not_found'&&sessionStorage.getItem(sendingKey(key))===id)
+  if(!retry){sessionStorage.removeItem(key);sessionStorage.removeItem(sendingKey(key))}
+  $('state').textContent=retry?'전송 여부를 확인하지 못했어요. 같은 요청을 다시 보내면 중복 집계되지 않습니다.':'확인 중단 · 다시 시도해 주세요.'
+  error(e)
+ }
+ finally{busy=false;ready()}
+}
+$('send').onclick=async()=>{
+ if(busy)return
+ busy=true;ready();$('msg').textContent='';$('result').hidden=$('download').hidden=true
+ const key=$('send').dataset.key
+ const id=sessionStorage.getItem(key)||sessionStorage.getItem(sendingKey(key))||crypto.randomUUID()
+ let accepted=false
+ try{
+  // 응답이 끊겨도 같은 ID를 재전송해 중복 집계를 피한다.
+  sessionStorage.setItem(sendingKey(key),id)
+  const reply=await post('generate',{photos,hair:0,mode,id,consent:$('yes').checked})
+  if(reply.id!==id)throw new TypeError('전송 여부를 확인하지 못했어요.')
+  accepted=true;sessionStorage.setItem(key,id);sessionStorage.removeItem(sendingKey(key))
+  $('yes').checked=false;await start();await poll(id,key)
+ }catch(e){
+  if(!accepted&&!(e instanceof TypeError)&&!sessionStorage.getItem(key))sessionStorage.removeItem(sendingKey(key))
+  busy=false;ready();error(e)
+ }
+}
+</script></html>

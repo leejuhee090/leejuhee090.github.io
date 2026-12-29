@@ -1,3 +1,4 @@
+import {normalizeV2Appearance,adaptSavedV2Hair} from './v2-hair.js'
 import { adjustable, describe, lengthControl } from './hem.js?v=photo38'
 import { design } from './fitted-garments.js?v=photo38'
 import { loadCatalog, CURRENT_VERSION, purchase, outfitForDisplay } from './catalog.js?v=photo38'
@@ -11,8 +12,12 @@ import {
   wearItem,
 } from './outfits.js?v=photo38'
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
-import { openState } from './storage.js?v=photo38'
-import { setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=photo38'
+import { openState } from './storage.js?v=backup1'
+import { setupBackup } from './backup.js?v=backup-room1'
+import { setupRoomEditor } from './room-editor.js?v=room33-avatar'
+import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=1'
+import { copyRoom,isRoom } from './room-model.js?v=room1'
+import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=v2-41'
 try {
   await loadStudio()
 } catch (error) {
@@ -25,10 +30,11 @@ try {
 }
 import { setupPhotoParts } from './photo-parts.js?v=photo38'
 
-import { categories, drawRoom, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=photo38'
-import { setupImport } from './wardrobe.js?v=photo38'
+import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=photo38'
+import { setupImport } from './wardrobe.js?v=photo38-measure1'
+import { setupWardrobeTools } from './measurements.js?v=1'
 import { cities, samples, example, readWeather, recommend } from './weather.js?v=photo38'
-import { icons } from './icons.js'
+import { icons } from './icons.js?v=renewal40'
 const $ = (id) => document.getElementById(id)
 const testing = new URLSearchParams(location.search).get('profile') === 'test'
 const KEY = testing ? 'pixelday.test.wardrobe.v1' : 'pixelday.web.v1'
@@ -101,6 +107,20 @@ async function change(fn) {
     return false
   }
 }
+// 방 편집은 기존 프로필의 방 필드만 갱신한다. 미리보기 후 다른 탭에서 변경되면 덮지 않는다.
+const roomEditor = setupRoomEditor({read:()=>data.room,readAvatar:()=>roomAvatarSnapshot(activeAppearance(),outfit,KEY),save:async(layout,expected)=>{
+  if(!isRoom(layout))return false
+  let conflict=false
+  const ok=await change(s=>{
+    if(JSON.stringify(copyRoom(s.room))!==expected){conflict=true;throw Error('room conflict')}
+    s.room=copyRoom(layout)
+  })
+  if(!ok)return conflict?'conflict':false
+  render()
+  updates?.postMessage('room')
+  toast('나의 방을 저장했어요.')
+  return true
+}})
 let ownership = 'owned',
   visibleItems = 48,
   fittedLook = null
@@ -155,12 +175,12 @@ function note() {
   }
 }
 function hasAvatar(appearance) {
-  return Boolean(appearance?.face || appearance?.hair)
+  return Boolean(appearance?.avatarType===1 || appearance?.avatarType===2 || appearance?.face || appearance?.hair)
 }
 // 미리보기는 항상 현재 사용자 설정을 참조한다.
 function activeAppearance() {
   const { baseSprite, previousSprite, ...profile } = data.appearance || {}
-  return profile
+  return normalizeV2Appearance(profile)
 }
 const affiliateStores = new Set(['에이블리', '무신사', '29CM', 'W컨셉', '지그재그'])
 // 허용한 쇼핑몰의 HTTPS 링크만 광고로 표시한다.
@@ -300,6 +320,7 @@ function renderChannel() {
     host.append(elem('p', '코디를 불러오지 못했어요. 잠시 후 다시 열어 주세요.', 'hint'))
 }
 // 홈과 옷장, 위젯에 같은 착장을 그린다.
+// 전환할 때는 외형 구분만 저장한다. 착장과 기존 얼굴은 변경하지 않는다.
 function renderHome() {
   const appearance = activeAppearance()
   const rec = recommend(weather)
@@ -369,6 +390,11 @@ function renderHome() {
   $('friendName').textContent = data.name
   $('weatherLocation').textContent = weather.place
   $('temperature').textContent = Math.round(weather.temp) + '°C'
+  $('roomWeatherText').textContent=weather.source==='예시 날씨'?' · 예시 날씨':' · '+weather.desc
+  $('roomWeatherText').title=weather.source
+  $('roomCity').textContent=weather.place
+  $('roomDate').textContent=format(new Date(),{weekday:'short',month:'2-digit',day:'2-digit'})
+  roomEditor.render()
   $('weatherDescription').textContent = weather.desc
   $('feels').textContent = '체감 ' + Math.round(weather.feel) + '°C'
   $('weatherSource').textContent = weather.source
@@ -477,6 +503,16 @@ $('hemDialog').onclose = () => {
   editId = null
   hemEditor.show(null)
 }
+const wardrobeTools = setupWardrobeTools({
+  readItems: () => data.items,
+  change,
+  render,
+  toast,
+  onCategoryChanged(id) {
+    if (Object.values(fittedLook || {}).some((row) => row.id === id)) fittedLook = null
+    filter = 'all'
+  },
+})
 // 보유 구분과 분류를 먼저 적용해 보이는 수만큼만 그린다.
 function closet() {
   const collection = data.items.filter((item) => (item.ownership || 'owned') === ownership)
@@ -590,7 +626,7 @@ function closet() {
         }),
       )
     if (adjustable(item.cat)) actions.append(button('기장 수정', 'chip', () => adjustLength(item)))
-    actions.append(del)
+    actions.append(...wardrobeTools(item), del)
     card.append(
       pic,
       elem('small', categories[item.cat] + (item.hemPct != null ? ' · ' + describe(item.hemPct) : '')),
@@ -788,13 +824,13 @@ function partAppearance(parts) {
   const reference = { ...current.reference }
   const { person, ...pieces } = parts
   for (const key of Object.keys(parts)) reference[key] = false
-  return {
+  return normalizeV2Appearance({
     ...current,
     reference,
     photoParts: { ...current.photoParts, ...pieces },
     ...(person ? { baseSprite: person.sprite } : {}),
-    ...(parts.hair ? { hair: { ...parts.hair } } : {}),
-  }
+    ...(parts.hair ? { hair: { ...current.hair, ...parts.hair, variant: current.hair?.variant || 'original' } } : {}),
+  })
 }
 let partPreviewRevision = 0
 const photoPartsEditor = setupPhotoParts({
@@ -865,7 +901,8 @@ function renderHairWardrobe() {
     host.append(elem('p', '추가한 머리 스타일을 여기에서 바꿔 쓸 수 있어요.', 'hint'))
     return
   }
-  for (const [index, hair] of data.hairLibrary.entries()) {
+  for (const [index, oldHair] of data.hairLibrary.entries()) {
+    const hair=adaptSavedV2Hair(oldHair)
     const card = elem('div', '', 'piece'),
       title = elem('strong', hair.name || hairName[hair.shape] || '머리 스타일')
     const use = button('적용', 'chip', async () => {
@@ -875,7 +912,7 @@ function renderHairWardrobe() {
             (s.appearance = {
               ...s.appearance,
               reference: { ...s.appearance.reference, hair: false },
-              hair: { ...hair },
+              avatarType:2, hair: { ...hair },
             }),
         )
       ) {
@@ -885,7 +922,7 @@ function renderHairWardrobe() {
     })
     const swatch = elem('canvas')
     swatch.setAttribute('aria-hidden', 'true')
-    drawScene(swatch, outfit, null, { ...activeAppearance(), hair })
+    drawScene(swatch, outfit, null, { ...activeAppearance(), avatarType:2, hair })
     card.append(swatch, title, use)
     host.append(card)
   }
@@ -915,7 +952,7 @@ function hairChoices() {
   choice.replaceChildren(
     new Option('현재 머리', ''),
     ...data.hairLibrary.map(
-      (hair, i) => new Option(hair.name || hairName[hair.shape] || '머리 스타일', String(i)),
+      (hair, i) => new Option(adaptSavedV2Hair(hair).name,String(i)),
     ),
   )
   choice.value = selected
@@ -943,14 +980,14 @@ $('savedHair').onchange = hairChoices
 $('applyHair').onclick = async () => {
   if ($('applyHair').disabled) return
   const index = $('savedHair').value
-  const hair = index === '' ? activeAppearance().hair : data.hairLibrary[Number(index)]
+  const hair = index === '' ? activeAppearance().hair : adaptSavedV2Hair(data.hairLibrary[Number(index)])
 
   if (
     await change((s) => {
       s.appearance = {
         ...s.appearance,
         reference: { ...s.appearance.reference, hair: false },
-        hair: { ...hair, finish: $('hairFinish').value },
+        avatarType:2, hair: { ...hair, finish: $('hairFinish').value },
       }
     })
   ) {
@@ -1139,6 +1176,7 @@ setupImport(async (item) => {
   toast(ownership === 'wishlist' ? '사고 싶은 옷에 저장했어요.' : '내 옷장에 저장했어요.')
 }, activeAppearance)
 document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
+setupBackup({ storage, version: CURRENT_VERSION, normalize: cleanProfile, open: show, restored: () => updates?.postMessage('backup-restored') })
 $('clearData').onclick = async () => {
   if (!confirm('이 브라우저에 보관한 PIXEL DAY 옷장, 기록과 설정을 모두 삭제할까요?')) return
   try {
@@ -1405,7 +1443,6 @@ $('planForm').onsubmit = async (event) => {
   host.append(rows)
 }
 setPlanMode('week')
-drawRoom($('roomFurniture'))
 window.addEventListener('hashchange', route)
 icons()
 wordmark($('brand'))
@@ -1566,6 +1603,7 @@ setInterval(checkSchedule, 30000)
 checkSchedule()
 
 function applyCharacterSettings(current, { hairChanged, ...settings }) {
+  if(settings.avatarType===2) return normalizeV2Appearance({...current,...settings,hair:{...current.hair,...settings.hair}})
   const { baseSprite, ...appearance } = current
   return {
     ...appearance,
@@ -1584,7 +1622,7 @@ const openCharacterSetup = setupOnboarding({
       !(await change((s) => {
         s.appearance = applyCharacterSettings(s.appearance, settings)
         s.onboardingComplete = true
-        rememberHair(s, settings.hair)
+        if(settings.hair) rememberHair(s, settings.hair)
       }))
     )
       return false
@@ -1613,12 +1651,14 @@ else if (pageRoute() !== 'channel' && !hasAvatar(activeAppearance()) && !data.on
 
 if (updates)
   updates.onmessage = async (event) => {
+    if (event.data === 'backup-restored') return location.reload()
     if (!storage) return
     const profile = await storage.readProfile()
     if (!profile) return
     data.appearance = profile.appearance || {}
     data.hairLibrary = profile.hairLibrary || []
     data.onboardingComplete = profile.onboardingComplete
+    data.room = profile.room
     character.refresh()
     render()
     if ($('settingsDialog').open) hairChoices()

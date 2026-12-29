@@ -1,21 +1,52 @@
+import {icon,icons} from './icons.js?v=renewal40'
+import { mountFriendWidget } from './friend-widget.js?v=mock31-responsive'
 const shell = document.getElementById('pixelShell')
 const root = shell.attachShadow({ mode: 'open' })
 root.innerHTML = String.raw`<style>
-*{box-sizing:border-box}:host{display:block;margin:auto;max-width:520px;background:#f3f4f5;color:#20211f;font:15px/1.5 system-ui,sans-serif;letter-spacing:-.035em}main{margin:auto;max-width:520px;background:white;min-height:100dvh;padding:24px 20px calc(114px + env(safe-area-inset-bottom))}button,input,select{font:inherit;color:inherit;cursor:pointer;border:0;background:#f3f4f3;border-radius:14px;padding:11px 15px}button{font-weight:650}h1{font-size:26px;margin:0 0 18px}h2{font-size:18px;margin:18px 0 8px}small,p{font-size:13px;color:#626661;margin:6px 0}nav{z-index:1000;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90%,392px);background:#fffffff5;backdrop-filter:blur(15px);box-shadow:0 5px 24px #131c2520,0 0 0 1px #0001;border-radius:48px;padding:6px;display:flex}nav button{background:none;flex:1;border-radius:36px;display:grid;justify-items:center;gap:2px;padding:8px;font-size:12px;color:#656665}svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}button[aria-pressed=true]{background:#ededeb;color:black}#home{padding:0 0 100px}iframe{display:block;width:100%;border:none;height:calc(100dvh - 98px - env(safe-area-inset-bottom))}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.pill{padding:6px 11px;background:#f1f4eb;color:#516035;border-radius:20px;font-size:12px}.hero{position:relative;border-radius:25px;overflow:hidden;background:#f1eee8}.hero img{width:100%;height:min(53dvh,510px);display:block;object-fit:contain}.hero button{position:absolute;bottom:12px;left:12px;background:#fffe;font-size:12px;box-shadow:0 2px 8px #0001}.hero button[aria-pressed=true]{color:white;background:#232421}.hero button+button{left:92px}
+*{box-sizing:border-box}:host{display:block;margin:auto;max-width:520px;background:#f3f4f5;color:#20211f;font:15px/1.5 system-ui,sans-serif;letter-spacing:-.035em}main{margin:auto;max-width:520px;background:white;min-height:100dvh;padding:24px 20px calc(114px + env(safe-area-inset-bottom))}button,input,select{font:inherit;color:inherit;cursor:pointer;border:0;background:#f3f4f3;border-radius:14px;padding:11px 15px}button{font-weight:650}h1{font-size:26px;margin:0 0 18px}h2{font-size:18px;margin:18px 0 8px}small,p{font-size:13px;color:#626661;margin:6px 0}nav{z-index:1000;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90%,392px);background:#fffffff5;backdrop-filter:blur(15px);box-shadow:0 5px 24px #131c2520,0 0 0 1px #0001;border-radius:48px;padding:6px;display:flex}nav button{background:none;flex:1;border-radius:36px;display:grid;justify-items:center;gap:2px;padding:8px;font-size:12px;color:#656665}svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}button[aria-pressed=true]{background:#e5ece2;color:#2e4735}#home{padding:0 0 100px}iframe{display:block;width:100%;border:none;height:calc(100dvh - 98px - env(safe-area-inset-bottom))}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.pill{padding:6px 11px;background:#f1f4eb;color:#516035;border-radius:20px;font-size:12px}.hero{position:relative;border-radius:25px;overflow:hidden;background:#f1eee8}.hero img{width:100%;height:min(53dvh,510px);display:block;object-fit:contain}.hero button{position:absolute;bottom:12px;left:12px;background:#fffe;font-size:12px;box-shadow:0 2px 8px #0001}.hero button[aria-pressed=true]{color:white;background:#232421}.hero button+button{left:92px}
 article,details{border:1px solid #e5e6e4;border-radius:19px;margin:13px 0;padding:16px}summary{cursor:pointer;font-weight:bold}input,select{width:100%;margin:6px 0 10px;min-width:0}label{font-size:14px;display:block;margin-top:8px}.dark{background:#242523;color:white}.room{text-align:left;width:100%;background:white;display:flex;gap:14px;align-items:center;padding:17px 0;border-bottom:1px solid #eee;border-radius:0}.room span{flex:1}.room small{display:block;font-weight:400}.room i{background:#f9e5e3;color:#af464c;font:22px/56px system-ui;text-align:center;border-radius:22px;width:56px}.room:nth-child(2n) i{background:#e8eee1;color:#496448}.room:after{content:'›';font-size:23px;color:#999}#widget{display:flex;background:linear-gradient(120deg,#e6eef9,#f5f7fa);padding:12px 18px;gap:22px;align-items:center;border-radius:25px;margin:16px 0 25px}#widget img{height:136px;mix-blend-mode:multiply}#widget b{font-size:26px}#edit button{margin-top:10px}#level{accent-color:#455b41}.note{padding:10px 16px;font-size:12px;color:#616161;text-align:center}#thumb{max-width:90px;max-height:110px}#feedback{color:#446435}
 [hidden]{display:none!important}:host{max-width:none;background:white}main{padding-top:22px}.account{margin-bottom:17px;font-size:13px}nav button{padding:7px 0;min-height:55px}.hero img{object-fit:contain}#custom{width:100%;margin-top:12px}button:focus-visible{outline:3px solid #488174}#add{margin-bottom:5px}
 dialog{box-sizing:border-box;padding:26px 24px;border:0;border-radius:26px;width:min(92vw,394px);box-shadow:0 14px 60px #0002;color:#1a221c}dialog::backdrop{background:#15201c66;backdrop-filter:blur(5px)}dialog h2{font-size:24px;margin:18px 0 8px}dialog p{font-size:14px;line-height:1.6}dialog .dark{width:100%;margin-top:16px;min-height:48px}#gateClose{border-radius:50%;padding:0;width:34px;height:34px}#error{color:#ad332e}#error:empty{display:none}#remove{background:none;font-size:13px;text-decoration:underline}#who{font-weight:700;font-size:14px;letter-spacing:.05em;display:flex;gap:8px;align-items:center}#loginId{background:#f5f6f4;border:1px solid #e9ebe8}
+/* Responsive shell review: contained shadow content, safe-area and short landscape. */
+main {min-width:0;max-width:520px;padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+nav {max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+nav button,.row>* {min-width:0}
+.account {flex:none;white-space:nowrap;min-height:44px}
+.room span {min-width:0;overflow-wrap:anywhere}
+.room i {flex:0 0 auto}
+#widget>div {min-width:0;overflow-wrap:anywhere}
+#widget img {flex:0 1 auto;max-width:43%;object-fit:contain}
+dialog {max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+#gateClose {width:44px;height:44px;flex:0 0 auto}
+@media(max-width:450px){
+  #widget {display:grid;grid-template-columns:minmax(72px,34%) minmax(0,1fr);padding:12px;gap:12px}
+  #widget img {width:100%;height:auto;max-width:none;max-height:136px;object-fit:contain}
+  #widget b {font-size:clamp(18px,5.7vw,26px)}
+  label,input,select,summary {min-width:0;max-width:100%}
+  input:not([type=checkbox]):not([type=range]),select {min-height:44px}
+  .hero button {min-height:44px}
+  #edit .row {flex-wrap:wrap}
+  #edit .row button {min-height:44px;flex:1}
+  dialog {padding:18px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  nav {bottom:calc(6px + env(safe-area-inset-bottom));padding:4px}
+  nav button {display:flex;align-items:center;justify-content:center;min-height:44px;gap:5px}
+  main {padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  .hero img {height:min(45dvh,260px)}
+}
 </style>
 <main id="me" hidden>
 <div class="row"><h1>내 캐릭터</h1><button class="account">로그인</button></div>
-<div class="hero"><img id="tabModel" alt="올리브 카디건과 그레이 스커트 착장" src="./portrait.webp"><button aria-pressed="true" id="real">실사형</button><button aria-pressed="false" id="mini">위젯형</button></div>
-<button id="custom" hidden>내 캐릭터 설정하기</button>
-<p>실사형은 AI로 만든 예시예요. 위젯형에서 내 캐릭터를 설정할 수 있어요.</p>
+<div class="hero"><img id="tabModel" alt="올리브 카디건과 그레이 스커트 착장" src="./portrait.webp"><button aria-pressed="true" id="real">내 캐릭터</button><button aria-pressed="false" id="mini">위젯 미리보기</button></div>
+<button id="custom">내 캐릭터 설정하기</button>
+<p>모든 화면에서 동일한 V2 캐릭터를 사용해요. 머리와 색상은 내 캐릭터 설정에서 바꿀 수 있어요.</p>
 <details><summary>옷 사진 용량 확인하기</summary><p>기기에서 긴 변을 최대 960px로 줄여요. 사진은 전송하거나 저장하지 않아요.</p><input type="file" id="file" accept="image/*"><img id="thumb" alt="" hidden><p id="size" role="status"></p></details>
 </main>
 <main id="friends" hidden>
 <div class="row"><h1>뻐꾸기</h1><button class="account">로그인</button></div><div class="row"><span>내 약속</span><button class="dark" id="add">＋ 새 방</button></div>
 <div id="widget"><img src="widget.webp" alt="위젯 예시"><div><small>오늘의 위젯 · 예시</small><br><b>18° 맑음</b><br>가벼운 겉옷 한 겹</div></div>
+<section id="friendWidgetLab"></section>
 <h2>함께하는 공간</h2><p>약속은 이 브라우저에만 저장돼요. 친구에게 초대가 전송되지 않아요.</p><div id="list"></div><p id="feedback" role="status"></p>
 <form hidden id="edit"><article><h2 id="title"></h2>
 <label>방 이름<input id="room" required maxlength="30" pattern=".*\S.*"></label>
@@ -28,7 +59,7 @@ dialog{box-sizing:border-box;padding:26px 24px;border:0;border-radius:26px;width
 </main>
 <nav aria-label="하단 메뉴"></nav>
 <dialog id="gate" aria-labelledby="headline">
-<div class="row"><span id="who"><img width="26" height="26" src="./assets/sun.png" alt="">PIXEL DAY</span><button id="gateClose" aria-label="닫기">✕</button></div>
+<div class="row"><span id="who"><img width="26" height="26" src="./assets/sun.png" alt="">PIXEL DAY</span><button id="gateClose" aria-label="닫기"><i data-icon="close"></i></button></div>
 <h2 id="headline">이 기기에서 로그인</h2>
 <p id="about"></p>
 <label>개인 프로필<input readonly id="loginId" value="id01"></label>
@@ -38,27 +69,14 @@ dialog{box-sizing:border-box;padding:26px 24px;border:0;border-radius:26px;width
 <details><summary>맥북 초대 계정으로 접속하려면</summary><p>맥북에서 받은 개인 초대 링크를 열고 이메일 PIN과 임시 비밀번호로 로그인하세요. 이 브라우저의 옷장과 맥북 테스트 계정은 서로 동기화되지 않아요.</p></details>
 </dialog>`
 const $ = (id) => root.getElementById(id)
-const tabs = [
-  ['home', '홈', 'M3 10 12 3 21 10V21H15V14H9V21H3Z'],
-  [
-    'me',
-    '내 캐릭터',
-    'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21C4 11 20 11 20 21Z',
-  ],
-  [
-    'friends',
-    '뻐꾸기',
-    'M4 16C-1 10 4 3 12 3S25 10 20 16Q17 20 10 19L4 22Z M8 11h.2 M12 11h.2 M16 11h.2',
-  ],
-]
+icons(root)
+mountFriendWidget($('friendWidgetLab'))
+for(const stylesheet of ['renewal-shell.css','renewal-room.css']){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./'+stylesheet+'?v=40',import.meta.url).href;root.append(link)}
+const tabs = [['home','홈','home'],['me','내 캐릭터','user'],['friends','뻐꾸기','friends']]
 const nav = root.querySelector('nav')
 tabs.forEach(([id, name, path], i) => {
   const b = document.createElement('button')
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
-    path +
-    '"/></svg>' +
-    name
+  b.innerHTML = icon(path)+'<span>'+name+'</span>'
   b.setAttribute('aria-pressed', i === 0)
 
   b.onclick = () => switchTab(i)
@@ -92,8 +110,7 @@ function switchTab(i) {
         document.getElementById('widgetInfo').textContent
     }
   }
-  if (i === 1 && $('mini').getAttribute('aria-pressed') === 'true')
-    $('mini').click()
+  if (i === 1) $( $('mini').getAttribute('aria-pressed') === 'true' ? 'mini' : 'real').click()
 }
 window.addEventListener('hashchange', () => switchTab(0))
 $('custom').onclick = () => {
@@ -104,14 +121,10 @@ for (const id of ['real', 'mini'])
   $(id).onclick = () => {
     const mini = id === 'mini'
     const canvas = document.getElementById('widgetCanvas')
-    const personalized = mini && canvas?.dataset.garments && canvas.width
-    $('tabModel').src = mini
-      ? personalized
-        ? canvas.toDataURL()
-        : 'widget.webp'
-      : 'portrait.webp'
-    $('tabModel').alt = mini ? '위젯 캐릭터' : '실사형 캐릭터 예시'
-    $('custom').hidden = !mini
+    const personalized = canvas?.dataset.garments && canvas.width
+    $('tabModel').src = personalized ? canvas.toDataURL() : './portrait.webp'
+    $('tabModel').alt = mini ? '현재 V2 위젯 캐릭터' : '현재 V2 캐릭터'
+    $('custom').hidden = false
     for (const key of ['real', 'mini'])
       $(key).setAttribute('aria-pressed', key === id)
   }
@@ -310,7 +323,7 @@ gate.oncancel = (e) => {
 function startApp() {
   if (started) return
   started = true
-  import('./app120.js?v=29').catch((e) => {
+  import('./app120.js?v=renewal40').catch((e) => {
     console.error(e)
     document
       .getElementById('content')

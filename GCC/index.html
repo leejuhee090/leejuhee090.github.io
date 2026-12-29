@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="pixelday-weather-endpoint" content="" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f5ec" />
+    <meta name="theme-color" content="#f5f6f3" />
     <meta
       name="description"
       content="오늘 날씨에 맞춰 옷을 입는 나만의 픽셀 친구. 내 옷을 픽셀 아이템으로 만들고 하루의 코디를 기록해요."
@@ -14,7 +14,8 @@
     <title>PIXEL DAY · 오늘의 픽셀 친구</title>
     <link rel="icon" href="./assets/sun.png" />
     <link rel="stylesheet" href="./style.css?v=approved-avatar-only" />
-    <link rel="stylesheet" href="./zig.css?v=photo38" />
+    <link rel="stylesheet" href="./zig.css?v=room31-responsive" />
+    <link rel="stylesheet" href="./room-editor.css?v=room31-walk" />
     <style>
       body {padding-bottom:calc(104px + env(safe-area-inset-bottom))}
       #deviceAccount {font:600 13px system-ui;white-space:nowrap;padding:9px 13px;border:0;background:#20231f;color:white;border-radius:24px;cursor:pointer}
@@ -22,6 +23,10 @@
       @media(max-width:940px) and (min-width:671px){.mastin{flex-wrap:wrap;gap:8px;padding:10px 0}.mastin nav{order:3;width:100%;justify-content:center}}
       @media(max-width:390px){.mastin .brand{gap:5px}.mastin .brand canvas{max-width:112px}.mastin{gap:5px}#deviceAccount{padding:8px 10px}}
     </style>
+    <link rel="stylesheet" href="./renewal-system.css?v=40" />
+    <link rel="stylesheet" href="./renewal-detail.css?v=40" />
+    <link rel="stylesheet" href="./renewal-room.css?v=40" />
+    <link rel="stylesheet" href="./renewal-home.css?v=41" />
   </head>
   <body>
     <a class="skip" href="#content">본문으로 건너뛰기</a>
@@ -31,14 +36,14 @@
           ><img src="./assets/sun.png" width="33" height="33" alt="" /><canvas
             id="brand"
             aria-hidden="true"
-          ></canvas
+          ></canvas><span class="editorial-logo" data-icon="sun" aria-hidden="true"></span><span class="editorial-brand" aria-hidden="true">PIXEL DAY</span
         ></a>
         <nav aria-label="주 메뉴">
           <a href="#today" data-nav="today"><i data-icon="sun"></i>오늘</a
           ><a href="#wardrobe" data-nav="wardrobe"><i data-icon="hanger"></i>내 옷장</a
           ><a href="#diary" data-nav="diary"><i data-icon="book"></i>코디 기록</a
-          ><a href="#plans" data-nav="plans">코디 계획</a
-          ><a href="#channel" data-nav="channel">코디 채널</a>
+          ><a href="#plans" data-nav="plans"><i data-icon="calendar"></i>코디 계획</a
+          ><a href="#channel" data-nav="channel"><i data-icon="friends"></i>코디 채널</a>
         </nav>
         <button id="deviceAccount" type="button">로그인</button>
         <button class="icon-btn" id="settingsButton" aria-label="캐릭터와 메시지 설정">
@@ -48,55 +53,39 @@
     </header>
     <main class="wrap" id="content">
       <section id="today">
-        <h1 class="sr-only">오늘의 코디</h1>
+        <div class="room-editorial-head">
+          <div><p id="roomDate">TODAY</p><h1>오늘, 나의 작은 방.</h1></div>
+          <span class="location-chip"><i data-icon="pin"></i><span id="roomCity" aria-label="현재 날씨 지역">서울</span></span>
+        </div>
         <div class="todaygrid">
           <article class="avatar-stage" aria-label="내 캐릭터">
-            <div class="scene">
-              <canvas id="roomFurniture" aria-hidden="true"></canvas>
+            <div class="scene room-scene" id="roomScene" data-wall="white" data-floor="oak" data-window="square">
+              <div class="room-wall" aria-hidden="true"></div>
+              <div class="room-floor" aria-hidden="true"></div>
+              <div class="room-baseboard" aria-hidden="true"></div>
+              <div class="room-object-layer room-layer-wall" data-room-layer="wall" aria-hidden="true"></div>
               <div class="room-window">
-                <canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas
-                ><strong id="temperature"></strong>
+                <canvas id="weatherWindow" role="img" aria-label="창밖 날씨"></canvas>
               </div>
-
+              <div class="room-object-layer room-layer-rug" data-room-layer="rug" aria-hidden="true"></div>
+              <div class="room-object-layer room-layer-floor" data-room-layer="floor" aria-hidden="true"></div>
               <canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas>
-              <section class="message" id="messageCard">
-                <div class="cardhead">
-                  <h2 id="noteTitle"></h2>
-                  <button class="quiet-icon" id="noteButton" aria-label="메시지 설정">
-                    <i data-icon="sliders"></i>
-                  </button>
-                </div>
-                <p id="noteText"></p>
-                <small id="noteColor"></small>
-              </section>
+              <div class="room-weather-badge"><i data-icon="sun"></i><strong id="temperature"></strong><span id="roomWeatherText"></span></div>
+              <span class="room-my-badge">MY ROOM</span>
+              <button id="roomEdit" class="room-edit-action" type="button"><i class="room-plus" data-icon="plus" aria-hidden="true"></i> 방 꾸미기</button>
             </div>
-            <div class="room-caption">
-              <div class="avatar-name">
-                <span class="date" id="todayDate"></span><span id="friendName">나의 픽셀 친구</span
-                ><button
-                  class="quiet-icon"
-                  id="widgetButton"
-                  aria-label="위젯 미리보기"
-                  title="위젯 미리보기"
-                >
-                  <i data-icon="widget"></i>
-                </button>
+            <section class="room-shortcuts" aria-label="방 꾸미기 바로가기">
+              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><button type="button" id="roomWalk3D" class="room-walk-link"><i data-icon="walk"></i> 3D 방 둘러보기</button></div>
+              <div class="room-shortcut-tabs">
+                <button type="button" data-open-room-tab="furniture"><i data-icon="sofa"></i> 가구</button>
+                <button type="button" data-open-room-tab="decor"><i data-icon="decor"></i> 소품</button>
+                <button type="button" data-open-room-tab="finish"><i data-icon="paint"></i> 벽·바닥·창</button>
               </div>
-              <button class="text-btn edit-avatar" id="changeHomeAvatar">내 캐릭터 바꾸기</button>
-              <form id="roomMemoForm">
-                <label class="sr-only" for="roomMemo">오늘의 한 줄 메모</label
-                ><input id="roomMemo" maxlength="80" placeholder="오늘의 기분 & 한 줄 메모" /><button
-                  type="submit"
-                  class="text-btn"
-                >
-                  저장
-                </button>
-              </form>
-            </div>
+            </section>
           </article>
           <section class="card outfit">
             <div class="cardhead">
-              <h2>오늘의 코디 아이템</h2>
+              <h2>오늘의 착장</h2>
               <button
                 class="quiet-icon"
                 id="saveLook"
@@ -135,6 +124,43 @@
             <div id="weatherLooks"></div>
             <p id="scheduleStatus" role="status" hidden></p>
             <button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button>
+          </section>
+          <section class="room-profile-controls" aria-label="내 캐릭터와 메모">
+            <h2>내 캐릭터와 메모</h2>
+            <div id="typeSwitch" aria-label="활성 캐릭터"><span class="v2-label">V2 · D3-A 원본 캐릭터</span></div>
+            <div class="room-caption">
+              <div class="avatar-name">
+                <span class="date sr-only" id="todayDate"></span><span id="friendName">나의 픽셀 친구</span
+                ><button
+                  class="quiet-icon"
+                  id="widgetButton"
+                  aria-label="위젯 미리보기"
+                  title="위젯 미리보기"
+                >
+                  <i data-icon="widget"></i>
+                </button>
+              </div>
+              <button class="text-btn edit-avatar" id="changeHomeAvatar">내 캐릭터 바꾸기</button>
+              <form id="roomMemoForm">
+                <label class="sr-only" for="roomMemo">오늘의 한 줄 메모</label
+                ><input id="roomMemo" maxlength="80" placeholder="오늘의 기분 & 한 줄 메모" /><button
+                  type="submit"
+                  class="text-btn"
+                >
+                  저장
+                </button>
+              </form>
+            </div>
+            <section class="message" id="messageCard">
+              <div class="cardhead">
+                <h2 id="noteTitle"></h2>
+                <button class="quiet-icon" id="noteButton" aria-label="메시지 설정">
+                  <i data-icon="sliders"></i>
+                </button>
+              </div>
+              <p id="noteText"></p>
+              <small id="noteColor"></small>
+            </section>
           </section>
         </div>
         <section class="home-closet" aria-labelledby="paletteTitle">
@@ -206,7 +232,7 @@
               <h2 id="calendarMonth"></h2>
               <div>
                 <button class="quiet-icon" id="prevMonth" aria-label="이전 달">‹</button
-                ><button class="quiet-icon" id="nextMonth" aria-label="다음 달">›</button>
+                ><button class="quiet-icon" id="nextMonth" aria-label="다음 달"><i data-icon="next"></i></button>
               </div>
             </div>
             <div id="calendar"></div>
@@ -282,7 +308,7 @@
     <dialog id="weatherDialog">
       <div class="dialog-head">
         <h2>날씨 설정</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <h3>지역 날씨 불러오기</h3>
       <p class="hint">
@@ -304,10 +330,44 @@
         <a href="https://open-meteo.com/" rel="external">Weather data by Open-Meteo</a></small
       >
     </dialog>
+    <dialog id="roomEditorDialog" aria-labelledby="roomEditorTitle">
+      <div class="dialog-head">
+        <h2 id="roomEditorTitle">나의 룸 스튜디오</h2>
+        <button id="roomEditorClose" aria-label="닫기" type="button">×</button>
+      </div>
+      <p class="hint">가구를 선택하고 끌거나 이동 버튼으로 편집할 수 있어요. 저장 전에는 홈에 반영되지 않아요.</p>
+      <div id="roomEditorPreview" class="room-editor-preview" aria-label="편집 중인 방"></div>
+      <div id="roomEditorTabs" role="group" aria-label="꾸미기 종류">
+        <button type="button" data-room-tab="furniture" aria-pressed="true">가구</button>
+        <button type="button" data-room-tab="decor" aria-pressed="false">소품</button>
+        <button type="button" data-room-tab="finish" aria-pressed="false">벽·바닥·창</button>
+      </div>
+      <div id="roomPalette" aria-label="배치할 가구와 옵션"></div>
+      <div class="room-object-select-row">
+        <label>선택한 물건<select id="roomObjectSelect"></select></label>
+        <span id="roomCount"></span>
+      </div>
+      <section id="roomObjectControls" hidden aria-label="선택한 물건 편집">
+        <div class="room-nudge">
+          <button type="button" data-room-move="-25,0" aria-label="왼쪽으로 이동">← 왼쪽</button>
+          <button type="button" data-room-move="25,0" aria-label="오른쪽으로 이동">오른쪽 →</button>
+          <button type="button" data-room-move="0,-25" aria-label="위로 이동">↑ 위</button>
+          <button type="button" data-room-move="0,25" aria-label="아래로 이동">↓ 아래</button>
+          <button id="roomDelete" type="button">삭제</button>
+        </div>
+        <label class="room-size-row">크기<input type="range" id="roomScale" min="50" max="150" step="1" /><output for="roomScale" id="roomScaleValue"></output></label>
+      </section>
+      <p id="roomEditorStatus" role="status"></p>
+      <div class="room-editor-actions">
+        <button id="roomReset" type="button" class="button">기본 방</button>
+        <button id="roomCancel" type="button" class="button">취소</button>
+        <button id="roomSave" class="primary" type="button">방 저장</button>
+      </div>
+    </dialog>
     <dialog id="settingsDialog">
       <div class="dialog-head">
         <h2>설정</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <label class="field"
         >친구 이름<input id="friendInput" maxlength="14" placeholder="나의 픽셀 친구"
@@ -374,12 +434,31 @@
       </p>
       <button class="primary" id="saveSettings">설정 저장</button>
       <div class="divider"></div>
+      <button id="backupButton" class="button" type="button">옷장 백업 및 가져오기</button>
+      <p class="hint">휴대폰을 바꿀 때 옷장·캐릭터·기록을 파일로 이동할 수 있어요.</p>
       <button id="clearData" class="text-btn">이 기기의 PIXEL DAY 데이터 전체 삭제</button>
+    </dialog>
+    <dialog id="backupDialog" aria-labelledby="backupTitle">
+      <div class="dialog-head">
+        <h2 id="backupTitle">옷장 백업 및 가져오기</h2>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
+      </div>
+      <p class="hint">옷장, 캐릭터 설정, 꾸민 방, 사진, 코디 기록과 메모를 파일로 보관할 수 있어요. 파일은 서버로 전송되지 않아요.</p>
+      <p class="hint">암호화되지 않은 개인 파일이에요. 안전한 장소에 보관하고 다른 사람에게 공유하지 마세요. 계정·패스키와 뻐꾸기 약속은 포함되지 않아요.</p>
+      <div class="actions">
+        <button id="exportProfile" class="primary" type="button">백업 파일 저장</button>
+        <button id="exportRollback" class="button" type="button">최근 복원 전 복구본 저장</button>
+      </div>
+      <div class="divider"></div>
+      <label class="field">백업 파일 선택<input id="backupFile" type="file" accept=".json,application/json" /></label>
+      <section id="backupSummary" aria-live="polite"></section>
+      <button id="confirmRestore" class="primary" type="button" disabled>현재 데이터 보관하고 가져오기</button>
+      <p id="backupStatus" class="hint" role="status"></p>
     </dialog>
     <dialog id="shareLookDialog" aria-labelledby="shareLookTitle">
       <div class="dialog-head">
         <h2 id="shareLookTitle"></h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <label class="field">공유 주소<input id="shareLookUrl" type="url" readonly /></label>
       <button id="copyLookUrl" class="primary" type="button">링크 복사</button>
@@ -388,7 +467,7 @@
     <dialog id="widgetDialog">
       <div class="dialog-head">
         <h2>위젯 미리보기</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <p class="hint">휴대폰 홈 화면을 가정한 웹 미리보기예요.</p>
       <button class="widget" id="widgetDetail">
@@ -399,7 +478,7 @@
     <dialog id="hemDialog">
       <div class="dialog-head">
         <h2 id="hemTitle">기장 수정</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <section id="editLength" class="hemBox"></section>
       <div class="actions">
@@ -410,7 +489,7 @@
     <dialog id="importDialog">
       <div class="dialog-head">
         <h2 id="importTitle">내 옷 등록</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <p class="hint">
         직접 찍었거나 사용 권한이 있는 옷 사진을 골라 주세요. 원본은 이 기기에서만 처리하고, 옷장에는 축소
@@ -427,6 +506,12 @@
         capture="environment"
         accept="image/*"
       />
+      <div class="rear-photo-field">
+        <p class="hint" style="color:#747474;margin:10px 0 6px">옷의 뒷면 사진도 함께 넣어 주시면 더 정확하게 반영돼요. 없으면 앞면 사진을 기준으로 뒷면이 자동 생성됩니다. (선택 사항)</p>
+        <div class="actions"><button class="button" id="openBackPhoto" type="button"><i data-icon="image"></i>뒷면 사진 추가</button><button class="button" id="removeBackPhoto" type="button" hidden>뒷면 사진 삭제</button></div>
+        <input type="file" id="backPhotoFile" hidden accept="image/*" />
+        <div id="backPhotoWork" hidden><p id="backPhotoStatus" class="hint" role="status"></p><canvas id="backPhotoCanvas" tabindex="0" aria-label="뒷면 사진 옷 영역을 누르거나 Enter로 선택" style="display:block;max-width:100%;height:auto;max-height:220px;margin:auto;border-radius:12px"></canvas></div>
+      </div>
       <div id="photoWork" hidden>
         <h3>옷 영역 선택</h3>
         <div class="actions">
@@ -470,6 +555,9 @@
             <option value="none">민소매</option>
           </select></label
         >
+        <label class="field" id="pantsRearField" hidden>바지 종류 (뒷면 자동 생성용)
+          <select id="pantsRearStyle"><option value="auto">자동 추천</option><option value="denim">청바지 · 뒷주머니</option><option value="plain">정장/일반 바지 · 주머니 없음</option></select>
+        </label>
         <section id="importLength" class="hemBox" hidden></section>
         <label class="field"
           >아이템 이름<input id="itemName" maxlength="24" placeholder="예) 초록색 니트"
@@ -481,7 +569,7 @@
     <dialog id="partsDialog">
       <div class="dialog-head">
         <h2 id="partsTitle">사진에서 가져오기</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <label class="field">사진 한 장<input id="partsFile" type="file" accept="image/*" /></label>
       <div id="partsWork" hidden>
@@ -524,6 +612,7 @@
     </dialog>
     <dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
     <div id="pixelShell"></div>
-    <script type="module" src="./navigation.js?v=29"></script>
+    <script type="module" src="./navigation.js?v=v2-41-renewal40-33-avatar"></script>
+
   </body>
 </html>

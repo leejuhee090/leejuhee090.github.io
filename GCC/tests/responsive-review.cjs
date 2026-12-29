@@ -22,7 +22,7 @@ const result={mode,sizes,states:[],errors:[],blocked:[]}
   const admin=await ctx.newPage();admin.on('pageerror',e=>result.errors.push(e.message));
   await p.goto(origin+'/GCC/?profile=test#today')
   await p.locator('#landscape[data-garments]').waitFor({state:'attached'})
-  await admin.goto(origin+'/GCC/admin.html');await admin.locator('#garmentCards .sample').first().waitFor()
+  await admin.goto(origin+'/GCC/admin.html#wardrobe');await admin.locator('#garmentCards .sample').first().waitFor()
   async function scan(page,state,w,h,dialog){
    const data=await page.evaluate(({w,h,dialog})=>{
     const all=[], seen=new Set()

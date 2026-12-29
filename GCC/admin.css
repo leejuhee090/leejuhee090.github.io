@@ -41,3 +41,25 @@ nav a {display:inline-flex;align-items:center}
   .mast>a {display:inline-flex;align-items:center}
   .controls {align-items:flex-start}
 }
+
+.admin-review-section {padding:18px;border:1px solid #dce3dc;border-radius:18px;background:#fdfefa}
+.admin-review-section h2 {margin:4px 0 6px}.review-muted {margin:5px 0;font-size:13px;color:#596960}
+.body-review-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.review-card {min-width:0;margin:0;border:1px solid #dce3dc;border-radius:15px;background:white;padding:12px}
+.review-card img {display:block;width:100%;height:auto;max-height:680px;object-fit:contain;margin:10px auto;background:#f5f4f0;border-radius:10px}
+.review-card img[hidden] {display:none}.review-card figcaption{font-size:13px;color:#607066;margin:8px 0}
+.review-card-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.review-tag {display:inline-block;padding:3px 9px;border-radius:20px;background:#e5eee5;color:#345d45;font-size:11px;font-weight:700}
+.review-action {font:inherit;font-size:13px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;margin:3px 2px 3px 0;border-radius:9px;border:1px solid #cedbd0;background:white;color:#2c6348;text-decoration:none;cursor:pointer}
+.review-action[hidden]{display:none}.review-empty{padding:28px 10px;border:1px dashed #dce3dc;border-radius:10px;text-align:center;color:#65766b}
+@media(max-width:680px){.body-review-grid{grid-template-columns:minmax(0,1fr)}.admin-review-section{padding:11px}.review-card{padding:9px}}
+/* Management workspace: content on left, persistent review tabs on the right. */
+@media(min-width:821px){
+ main{display:grid;grid-template-columns:minmax(0,1fr) 180px;column-gap:22px;align-items:start}
+ main>h1{grid-column:1/-1}
+ main>nav{grid-column:2;grid-row:2;flex-direction:column;position:sticky;top:16px;margin:0}
+ main>section{grid-column:1;grid-row:2;min-width:0}
+}
+main>section[hidden]{display:none!important}
+nav a[aria-current=page]{background:#e2ece3;border-color:#74957d;color:#234c32;font-weight:700}
+@media(max-width:820px){main>nav{position:sticky;top:0;background:#f7f8f5;z-index:4;padding:8px 0;margin-bottom:14px;gap:5px}}

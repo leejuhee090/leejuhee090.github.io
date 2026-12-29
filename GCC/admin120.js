@@ -1,3 +1,4 @@
+import {rearPlan} from './rear-garment.js?v=rear1'
 import { loadCatalog, purchase } from './catalog.js?v=photo38'
 import { dailyLooks } from './outfits.js?v=photo38'
 import { example } from './weather.js?v=photo38'
@@ -116,8 +117,8 @@ try {
   // 단품과 착용 모드에 같은 상품 ID를 쓴다.
   function renderGarments() {
     const category = byId('garmentFilter').value
-    const scope = byId('garmentScope').value
-    const visible = garments.filter((item) => !category || item.cat === category)
+    const scope = byId('garmentScope').value, rear=byId('garmentRearFilter').value
+    const visible = garments.filter((item) => (!category || item.cat === category)&&(!rear||rearPlan(item).rule===rear))
     byId('garmentStatus').textContent = visible.length + '개 · 전체 ' + garments.length + '개'
     const get = (cat, n) => garments.find((row) => row.id === 'photo-' + cat + '-' + n)
     const cards = visible.map((item) => {
@@ -128,7 +129,7 @@ try {
       look[item.cat] = item
       return sample(
         item.name,
-        purchase(item),
+        purchase(item)+' · '+({'denim-pockets':'뒷주머니 2개','plain-pants':'후면 주머니 없음','same-hem':'앞뒤 동일 기장','plain-back':'기본 후면'}[rearPlan(item).rule]),
         (c) => {
           if (scope === 'flat') drawThumb(c, item)
           else drawScene(c, look, null, { face: defaultFace, hair: defaultHair })
@@ -139,7 +140,7 @@ try {
     byId('garmentCards').replaceChildren(...cards)
   }
   refreshGarments = renderGarments
-  for (const id of ['garmentFilter', 'garmentScope']) byId(id).addEventListener('change', renderGarments)
+  for (const id of ['garmentFilter', 'garmentScope','garmentRearFilter']) byId(id).addEventListener('change', renderGarments)
   renderGarments()
   if (location.hash === '#wardrobe') byId('wardrobe').scrollIntoView()
 } catch {

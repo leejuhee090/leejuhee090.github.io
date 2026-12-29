@@ -30,7 +30,7 @@ function install(prefix,key,filePath){
 }
 install('body360','body360','body360.jpg')
 install('bodyAnchors','bodyAnchors','anchors.jpg')
-const quality=$('qualityCategory'),qm=$('qualityMode'),nativeKeys={bottom:'native-Pants.jpg',skirt:'native-Skirts.jpg'},qi=$('qualityImage'),qe=$('qualityEmpty'),qs=$('qualitySummary')
+const quality=$('qualityCategory'),qm=$('qualityMode'),nativeKeys={top:'native-Tops.jpg',outer:'native-Outerwear.jpg',bottom:'native-Pants.jpg',skirt:'native-Skirts.jpg',dress:'native-Dresses.jpg',shoes:'native-Shoes.jpg',bag:'native-Bags.jpg',jewelry:'native-Jewelry.jpg'},qi=$('qualityImage'),qe=$('qualityEmpty'),qs=$('qualitySummary')
 let qRev=0
 async function selectQuality(){
  const token=++qRev,cat=quality.value,mode=qm.value,entry=mode==='native'?nativeKeys[cat]:keys[cat]

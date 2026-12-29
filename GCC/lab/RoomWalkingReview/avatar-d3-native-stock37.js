@@ -28,7 +28,7 @@ async function originalBytes(){return promise??=(async()=>{
 })().catch(e=>{promise=null;throw e})}
 
 const hashBytes=bytes=>{let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619);return (h>>>0).toString(16).padStart(8,'0')}
-function readGLB(raw){
+export function readGLB(raw){
  const v=new DataView(raw)
  if(v.getUint32(0,true)!==0x46546c67||v.getUint32(4,true)!==2||v.getUint32(8,true)!==raw.byteLength)throw Error('Invalid local D3 GLB')
  let json,bin,offset=12
@@ -39,7 +39,7 @@ function readGLB(raw){
  if(!json||!bin||json.extensionsRequired?.length||json.buffers?.length!==1||json.buffers[0].uri||json.nodes.length>80)throw Error('Unsupported private D3 model')
  return {json,bin}
 }
-function accessor(json,bin,id){
+export function accessor(json,bin,id){
  const a=json.accessors[id],bv=json.bufferViews[a.bufferView],type={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],Ctor={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType]
  if(!a||!bv||!type||!Ctor||a.sparse||a.normalized)throw Error('Unsupported D3 accessor')
  const bytes=Ctor.BYTES_PER_ELEMENT,start=(bv.byteOffset||0)+(a.byteOffset||0),stride=bv.byteStride||bytes*type
@@ -69,9 +69,18 @@ function calibrateHeadLighting(material,kind,enabled){
    : kind==='hair'
    ? 'vec3 hairLight=outgoingLight+diffuseColor.rgb*0.34; float softSpec=pow(max(0.0,dot(normal,normalize(vec3(-0.42,0.62,0.63)))),13.0); outgoingLight=hairLight+vec3(0.105*softSpec);'
    : ''
+  // The old UV atlas repeats a thin face-paint seam across the side/back of a bald scalp.
+  // Preserve the front face texture; neutralise only non-facial side/back pixels using
+  // the original atlas's flat skin RGB (255, 200, 173), converted to linear space.
+  if(material.name==='paint.001'&&material.map){
+   shader.vertexShader='varying float d3FaceDepth;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nd3FaceDepth=position.z;');
+   shader.fragmentShader='varying float d3FaceDepth;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(1.0,0.5775804,0.4178851),diffuseColor.rgb,smoothstep(0.085,0.155,d3FaceDepth));');
+  }
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',adjustment+'\n#include <opaque_fragment>')
  }
- material.customProgramCacheKey=()=> 'd3-original-head-light-'+kind
+ material.customProgramCacheKey=()=> 'd3-original-head-light-scalp-'+kind+'-'+material.name
 }
 // Blender's original knit is Wave X, SIN, Scale 13, Bump strength .19/distance .012.
 // glTF cannot store the Blender node graph. This local rib shader is a review approximation;
@@ -85,7 +94,7 @@ function knitReview(material){
  }
  material.customProgramCacheKey=()=> 'd3-source-knit-review.v1'
 }
-async function loadMaster(T){
+export async function loadMaster(T){
  const {json,bin}=readGLB(await originalBytes()),textures=await Promise.all((json.textures||[]).map((_,i)=>makeTexture(T,json,bin,i)))
  const materials=(json.materials||[]).map(m=>{
   const p=m.pbrMetallicRoughness||{},f=p.baseColorFactor||[1,1,1,1],c=new T.Color().setRGB(f[0],f[1],f[2],T.LinearSRGBColorSpace)

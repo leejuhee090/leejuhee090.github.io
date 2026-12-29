@@ -12,7 +12,7 @@ function getShareableCurrent(){
  const garments=context.snapshot.outfit.map(i=>({id:i.id,...(Number.isFinite(i.hemPct)?{hemPct:Math.round(i.hemPct)}:{})}))
  if(garments.some(i=>!result.renderedGarmentIds?.includes(i.id)))return null
  // Sharing transport still restricts the wire vocabulary; no implicit permission or private model uploads.
- return validateSharedAppearance({schema:2,model:V2_ROOM,garments})
+ return validateSharedAppearance({schema:2,model:result.adapter==='studio120-d2-articulated.v1'?result.adapter:V2_ROOM,garments})
 }
 window.__roomAvatarReview={getState:()=>structuredClone(result),selectAdapter:async id=>id===result.adapter,getShareableCurrent}
 async function connect(){
@@ -26,9 +26,9 @@ async function connect(){
   const rig=await buildV2RoomRig(T,context)
   if(!window.__room3d?.installArtRig(rig)){rig.dispose?.();throw Error('Rig unsupported')}
   const actual=window.__room3d.getState().rig
-  result.adapter=actual?.sourceGeometry?V2_NATIVE:V2_ROOM;result.renderedGarmentIds=actual?.garmentIds||[];result.unsupportedGarmentIds=actual?.unsupportedGarmentIds||[]
+  result.adapter=actual?.actualNativeD2?actual.artAdapter:actual?.sourceGeometry?V2_NATIVE:V2_ROOM;result.renderedGarmentIds=actual?.garmentIds||[];result.unsupportedGarmentIds=actual?.unsupportedGarmentIds||[]
   result.status='connected'
-  set('V2 · D3-A 캐릭터',actual?.sourceGeometry?'원본 입체 바디와 선택 머리 · 실제 모델':'원본 얼굴 기반 V2 입체 근사 · 개인 원본 모델은 별도 검수판')
+  set(actual?.actualNativeD2?'V2 · D-2 검수본':'V2 · D3-A 캐릭터',actual?.sourceGeometry?'원본 입체 바디와 선택 머리 · 실제 모델':'원본 얼굴 기반 V2 입체 근사 · 개인 원본 모델은 별도 검수판')
   const review=$('modelReview');review.hidden=false
   const canvas=$('originalAvatar'),p=canvas.getContext('2d');p.drawImage(context.artwork.front,0,0,canvas.width,canvas.height)
   $('modelReviewStatus').textContent=actual?.sourceGeometry?'원본 모델 · '+(actual.hairVariant||'original'):'V2 입체 근사 · 앞/옆/뒤를 검수하세요.'

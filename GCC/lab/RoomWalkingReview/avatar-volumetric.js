@@ -1,4 +1,4 @@
-import {renderWalkingArtwork} from '../../studio120.js?v=46-neck-layer'
+import {renderWalkingArtwork} from '../../studio120.js?v=56-color'
 // Optional Type2 sculpted 3D design review. Never replaces the approved art adapter by default.
 export const VOLUMETRIC_ADAPTER='studio120-type2-volumetric.v1'
 const S=.0022,W=550,H=875,GROUND=811

@@ -8,7 +8,9 @@ export const V2_HAIRS=Object.freeze([
  {id:'bob',name:'턱선 보브',shape:'bob',model:13},
  {id:'short',name:'귀밑 숏컷',shape:'short',model:1},
  {id:'side',name:'사이드 레이어드',shape:'chest',model:52},
- {id:'bald',name:'민머리',shape:'short',model:0}
+ {id:'bald',name:'민머리',shape:'short',model:0},
+ {id:'navel-wave',name:'배꼽까지 긴 웨이브',shape:'waist',model:53},
+ {id:'side-half-up',name:'높은 사이드 반묶음',shape:'waist',model:54}
 ])
 const ids=new Set(V2_HAIRS.map(x=>x.id))
 export const V2_DEFAULT_HAIR='#583932'

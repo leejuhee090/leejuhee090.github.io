@@ -1,6 +1,7 @@
-import {approvedGarmentArt} from './approved-garment-art.js?v=46'
+import {photoFitDisplayLayer} from './photo-fit.js?v=56'
+import {approvedGarmentArt,approvedScarfArt} from './approved-garment-art.js?v=56-sleeves'
 import {validBackSprite} from './rear-garment.js?v=rear1'
-import { garment } from './catalog.js?v=photo38'
+import { garment } from './catalog.js?v=54-layers'
 import { drawFittedGarment } from './fitted-garments.js?v=photo38'
 const croppedItems = new WeakMap()
 // 이미지마다 불투명한 영역을 한 번만 측정한다.
@@ -30,7 +31,7 @@ function inkBounds(image, surface) {
   return bounds
 }
 
-export { categories } from './catalog.js?v=photo38'
+export { categories } from './catalog.js?v=54-layers'
 export const shell = '#413e39'
 export function surface(w, h) {
   const c = document.createElement('canvas')
@@ -103,7 +104,8 @@ export function drawThumb(canvas, source) {
   canvas.height = 228
   canvas.dataset.garments = item?.id || ''
   if (!item) return
-  const fitted = approvedGarmentArt(item) || drawFittedGarment(item, surface) || itemSprite(item)
+  let fitted = approvedGarmentArt(item) || photoFitDisplayLayer(item,itemSprite(item)) || drawFittedGarment(item, surface) || itemSprite(item)
+  if(fitted&&approvedScarfArt(item)){const c=surface(550,875),g=c.getContext('2d');g.drawImage(fitted,0,0);g.drawImage(approvedScarfArt(item),0,0);c.left=0;c.top=0;fitted=c}
   if (fitted) {
     const context = canvas.getContext('2d'),
       b = inkBounds(fitted, surface)

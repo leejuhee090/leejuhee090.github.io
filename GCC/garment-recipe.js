@@ -1,3 +1,4 @@
+import {stylesFor} from './photo-fit-rules.js'
 // Photo upload recipe metadata. Deterministic classification chosen by the wearer.
 // Does not claim automatic photo-to-3D reconstruction.
 export const GARMENT_KINDS=Object.freeze({
@@ -24,6 +25,7 @@ export function normalizeGarmentRecipe(value,category){
  if(fit!==null&&!Object.hasOwn(FITS,fit))return null
  const result={schema:1,category,kind:value.kind}
  if(fit!==null)result.fit=fit
+ if(value.style&&Object.hasOwn(stylesFor(category),value.style))result.style=value.style
  if(category==='outer'&&value.kind==='puffer'){
   if(!Object.hasOwn(PUFFER_QUILTS,value.puffer?.quilt)||!Object.hasOwn(PUFFER_SHAPES,value.puffer?.shape))return null
   result.puffer={quilt:value.puffer.quilt,shape:value.puffer.shape}
@@ -32,5 +34,5 @@ export function normalizeGarmentRecipe(value,category){
 }
 export function recipeTemplateKey(value){
  const r=normalizeGarmentRecipe(value,value?.category)
- return r?[r.category,r.kind,r.puffer?.quilt,r.puffer?.shape,r.fit].filter(Boolean).join(':'):null
+ return r?[r.category,r.kind,r.puffer?.quilt,r.puffer?.shape,r.fit,r.style].filter(Boolean).join(':'):null
 }

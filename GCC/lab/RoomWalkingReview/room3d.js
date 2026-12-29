@@ -355,6 +355,21 @@ function init(){
  $('reset').onclick=resetPawn;$('sample').onclick=()=>buildRoom(SAMPLE);$('camera').onclick=()=>{inspectionAngle=null;view=(view+1)%cameraModes.length}
  $('import').onchange=async e=>{const f=e.target.files[0];if(f){try{if(f.size>200000)throw Error('JSON 파일이 너무 큽니다.');buildRoom(JSON.parse(await f.text()));status.textContent='방 불러오기 완료'}catch(err){alert(err.message)}}e.target.value=''}
  window.__room3d={
+  // Review probe only. Measure actual deformed shoe vertices against the rig floor on demand.
+  soleOffsets:()=>{
+   if(typeof activeRig.soleOffsets==='function')return activeRig.soleOffsets(false)
+   avatar.updateMatrixWorld(true)
+   return (activeRig.ankles||[]).map(node=>{
+    let low=Infinity
+    node.traverse(obj=>{
+     const a=obj.geometry?.attributes?.position
+     if(!a)return
+     const m=obj.matrixWorld.elements
+     for(let i=0;i<a.count;i++)low=Math.min(low,m[1]*a.getX(i)+m[5]*a.getY(i)+m[9]*a.getZ(i)+m[13])
+    })
+    return low-avatar.position.y
+   })
+  },
   getState:()=>({x:avatar.position.x,z:avatar.position.z,rotation:avatar.rotation.y,moving,collision,frames,avatarVisible:avatar.visible,view,
    arms:(activeRig.upperArms??activeRig.arms??[]).map(x=>x.rotation.x),legs:(activeRig.upperLegs??activeRig.legs??[]).map(x=>x.rotation.x),
    knees:(activeRig.lowerLegs??activeRig.knees??[]).map(x=>x.rotation.x),ankles:(activeRig.ankles??[]).map(x=>x.rotation.x),

@@ -153,7 +153,7 @@ def verify(browser):
     assert next(i for i in stored(page,'pixelday.web.v1')['items'] if i['id']=='photo-skirt-5')['hemPct']==150
     page.goto(url + 'admin.html#wardrobe')
     wait('#garmentCards canvas')
-    for name, expected in [('hairCards', 8), ('faceCards', 1), ('garmentCards', len(ids))]:
+    for name, expected in [('hairCards', 10), ('faceCards', 1), ('garmentCards', len(ids))]:
         assert len(check(page,'#'+name+' canvas')) == expected
     check(page, '#skinCards canvas')
     page.select_option('#garmentScope', 'flat')

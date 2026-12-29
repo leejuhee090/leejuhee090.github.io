@@ -1,0 +1,412 @@
+{
+  "photo-top-1": {
+    "color": "#341228",
+    "accentColor": null,
+    "pattern": {
+      "style": "v-knit",
+      "template": "v-knit",
+      "source": "body-fit-3d-template",
+      "color": "#341228"
+    },
+    "source": "registered-photo"
+  },
+  "photo-top-2": {
+    "color": "#0a0c0b",
+    "accentColor": "#b5b0a5",
+    "pattern": {
+      "style": "tie-knit",
+      "template": "tie-knit",
+      "source": "body-fit-3d-layer-composite",
+      "color": "#0a0c0b"
+    },
+    "source": "registered-photo-opencv",
+    "scarfAttachment": "attached"
+  },
+  "photo-top-3": {
+    "color": "#757576",
+    "accentColor": "#eee7db",
+    "pattern": {
+      "style": "deep-v-layered",
+      "template": "deep-v-layered",
+      "source": "body-fit-3d-layer-composite",
+      "color": "#757576"
+    },
+    "source": "registered-photo-opencv",
+    "scarfAttachment": "attached"
+  },
+  "photo-top-4": {
+    "color": "#9e9282",
+    "accentColor": "#efe7da",
+    "pattern": {
+      "style": "puff-knit",
+      "template": "puff-knit",
+      "source": "body-fit-3d-layer-composite",
+      "color": "#9e9282"
+    },
+    "source": "registered-photo-opencv",
+    "scarfAttachment": "attached"
+  },
+  "photo-top-5": {
+    "color": "#b9b6ad",
+    "accentColor": null,
+    "pattern": {
+      "style": "round-knit",
+      "template": "round-knit",
+      "source": "body-fit-3d-template",
+      "color": "#b9b6ad"
+    },
+    "source": "registered-photo"
+  },
+  "photo-outer-1": {
+    "color": "#f7e8d0",
+    "accentColor": null,
+    "pattern": {
+      "style": "fur-high",
+      "template": "fur-high",
+      "source": "body-fit-3d-template",
+      "color": "#f7e8d0"
+    },
+    "source": "registered-photo"
+  },
+  "photo-outer-2": {
+    "color": "#2c2a29",
+    "accentColor": null,
+    "pattern": {
+      "style": "lapel-coat",
+      "template": "lapel-coat",
+      "source": "body-fit-3d-template",
+      "color": "#2c2a29"
+    },
+    "source": "registered-photo"
+  },
+  "photo-outer-3": {
+    "color": "#665837",
+    "accentColor": null,
+    "pattern": {
+      "style": "cardigan",
+      "template": "cardigan",
+      "source": "body-fit-3d-template",
+      "color": "#665837"
+    },
+    "source": "registered-photo"
+  },
+  "photo-outer-4": {
+    "color": "#d8d6d2",
+    "accentColor": null,
+    "pattern": {
+      "style": "belted-high",
+      "template": "belted-high",
+      "source": "body-fit-3d-template",
+      "color": "#d8d6d2"
+    },
+    "source": "registered-photo"
+  },
+  "photo-outer-5": {
+    "color": "#cdcdcf",
+    "accentColor": null,
+    "pattern": {
+      "style": "puffer",
+      "template": "puffer",
+      "source": "body-fit-3d-template",
+      "color": "#cdcdcf"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bottom-1": {
+    "color": "#354757",
+    "accentColor": null,
+    "pattern": {
+      "style": "wide",
+      "template": "wide",
+      "source": "body-coordinate-2d-template",
+      "color": "#354757"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bottom-2": {
+    "color": "#312a2a",
+    "accentColor": null,
+    "pattern": {
+      "style": "crop",
+      "template": "crop",
+      "source": "body-coordinate-2d-template",
+      "color": "#312a2a"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bottom-3": {
+    "color": "#475872",
+    "accentColor": null,
+    "pattern": {
+      "style": "wash-denim",
+      "template": "wash-denim",
+      "source": "body-coordinate-2d-template",
+      "color": "#475872"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bottom-4": {
+    "color": "#343032",
+    "accentColor": null,
+    "pattern": {
+      "style": "culotte",
+      "template": "culotte",
+      "source": "body-coordinate-2d-template",
+      "color": "#343032"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bottom-5": {
+    "color": "#495869",
+    "accentColor": null,
+    "pattern": {
+      "style": "high-denim",
+      "template": "high-denim",
+      "source": "body-coordinate-2d-template",
+      "color": "#495869"
+    },
+    "source": "registered-photo"
+  },
+  "photo-skirt-1": {
+    "color": "#44464d",
+    "accentColor": null,
+    "pattern": {
+      "style": "straight",
+      "template": "straight",
+      "source": "body-coordinate-2d-template",
+      "color": "#44464d"
+    },
+    "source": "registered-photo"
+  },
+  "photo-skirt-2": {
+    "color": "#343336",
+    "accentColor": null,
+    "pattern": {
+      "style": "slit",
+      "template": "slit",
+      "source": "body-coordinate-2d-template",
+      "color": "#343336"
+    },
+    "source": "registered-photo"
+  },
+  "photo-skirt-3": {
+    "color": "#d7cab1",
+    "accentColor": null,
+    "pattern": {
+      "style": "belt",
+      "template": "belt",
+      "source": "body-coordinate-2d-template",
+      "color": "#d7cab1"
+    },
+    "source": "registered-photo"
+  },
+  "photo-skirt-4": {
+    "color": "#0e1019",
+    "accentColor": null,
+    "pattern": {
+      "style": "flare",
+      "template": "flare",
+      "source": "body-coordinate-2d-template",
+      "color": "#0e1019"
+    },
+    "source": "registered-photo"
+  },
+  "photo-skirt-5": {
+    "color": "#d8d6d5",
+    "accentColor": null,
+    "pattern": {
+      "style": "lace",
+      "template": "lace",
+      "source": "body-coordinate-2d-template",
+      "color": "#d8d6d5"
+    },
+    "source": "registered-photo"
+  },
+  "photo-dress-1": {
+    "color": "#c8cccf",
+    "accentColor": null,
+    "pattern": {
+      "style": "button",
+      "template": "button",
+      "source": "body-fit-3d-template",
+      "color": "#c8cccf"
+    },
+    "source": "registered-photo"
+  },
+  "photo-dress-2": {
+    "color": "#262a37",
+    "accentColor": null,
+    "pattern": {
+      "style": "bow",
+      "template": "bow",
+      "source": "body-fit-3d-template",
+      "color": "#262a37"
+    },
+    "source": "registered-photo"
+  },
+  "photo-dress-3": {
+    "color": "#72706f",
+    "accentColor": null,
+    "pattern": {
+      "style": "offshoulder",
+      "template": "offshoulder",
+      "source": "body-fit-3d-template",
+      "color": "#72706f"
+    },
+    "source": "registered-photo"
+  },
+  "photo-dress-4": {
+    "color": "#726f6d",
+    "accentColor": "#0e0e10",
+    "pattern": {
+      "style": "bustier",
+      "template": "bustier",
+      "source": "body-fit-3d-template",
+      "color": "#726f6d"
+    },
+    "source": "registered-photo"
+  },
+  "photo-dress-5": {
+    "color": "#978f88",
+    "accentColor": null,
+    "pattern": {
+      "style": "high",
+      "template": "high",
+      "source": "body-fit-3d-template",
+      "color": "#978f88"
+    },
+    "source": "registered-photo"
+  },
+  "photo-shoes-1": {
+    "color": "#191411",
+    "accentColor": null,
+    "pattern": {
+      "style": "tall",
+      "template": "tall",
+      "source": "body-coordinate-2d-template",
+      "color": "#191411"
+    },
+    "source": "registered-photo"
+  },
+  "photo-shoes-2": {
+    "color": "#31302b",
+    "accentColor": null,
+    "pattern": {
+      "style": "buckle",
+      "template": "buckle",
+      "source": "body-coordinate-2d-template",
+      "color": "#31302b"
+    },
+    "source": "registered-photo"
+  },
+  "photo-shoes-3": {
+    "color": "#988a75",
+    "accentColor": null,
+    "pattern": {
+      "style": "suede",
+      "template": "suede",
+      "source": "body-coordinate-2d-template",
+      "color": "#988a75"
+    },
+    "source": "registered-photo"
+  },
+  "photo-shoes-4": {
+    "color": "#342c2a",
+    "accentColor": null,
+    "pattern": {
+      "style": "flat",
+      "template": "flat",
+      "source": "body-coordinate-2d-template",
+      "color": "#342c2a"
+    },
+    "source": "registered-photo"
+  },
+  "photo-shoes-5": {
+    "color": "#715a4a",
+    "accentColor": null,
+    "pattern": {
+      "style": "gather",
+      "template": "gather",
+      "source": "body-coordinate-2d-template",
+      "color": "#715a4a"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bag-1": {
+    "color": "#282e4c",
+    "accentColor": null,
+    "pattern": {
+      "style": "stripe",
+      "template": "stripe",
+      "source": "body-coordinate-2d-template",
+      "color": "#282e4c"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bag-2": {
+    "color": "#53443c",
+    "accentColor": null,
+    "pattern": {
+      "style": "boston",
+      "template": "boston",
+      "source": "body-coordinate-2d-template",
+      "color": "#53443c"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bag-3": {
+    "color": "#49382e",
+    "accentColor": null,
+    "pattern": {
+      "style": "flap",
+      "template": "flap",
+      "source": "body-coordinate-2d-template",
+      "color": "#49382e"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bag-4": {
+    "color": "#2f0509",
+    "accentColor": null,
+    "pattern": {
+      "style": "soft-flap",
+      "template": "soft-flap",
+      "source": "body-coordinate-2d-template",
+      "color": "#2f0509"
+    },
+    "source": "registered-photo"
+  },
+  "photo-bag-5": {
+    "color": "#36322d",
+    "accentColor": null,
+    "pattern": {
+      "style": "fur",
+      "template": "fur",
+      "source": "body-coordinate-2d-template",
+      "color": "#36322d"
+    },
+    "source": "registered-photo"
+  },
+  "photo-jewelry-1": {
+    "color": "#ac8e72",
+    "accentColor": null,
+    "pattern": {
+      "style": "pendant",
+      "template": "pendant",
+      "source": "body-coordinate-2d-template",
+      "color": "#ac8e72"
+    },
+    "source": "registered-photo"
+  },
+  "photo-jewelry-2": {
+    "color": "#fbfaed",
+    "accentColor": null,
+    "pattern": {
+      "style": "hoop",
+      "template": "hoop",
+      "source": "body-coordinate-2d-template",
+      "color": "#fbfaed"
+    },
+    "source": "registered-photo"
+  }
+}

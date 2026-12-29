@@ -1,1 +1,1 @@
-import './app120.js?v=gcc46-garment-tags';
+import './app120.js?v=gcc72-inner';

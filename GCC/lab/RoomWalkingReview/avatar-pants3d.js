@@ -1,14 +1,15 @@
 // Five exact stock bottom IDs. True volumetric fabric around original source-body anchors.
 // Front silhouette comes from the existing deterministic fitted pattern, not a flat texture plane.
 // Rear absent: standard jeans pockets per product policy; rear depth and pocket placement are review approximations.
+import {validBackSprite,pantsStyle} from '../../rear-garment.js?v=rear1'
 import {drawFittedGarment} from '../../fitted-garments.js?v=photo38'
-import {surface} from '../../art.js?v=46-layered'
+import {surface} from '../../art.js?v=56-color'
 export const PANTS_CONFIG=Object.freeze({
- 'photo-bottom-1':{color:'#3a5566',hem:789,denim:false,style:'banding-wide'},
- 'photo-bottom-2':{color:'#473632',hem:727,denim:false,style:'cropped'},
- 'photo-bottom-3':{color:'#4e657f',hem:783,denim:true,style:'indigo-wide'},
- 'photo-bottom-4':{color:'#34373b',hem:649,denim:false,style:'wrap-culotte'},
- 'photo-bottom-5':{color:'#637992',hem:783,denim:true,style:'midblue-wide'}
+ 'photo-bottom-1':{color:'#354757',hem:789,denim:false,style:'banding-wide'},
+ 'photo-bottom-2':{color:'#312a2a',hem:727,denim:false,style:'cropped'},
+ 'photo-bottom-3':{color:'#475872',hem:783,denim:true,style:'indigo-wide'},
+ 'photo-bottom-4':{color:'#343032',hem:649,denim:false,style:'wrap-culotte'},
+ 'photo-bottom-5':{color:'#495869',hem:783,denim:true,style:'midblue-wide'}
 })
 const S=.23045,XP=.0022/S,clamp=(a,b,v)=>Math.max(a,Math.min(b,v)),xSource=x=>(x-275)*XP
 const anchors=[[551,-2.915],[565,-3.04],[684,-4.10],[760,-4.91],[783,-5.14],[811,-5.42]]
@@ -162,7 +163,7 @@ export function buildPantsGeometry(T,item){
    add(tube(T,pts,.006),stitch,item.id+' front pocket stitch '+sign)
   }
   // No rear photo for these actual stock jeans: standard two 3D rear patch pockets.
-  for(const sign of [-1,1]){
+  if(!validBackSprite(item.backSprite)&&pantsStyle(item)!=='plain')for(const sign of [-1,1]){
    const pts=[[202,595],[252,595],[250,627],[228,641],[205,628]].map(([x,y])=>[sign<0?x:550-x,y])
    const rearRows=[...upper,...legs[sign<0?0:1].filter(r=>r.py>625)]
    add(pocket(T,rearRows,pts,item),fabric,'rear denim patch pocket '+sign)
@@ -181,6 +182,6 @@ export function buildPantsGeometry(T,item){
  }
  let minY=Infinity
  for(const p of parts){p.geometry.computeBoundingBox();minY=Math.min(minY,p.geometry.boundingBox.min.y)}
- return {parts,frontSilhouette:{waistRows:upper.length,legRows:legs.map(r=>r.length),firstY:upper[0].py,lastY:legs[0].at(-1).py,sourcePatternHem:config.hem},rearPolicy:config.denim?'standard two rear pockets; no rear photo supplied':'plain rear; no rear pockets; no rear photo supplied',rearPocketCount:config.denim?2:0,sourceStyle:config.style,minSourceY:minY}
+ return {parts,frontSilhouette:{waistRows:upper.length,legRows:legs.map(r=>r.length),firstY:upper[0].py,lastY:legs[0].at(-1).py,sourcePatternHem:config.hem},rearPolicy:validBackSprite(item.backSprite)?'provided rear photo; no inferred pockets':config.denim&&pantsStyle(item)!=='plain'?'standard two rear pockets; no rear photo supplied':'plain rear; no rear pockets; no rear photo supplied',rearPocketCount:!validBackSprite(item.backSprite)&&config.denim&&pantsStyle(item)!=='plain'?2:0,sourceStyle:config.style,minSourceY:minY}
 }
 export const buildDenimGeometry=buildPantsGeometry

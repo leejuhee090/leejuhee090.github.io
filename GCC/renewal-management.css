@@ -1,16 +1,16 @@
 /* PIXEL DAY renewal — management/catalog/body viewer only, state and media unchanged. */
-:root{--pd-management-paper:#f5f6f3;--pd-management-ink:#242824;--pd-management-sage:#426455;--pd-management-muted:#647268;--pd-management-line:#e0e5df;--pd-management-soft:#edf1eb;--pd-management-shadow:0 10px 32px #273b2c0c,0 1px 3px #273b2c0a}
+:root{--pd-management-paper:#f6f6f6;--pd-management-ink:#272727;--pd-management-sage:#000000;--pd-management-muted:#6e6e6e;--pd-management-line:#e4e4e4;--pd-management-soft:#f0f0f0;--pd-management-shadow:0 10px 32px #3636360c,0 1px 3px #3636360a}
 body.renewal-admin,body.renewal-catalog,body.renewal-body-viewer{background:var(--pd-management-paper);color:var(--pd-management-ink);font:15px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .renewal-admin a,.renewal-catalog a,.renewal-body-viewer a{color:var(--pd-management-sage)}
-.renewal-admin :is(a,button,select,input):focus-visible,.renewal-catalog :is(a,button,select,input):focus-visible,.renewal-body-viewer :is(a,button,select,input):focus-visible{outline:2px solid #426455;outline-offset:3px}
-.renewal-admin .mast,.renewal-catalog .catalog-top{background:#fff;border-bottom:1px solid var(--pd-management-line);box-shadow:0 2px 12px #23392808}
+.renewal-admin :is(a,button,select,input):focus-visible,.renewal-catalog :is(a,button,select,input):focus-visible,.renewal-body-viewer :is(a,button,select,input):focus-visible{outline:2px solid #5c5c5c;outline-offset:3px}
+.renewal-admin .mast,.renewal-catalog .catalog-top{background:#fff;border-bottom:1px solid var(--pd-management-line);box-shadow:0 2px 12px #33333308}
 .renewal-admin .mast{padding:12px max(16px,calc((100% - 1180px)/2));min-height:66px}
-.renewal-admin .mast .brand,.renewal-catalog .brand{font-weight:820;letter-spacing:.08em;color:#243b30}
-.renewal-admin .mast>a:last-child,.renewal-catalog .nav-links a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;background:#edf1eb;border:1px solid #dfe6df;text-decoration:none;color:var(--pd-management-sage);border-radius:13px;font-size:13px;font-weight:700}
+.renewal-admin .mast .brand,.renewal-catalog .brand{font-weight:820;letter-spacing:.08em;color:#353535}
+.renewal-admin .mast>a:last-child,.renewal-catalog .nav-links a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;background:#f0f0f0;border:1px solid #e4e4e4;text-decoration:none;color:var(--pd-management-sage);border-radius:13px;font-size:13px;font-weight:700}
 .renewal-admin main{max-width:1210px;padding:clamp(16px,3vw,32px);gap:18px 22px}
 .renewal-admin main>h1,.renewal-catalog .intro h1{font-size:clamp(27px,4vw,40px);font-weight:790;letter-spacing:-.05em;line-height:1.24;margin-bottom:8px}
 .renewal-admin main>nav{gap:7px;padding:10px;border:1px solid var(--pd-management-line);background:white;border-radius:20px;box-shadow:var(--pd-management-shadow)}
-.renewal-admin main>nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;background:#f6f8f5;color:#48594d;border-radius:12px;border:1px solid transparent;font-size:13px;font-weight:650;word-break:keep-all}
+.renewal-admin main>nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;background:#f7f7f7;color:#555555;border-radius:12px;border:1px solid transparent;font-size:13px;font-weight:650;word-break:keep-all}
 .renewal-admin main>nav a[aria-current=page]{background:var(--pd-management-sage);color:white;border-color:var(--pd-management-sage)}
 .renewal-admin main>section{border:1px solid var(--pd-management-line);background:white;border-radius:24px;box-shadow:var(--pd-management-shadow);padding:clamp(14px,2vw,22px);margin-bottom:12px}
 .renewal-admin h2{font-size:clamp(19px,2.6vw,25px);font-weight:760;letter-spacing:-.034em;color:var(--pd-management-ink)}
@@ -18,43 +18,43 @@ body.renewal-admin,body.renewal-catalog,body.renewal-body-viewer{background:var(
 .renewal-admin .section-head{gap:12px;align-items:flex-start;margin-bottom:15px}
 .renewal-admin .controls{gap:8px;align-items:end}
 .renewal-admin .controls label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--pd-management-muted);font-weight:650;min-width:0}
-.renewal-admin select,.renewal-body-viewer select{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid #dbe4dc;background:#f7f8f5;font:inherit;color:var(--pd-management-ink);max-width:100%}
+.renewal-admin select,.renewal-body-viewer select{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid #e2e2e2;background:#f8f8f8;font:inherit;color:var(--pd-management-ink);max-width:100%}
 .renewal-admin .grid{gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr))}
-.renewal-admin .sample{background:#fff;padding:11px;border:1px solid #e6ebe4;border-radius:18px;box-shadow:0 3px 10px #273b2c07}
+.renewal-admin .sample{background:#fff;padding:11px;border:1px solid #e9e9e9;border-radius:18px;box-shadow:0 3px 10px #36363607}
 .renewal-admin #garmentCards .sample{border-radius:18px}
-.renewal-admin #garmentCards canvas{background:#f4f5f1;border-radius:14px}
+.renewal-admin #garmentCards canvas{background:#f4f4f4;border-radius:14px}
 .renewal-admin .sample strong{font-weight:700;color:var(--pd-management-ink);font-size:13px}
 .renewal-admin .sample small,.renewal-admin #garmentStatus,.renewal-admin .review-muted{color:var(--pd-management-muted);font-size:12px}
-.renewal-admin .review-card{padding:14px;border:1px solid var(--pd-management-line);border-radius:20px;background:#fdfefc;box-shadow:0 3px 13px #273b2c07}
-.renewal-admin .review-card img{border-radius:15px;background:#f5f6f3}
+.renewal-admin .review-card{padding:14px;border:1px solid var(--pd-management-line);border-radius:20px;background:#fefefe;box-shadow:0 3px 13px #36363607}
+.renewal-admin .review-card img{border-radius:15px;background:#f6f6f6}
 .renewal-admin .review-card-head{gap:8px}
 .renewal-admin .review-card-head b{font-size:15px;letter-spacing:-.02em}
-.renewal-admin .review-tag,.renewal-catalog .tag{background:#e9f0e8;color:#456050;border-radius:999px;border:1px solid #e0e9df;font-size:11px;font-weight:650}
-.renewal-admin .review-action,.renewal-admin #body3DLink,.renewal-admin #quality3DLink{min-height:44px;padding:8px 12px;background:#edf1eb;color:var(--pd-management-sage);border:1px solid #dfe6df;border-radius:12px;font-size:13px;font-weight:700}
+.renewal-admin .review-tag,.renewal-catalog .tag{background:#eeeeee;color:#595959;border-radius:999px;border:1px solid #e6e6e6;font-size:11px;font-weight:650}
+.renewal-admin .review-action,.renewal-admin #body3DLink,.renewal-admin #quality3DLink{min-height:44px;padding:8px 12px;background:#f0f0f0;color:var(--pd-management-sage);border:1px solid #e4e4e4;border-radius:12px;font-size:13px;font-weight:700}
 .renewal-admin #body3DLink,.renewal-admin #quality3DLink{background:var(--pd-management-sage);color:#fff;border-color:var(--pd-management-sage)}
-.renewal-admin .review-empty{border-radius:14px;background:#f5f6f3;border-color:#dce3dc;color:var(--pd-management-muted)}
+.renewal-admin .review-empty{border-radius:14px;background:#f6f6f6;border-color:#e1e1e1;color:var(--pd-management-muted)}
 .renewal-catalog .catalog-top{padding:12px max(16px,calc((100% - 1180px)/2))}
 .renewal-catalog .catalog-shell{max-width:1210px;padding:clamp(16px,3vw,32px)}
 .renewal-catalog .intro{max-width:850px}
 .renewal-catalog .intro p{color:var(--pd-management-muted)}
-.renewal-catalog .notice{background:white;color:#506353;border:1px solid var(--pd-management-line);border-radius:18px;padding:15px 18px;box-shadow:var(--pd-management-shadow)}
+.renewal-catalog .notice{background:white;color:#5e5e5e;border:1px solid var(--pd-management-line);border-radius:18px;padding:15px 18px;box-shadow:var(--pd-management-shadow)}
 .renewal-catalog .filters{background:white;border:1px solid var(--pd-management-line);padding:8px;border-radius:18px;gap:6px}
-.renewal-catalog .filters button{min-height:44px;background:#f4f6f3;color:#44594c;border:1px solid transparent;border-radius:12px;font-weight:650}
+.renewal-catalog .filters button{min-height:44px;background:#f5f5f5;color:#545454;border:1px solid transparent;border-radius:12px;font-weight:650}
 .renewal-catalog .filters button[aria-pressed=true]{background:var(--pd-management-sage);color:white;border-color:var(--pd-management-sage)}
 .renewal-catalog .card{border-radius:24px;padding:14px;gap:11px;border-color:var(--pd-management-line);box-shadow:var(--pd-management-shadow)}
-.renewal-catalog .card .visual{background:#f1f3ef;border-radius:17px;border:1px solid #e8ebe6}
+.renewal-catalog .card .visual{background:#f2f2f2;border-radius:17px;border:1px solid #eaeaea}
 .renewal-catalog .card h2{color:var(--pd-management-ink);font-size:18px;letter-spacing:-.035em}
 .renewal-catalog .card p{color:var(--pd-management-muted)}
-.renewal-catalog .card button,.renewal-catalog .card a{border-radius:12px;background:#edf1eb;border:1px solid #dfe6df;color:var(--pd-management-sage);font-weight:650}
+.renewal-catalog .card button,.renewal-catalog .card a{border-radius:12px;background:#f0f0f0;border:1px solid #e4e4e4;color:var(--pd-management-sage);font-weight:650}
 .renewal-catalog .card button[aria-pressed=true]{background:var(--pd-management-sage);border-color:var(--pd-management-sage);color:white}
 .renewal-body-viewer header,.renewal-body-viewer main{max-width:1000px;padding:clamp(14px,3vw,25px)}
 .renewal-body-viewer header{border-bottom:1px solid var(--pd-management-line);gap:8px;flex-wrap:wrap}
-.renewal-body-viewer header a{min-height:44px;display:inline-flex;align-items:center;padding:8px 12px;border-radius:12px;background:#edf1eb;border:1px solid #dfe6df;color:var(--pd-management-sage);font-size:13px;font-weight:700;text-decoration:none}
+.renewal-body-viewer header a{min-height:44px;display:inline-flex;align-items:center;padding:8px 12px;border-radius:12px;background:#f0f0f0;border:1px solid #e4e4e4;color:var(--pd-management-sage);font-size:13px;font-weight:700;text-decoration:none}
 .renewal-body-viewer h1{font-size:clamp(26px,4vw,38px);font-weight:790;letter-spacing:-.05em}
 .renewal-body-viewer p,.renewal-body-viewer .note{color:var(--pd-management-muted)}
 .renewal-body-viewer .panel{padding:clamp(10px,2vw,18px);border-radius:24px;border-color:var(--pd-management-line);background:white;box-shadow:var(--pd-management-shadow)}
-.renewal-body-viewer .stage{border:6px solid #dce2dd;border-radius:20px;box-shadow:0 0 0 1px #c6cfc8,0 0 0 3px #fff,0 8px 22px #364d3820}
-.renewal-body-viewer button{min-height:44px;border-radius:12px;border:1px solid #dce5dc;background:#f5f7f4;color:#3c5546;font-weight:650}
+.renewal-body-viewer .stage{border:6px solid #e0e0e0;border-radius:20px;box-shadow:0 0 0 1px #cdcdcd,0 0 0 3px #fff,0 8px 22px #47474720}
+.renewal-body-viewer button{min-height:44px;border-radius:12px;border:1px solid #e2e2e2;background:#f6f6f6;color:#4f4f4f;font-weight:650}
 .renewal-body-viewer button[aria-pressed=true]{background:var(--pd-management-sage);border-color:var(--pd-management-sage);color:#fff}
 .renewal-body-viewer .controls{gap:8px;min-width:0}
 .renewal-body-viewer .controls label,.renewal-body-viewer label.controls{display:flex;align-items:center;gap:7px;min-height:44px;flex-wrap:wrap;color:var(--pd-management-muted);font-size:13px;min-width:0;max-width:100%}
@@ -65,4 +65,7 @@ body.renewal-admin,body.renewal-catalog,body.renewal-body-viewer{background:var(
 @media(max-width:430px){.renewal-admin main{padding:10px}.renewal-admin main>section{padding:11px}.renewal-admin .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.renewal-admin .sample{padding:8px}.renewal-admin .review-card{padding:10px}.renewal-admin .mast{padding:10px}.renewal-admin .mast>a:last-child,.renewal-catalog .nav-links a{padding:8px 10px;font-size:12px}.renewal-catalog .catalog-shell{padding:15px}.renewal-catalog .catalog-top{padding:10px 15px}.renewal-body-viewer .stage{min-height:300px;height:clamp(300px,52vh,500px)}.renewal-body-viewer main{padding:12px}}
 @media(max-height:500px) and (orientation:landscape){.renewal-body-viewer .stage{min-height:235px;height:70dvh}.renewal-admin main>nav{position:static}}
 .renewal-body-viewer .stage{position:relative}
-.renewal-body-viewer .stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:3px;background:linear-gradient(155deg,#fff,#dbe1dd 26%,#bfc8c4 53%,#f7f8f6 77%,#d5dcd8);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.renewal-body-viewer .stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:3px;background:linear-gradient(155deg,#fff,#dfdfdf 26%,#c6c6c6 53%,#f8f8f8 77%,#dadada);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+
+:root{--pd-management-paper:#fff;--pd-management-ink:#191919;--pd-management-sage:#000;--pd-management-muted:#666;--pd-management-line:#e4e3e2;--pd-management-soft:#f3f3f3}
+.renewal-management button[aria-pressed=true],.renewal-catalog .card button[aria-pressed=true],.renewal-body-viewer button[aria-pressed=true]{background:#000;color:#fff;border-color:#000}

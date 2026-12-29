@@ -1,12 +1,12 @@
 /* Shared presentation for utility pages. No data or permission changes. */
-body { background:#f5f6f3; color:#26352e; font-family: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
-body .privacy { width:min(100% - 32px,820px); margin:32px auto; padding:clamp(20px,4vw,40px); background:white; border:1px solid #dfe5df; border-radius:24px; box-shadow:0 8px 32px #23442f0a; }
-.privacy section { border-top:1px solid #e5eae5;padding:18px 0;line-height:1.75; overflow-wrap:anywhere; }
-.privacy a { color:#3d624f; text-decoration-thickness:1px; }
+body { background:#f6f6f6; color:#313131; font-family: -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+body .privacy { width:min(100% - 32px,820px); margin:32px auto; padding:clamp(20px,4vw,40px); background:white; border:1px solid #e3e3e3; border-radius:24px; box-shadow:0 8px 32px #3b3b3b0a; }
+.privacy section { border-top:1px solid #e9e9e9;padding:18px 0;line-height:1.75; overflow-wrap:anywhere; }
+.privacy a { color:#595959; text-decoration-thickness:1px; }
 .privacy h1 { font-size:clamp(24px,5vw,34px);letter-spacing:-.035em; }
-.privacy h2 { font-size:18px; color:#354e41; }
-button,select,input:not([type=range]):not([type=color]) { border-color:#dbe3dd; border-radius:12px; }
-button { min-height:44px; background:#fff;color:#354e41; }
-button:hover,button[aria-pressed=true],button.active { background:#e7efe9;color:#315544; }
-:focus-visible { outline:3px solid #89ac96; outline-offset:2px; }
+.privacy h2 { font-size:18px; color:#484848; }
+button,select,input:not([type=range]):not([type=color]) { border-color:#e1e1e1; border-radius:12px; }
+button { min-height:44px; background:#fff;color:#484848; }
+button:hover,button[aria-pressed=true],button.active { background:#ededed;color:#4c4c4c; }
+:focus-visible { outline:3px solid #a3a3a3; outline-offset:2px; }
 @media(max-width:480px){ body .privacy{margin:12px auto;padding:20px 16px;border-radius:18px;} }

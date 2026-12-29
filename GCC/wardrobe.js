@@ -1,7 +1,21 @@
-import {setupGarmentTags} from './garment-tags.js?v=46'
-import { lengthControl, adjustable } from './hem.js?v=46-layered'
+import {deepV} from './inner-recommendation.mjs'
+import {createGarmentSegmenter,refinePersonClothing} from './garment-segmentation.mjs'
+import {makeNativeSampler,rgbaHex,rgbaLabel,decodeStillPhoto} from './photo-colors.mjs'
+import {opacityPercent} from './material-opacity.mjs'
+import {setupLiveCamera} from './live-camera.js?v=56'
+import {neckline,splitTank} from './camisole.mjs'
+import {needsInnerConfirmation,measureVNeck,necklineFitFor,OPEN_STYLES} from './neckline-fit.mjs'
+import {estimatePoseAnchors,manualPoseAnchors} from './pose-anchors.js'
+import {suggestNeckShape} from './neck-shape-suggestion.mjs'
+import {proposeLowerExclusion,previewExclusion} from './upper-boundary.mjs'
+import {isLayeredStyle,isBlouseStyle,recommendLayers,splitLayerItems} from './layer-decision.js?v=56'
+import {wearSlot} from './catalog.js?v=54-layers'
+import {scanGarment} from './photo-scan.js?v=53'
+import {drawFaceStudy} from './studio120.js?v=56-color'
+import {setupGarmentTags} from './garment-tags.js?v=54'
+import { lengthControl, adjustable } from './hem.js?v=54-layers'
 import {denimHint,inferBackHemExtra} from './rear-garment.js?v=rear1'
-import { categories, surface, tone } from './art.js?v=46-layered'
+import { categories, surface, tone } from './art.js?v=56-color'
 const $ = (id) => document.getElementById(id)
 let canvas,
   imageCanvas,
@@ -13,7 +27,9 @@ let canvas,
   engineJob,
   currentSprite,
   saving = false
-let fullPhoto, focusStart, backPhoto=null, backPiece=null, backGeneration=0,backLoading=false
+let poseAnchors=null, shoulderPoints=null, tankPoint=null, neckSuggestionCache=null;
+let lowerReview={owner:null,original:null,proposal:null,choice:null,category:null};
+let fullPhoto, focusStart, recognizedClasses=null, stillImage=null, originalSampler=null, nativeRect=null, backPhoto=null, backPiece=null, backGeneration=0,backLoading=false
 function message(text) {
   $('importStatus').textContent = text
 }
@@ -55,10 +71,25 @@ function isolate(candidate, w, h, x, y) {
   }
   return end >= 12 ? out : null
 }
-let hairJob
-// 숨겨진 사진 부위 편집 기능에서만 모델을 불러온다.
+let hairJob, clothingJob
+// Publicly licensed model split into transport-sized parts, reconstructed locally,
+// with exact original bytes and hash. No user photo leaves the device.
+async function loadClothingModel(){
+ const name='./assets/selfie-multiclass-256.tflite';
+ const chunks=await Promise.all([0,1].map(async i=>{
+   const r=await fetch(name+'.part'+i+'.bin');if(!r.ok)throw Error('model');return new Uint8Array(await r.arrayBuffer())
+ }))
+ if(chunks[0].length!==8185919||chunks[1].length!==8185918)throw Error('model length')
+ const all=new Uint8Array(16371837);all.set(chunks[0]);all.set(chunks[1],chunks[0].length)
+ if(globalThis.crypto?.subtle){
+   const digest=await crypto.subtle.digest('SHA-256',all);const hash=Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+   if(hash!=='c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0')throw Error('model checksum')
+ }
+ return all
+}
+// 사용자 선택 시 무료 모델을 로컬에서 불러온다. 외부 추론 없음.
 async function engine(hair = false) {
-  const existing = hair ? hairJob : engineJob
+  const clothing=hair==='clothing', existing = clothing ? clothingJob : hair ? hairJob : engineJob
   if (existing) return existing
   const job = (async () => {
     const resp = await fetch('./assets/segmenter.json')
@@ -74,7 +105,7 @@ async function engine(hair = false) {
     }
     const [sdk, loader, wasm, modelAssetBuffer] = await Promise.all(
       ['sdk', 'loader', 'wasm', 'model'].map((k) =>
-        k === 'model' && hair
+        k === 'model' && clothing ? loadClothingModel() : k === 'model' && hair
           ? fetch('./assets/hair-segmenter.tflite').then(async (r) => {
               if (!r.ok) throw Error('model')
               return new Uint8Array(await r.arrayBuffer())
@@ -103,11 +134,13 @@ async function engine(hair = false) {
       urls.forEach((u) => URL.revokeObjectURL(u))
     }
   })().catch((e) => {
-    if (hair) hairJob = null
+    if(clothing)clothingJob=null
+    else if (hair) hairJob = null
     else engineJob = null
     throw e
   })
-  if (hair) hairJob = job
+  if(clothing)clothingJob=job
+  else if (hair) hairJob = job
   else engineJob = job
   return job
 }
@@ -134,6 +167,17 @@ export async function selectMask(photo, x, y, hair = false) {
   else model.segment(photo, { keypoint: { x: (x + 0.5) / w, y: (y + 0.5) / h } }, receive)
   return result
 }
+export async function personClasses(photo){
+ const model=await engine('clothing'),w=photo.width,h=photo.height
+ let classes
+ model.segment(photo,r=>{
+  const m=r.categoryMask;if(!m)throw Error('clothing mask')
+  const data=m.getAsUint8Array();classes=new Uint8Array(w*h)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)classes[y*w+x]=data[Math.min(m.height-1,Math.floor((y+.5)*m.height/h))*m.width+Math.min(m.width-1,Math.floor((x+.5)*m.width/w))]
+ })
+ return classes
+}
+const garmentSegmenter=createGarmentSegmenter({segment:selectMask})
 function redraw() {
   if (!source) return
   const ctx = canvas.getContext('2d')
@@ -148,6 +192,8 @@ function redraw() {
     }
     ctx.putImageData(overlay, 0, 0)
   }
+  if(poseAnchors){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,w/130);ctx.beginPath();ctx.moveTo(poseAnchors.left.x,poseAnchors.left.y);ctx.lineTo(poseAnchors.right.x,poseAnchors.right.y);ctx.moveTo(poseAnchors.center.x,poseAnchors.center.y);ctx.lineTo(poseAnchors.hip.x,poseAnchors.hip.y);ctx.stroke();for(const v of [poseAnchors.left,poseAnchors.right]){ctx.beginPath();ctx.arc(v.x,v.y,4,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#111';ctx.stroke()}ctx.restore()}
+  if(shoulderPoints?.length){ctx.save();ctx.fillStyle='#fff';ctx.strokeStyle='#000';for(const p of shoulderPoints){ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.restore()}
   if (focusStart) {
     ctx.strokeStyle = '#ffdf7b'
     ctx.lineWidth = 2
@@ -164,8 +210,12 @@ function redraw() {
   }
 }
 function resetResult() {
-  mask = null
+  poseAnchors=null;shoulderPoints=null;tankPoint=null;neckSuggestionCache=null;lowerReview={owner:null,original:null,proposal:null,choice:null,category:null};if($('lowerRegionReview'))$('lowerRegionReview').hidden=true
+  clearTank();mask = null;recognizedClasses=null
   currentSprite = null
+  layerChoice={style:'',mode:null,scarf:null,manualMode:false,manualScarf:false,confirmed:false};if($('layeredChoice'))$('layeredChoice').hidden=true;accentSelecting=false;if($('photoFitBlock'))$('photoFitBlock').hidden=true
+  if($('sourceColorReadout'))$('sourceColorReadout').textContent='';if($('fabricTransparency'))$('fabricTransparency').hidden=true;
+  if($('scanPalette')){$('scanPalette').replaceChildren();$('scanPaletteBlock').hidden=true;$('scanResult').textContent=''}
   $('saveItem').disabled = true
   $('itemOutput').getContext('2d').clearRect(0, 0, 144, 144)
   $('detectedColor').textContent = '옷을 선택하면 표시됩니다.'
@@ -285,7 +335,7 @@ export function itemFromMask(source, mask, { preserveDetails = false } = {}) {
     }
   return { sprite: c.toDataURL('image/png'), color: main, preview: c }
 }
-// 비슷한 색이 연결된 부분을 찾는다. 옷 등록은 AI를 사용하지 않는다.
+// 무료 AI를 사용할 수 없는 상황을 위한 결정론적 색 선택.
 function fabricMask(photo, x, y) {
   const { width: w, height: h, data } = photo,
     candidate = new Uint8Array(w * h)
@@ -338,7 +388,152 @@ function isolatedFabric(photo, mask) {
   p.drawImage(tmp, x0, y0, bw, bh, 0, 0, piece.width, piece.height)
   return piece
 }
-let lengths, garmentTags
+let lengths, garmentTags,fitAppearance,accentSelecting=false
+let materialChoice={blouse:100,scarf:100}
+function showRgba(){
+ if(!currentSprite)return
+ const roles=[['main','대표색',currentSprite.color],['accent','배색',currentSprite.accentColor],['scarf','스카프',currentSprite.scarfColor]]
+ $('sourceColorReadout').textContent=roles.filter(([, ,v])=>v).map(([k,label,v])=>label+' '+v.toUpperCase()+' · '+(currentSprite.colorSamples?.[k]?rgbaLabel(currentSprite.colorSamples[k]):'직접 보정')).join(' / ')
+}
+function applyMeasuredColor(role,rgba){
+ if(!currentSprite||!rgba||rgba[3]===0)return
+ const value=rgbaHex(rgba).toLowerCase();currentSprite.colorSamples={...currentSprite.colorSamples,[role]:rgba}
+ if(role==='main'){currentSprite.color=value;$('photoFitColor').value=value;$('detectedColor').textContent='대표색 '+value.toUpperCase()}
+ else if(role==='accent'){currentSprite.accentColor=value;$('photoFitAccent').value=value;$('photoFitAccentOn').checked=true}
+ else{currentSprite.scarfColor=value;$('photoFitScarfColor').value=value}
+ showRgba()
+}
+function nativeColor(x,y){return originalSampler?.at(x,y,source.width,source.height,nativeRect)||Array.from(source.data.slice((y*source.width+x)*4,(y*source.width+x)*4+4))}
+function nativePalette(m){return originalSampler?.palette(m,source.width,source.height,nativeRect)||[]}
+function materialProps(r){
+ const layered=isLayeredStyle(r?.style),directBlouse=r?.category==='top'&&(r.kind==='shirt'||isBlouseStyle(r.style)),scarf=r?.category==='scarf'&&r.kind==='scarf'
+ return layered?{blouseOpacity:materialChoice.blouse,scarfOpacity:materialChoice.scarf}:directBlouse?{materialOpacity:materialChoice.blouse,...(isBlouseStyle(r.style)?{scarfOpacity:materialChoice.scarf}:{})}:scarf?{materialOpacity:materialChoice.scarf}:{}
+}
+function refreshMaterial(r,item){
+ const layered=isLayeredStyle(r?.style),blouse=r?.category==='top'&&(r.kind==='shirt'||isBlouseStyle(r.style)),scarf=r?.category==='scarf'&&r.kind==='scarf'
+ $('fabricTransparency').hidden=!(item&&(layered||blouse||scarf))
+ $('materialBlouseField').hidden=!(layered||blouse);$('materialScarfField').hidden=!(layered||isBlouseStyle(r?.style)||scarf)
+ for(const type of ['Blouse','Scarf'])for(const radio of $('material'+type+'Choices').querySelectorAll('input'))radio.checked=Number(radio.value)===materialChoice[type.toLowerCase()]
+}
+function setupMaterial(){
+ for(const [type,key] of [['Blouse','blouse'],['Scarf','scarf']])for(const [value,label] of [[100,'불투명'],[80,'살짝 비침'],[55,'많이 비침']]){
+  const wrapper=document.createElement('label'),radio=document.createElement('input'),span=document.createElement('span')
+  wrapper.className='garment-tag';radio.type='radio';radio.name='material-'+key;radio.value=value;radio.checked=value===100;span.className='garment-tag-label';span.textContent=label+' '+value+'%'
+  radio.onchange=()=>{materialChoice[key]=opacityPercent(Number(radio.value));updateFitPreview()}
+  wrapper.append(radio,span);$('material'+type+'Choices').append(wrapper)
+ }
+}
+
+let layerChoice={style:'',mode:null,scarf:null,manualMode:false,manualScarf:false,confirmed:false}
+function renderScanPalette(colors){
+ const list=$('scanPalette');list.replaceChildren();$('scanPaletteBlock').hidden=!colors?.length;const mainTarget=document.querySelector('input[name=scanColorTarget]:not(#scanAccentTarget)');if(mainTarget)mainTarget.checked=true
+ for(const sw of colors||[]){const b=document.createElement('button'),v=hex(sw.rgb);b.type='button';b.className='scanSwatch';b.style.setProperty('--swatch',v);b.textContent=v.toUpperCase();b.setAttribute('aria-label',v+(sw.coverage===0?' · 선택 지점의 원본 색':' '+Math.round(sw.coverage*100)+'% 영역'))
+  b.title=rgbaLabel(sw.rgba||[...sw.rgb,255]);b.onclick=()=>{if(!currentSprite)return;const role=$('scanScarfTarget')?.checked?'scarf':$('scanAccentTarget').checked?'accent':'main';applyMeasuredColor(role,sw.rgba||[...sw.rgb,255]);updateFitPreview()}
+  list.append(b)
+ }
+}
+function refreshLayerPanel(r,item){
+ const style=r?.style||'',layered=isLayeredStyle(style),blouse=isBlouseStyle(style),visible=!!item&&(layered||blouse)
+ $('layeredChoice').hidden=!visible;$('scanScarfOption').hidden=!visible
+ if(!visible)return null
+ if(style!==layerChoice.style)layerChoice={style,mode:null,scarf:null,manualMode:false,manualScarf:false,confirmed:false}
+ $('knitLayerQuestion').hidden=!layered
+ const blouseColor=layered?(currentSprite.accentColor||currentSprite.color):currentSprite.color,scarfColor=currentSprite.scarfColor||blouseColor
+ const recommended=recommendLayers(currentSprite.color,blouseColor,scarfColor)
+ if(!layerChoice.manualMode)layerChoice.mode=layered?recommended.mode:'combined'
+ if(!layerChoice.manualScarf)layerChoice.scarf=recommended.scarf
+ $('layerCombined').checked=layerChoice.mode==='combined';$('layerSeparate').checked=layerChoice.mode==='split'
+ $('scarfAttached').checked=layerChoice.scarf==='attached';$('scarfSeparate').checked=layerChoice.scarf==='separate'
+ $('photoFitScarfColor').value=scarfColor
+ $('layerRecommendation').textContent=layered?(recommended.mode==='split'?'니트와 블라우스 색이 달라 두 벌로 분리하는 것을 추천해요.':'색이 비슷해 한 벌로 등록하는 것을 추천해요.'):'블라우스와 스카프 색을 비교했어요.'
+ $('scarfRecommendation').textContent=recommended.scarf==='attached'?'색이 비슷해 연결된 스카프 블라우스로 추천해요.':'색이 달라 별도 스카프로 추천해요.'
+ $('layerConfirm').hidden=!['deep-v-layered','attached-scarf-v'].includes(style);$('layerConfirm').setAttribute('aria-pressed',layerChoice.confirmed?'true':'false');
+ const count=(layerChoice.mode==='split'?2:1)+(layerChoice.scarf==='separate'?1:0)
+ $('layerCount').textContent='선택한 구성 · '+count+'벌 등록'
+ return {...layerChoice,scarfColor}
+}
+
+let tankSource=null,tankColor=null,tankConsent=null,tankStyle='',tankMeasured=null,tankDepth='auto'
+function clearTank(){
+ if(accentSelecting==='tank')accentSelecting=false
+ tankSource=null;tankColor=null;tankConsent=null;tankPoint=null;tankStyle='';tankMeasured=null;tankDepth='auto'
+ $('tankPanel').hidden=true
+}
+function showTank(r,item){
+ const active=!!item&&needsInnerConfirmation(r)
+ if(!active){clearTank();return}
+ $('tankPanel').hidden=false
+ const off=OPEN_STYLES.has(r.style)
+ if(tankSource!==currentSprite||tankStyle!==(r.style||r.kind)){
+  tankSource=currentSprite;tankStyle=r.style||r.kind;tankConsent=null;tankDepth='auto'
+  const pt=!off?neckline(source,recognizedClasses,item.color):null
+  tankPoint=pt;tankColor=pt?nativeColor(pt.x,pt.y):null
+  tankMeasured=pt?measureVNeck(source,recognizedClasses,item.color,pt,poseAnchors):null
+  if(!pt&&!off){const opening=suggestNeckShape(source,recognizedClasses,item.color,poseAnchors,null);if(opening?.style==='v-knit'&&Number.isFinite(opening.depthRatio))tankMeasured={schema:1,opening:'v',tipY:Math.round(Math.max(454,Math.min(500,460+100*opening.depthRatio))),visiblePx:10,source:'photo',anchorMethod:'shoulder'}}
+  if(pt&&!tankMeasured)tankMeasured={schema:1,opening:'v',tipY:488,visiblePx:10,source:'default'}
+ }
+ $('tankQuestion').hidden=false
+ $('tankTitle').textContent=tankColor?'안에 나시도 있네요! 같이 담을까요?':'안에 나시도 입었나요?'
+ $('tankHint').textContent=tankColor?'배색이나 카라일 수도 있어요. 맞다면 나시와 겉옷을 따로 담아요.':'브이넥이나 어깨가 드러나는 옷은 안에 입은 옷을 먼저 확인해요.'
+ $('tankColorRow').hidden=!tankColor
+ if(tankColor){$('tankColor').textContent=rgbaHex(tankColor).toUpperCase();$('tankChip').style.background=rgbaHex(tankColor)}
+ $('tankYes').setAttribute('aria-pressed',tankConsent==='yes')
+ $('tankNo').setAttribute('aria-pressed',tankConsent==='no')
+ $('tankNo').textContent=r.category==='top'&&r.kind==='knit'?'니트만 저장':'겉옷만 저장'
+ $('tankResult').textContent=tankConsent==='yes'?(tankColor?'나시와 겉옷을 따로 저장해요.':'사진에서 나시 원단의 색을 선택해 주세요.'):tankConsent==='no'?'선택한 옷 한 벌만 저장해요.':'두 가지 중 하나를 골라 주세요.'
+ $('vDepthChoices').hidden=off
+ const f=necklineFitFor(r,tankMeasured,tankDepth)
+ const depthHint=f?.source==='photo'?'사진에서 확인한 브이넥 깊이를 반영했어요.':'필요하면 브이넥 깊이를 골라 주세요.'
+ $('vDepthHint').textContent=depthHint+(tankConsent==='no'&&deepV({...item,garmentRecipe:r,necklineFit:f})?' 목선이 깊어 흰 U넥 티셔츠나 나시를 함께 입기를 추천해요.':'')
+ for(const b of $('vDepthChoices').querySelectorAll('[data-neck-depth]'))b.setAttribute('aria-pressed',b.dataset.neckDepth===tankDepth)
+}
+function showLowerReview(r){
+ const cat=r?.category;
+ if(!currentSprite||!['top','outer'].includes(cat)){if(lowerReview.owner===currentSprite&&lowerReview.original){currentSprite.preview=lowerReview.original;currentSprite.sprite=currentSprite.preview.toDataURL('image/webp',.91)}lowerReview={owner:null,original:null,proposal:null,choice:null,category:null};$('lowerRegionReview').hidden=true;return}
+ if(lowerReview.owner!==currentSprite||lowerReview.category!==cat){
+  const img=currentSprite.preview, g=img.getContext('2d'), raw=g.getImageData(0,0,img.width,img.height),base=[1,3,5].map(i=>parseInt(currentSprite.color.slice(i,i+2),16));
+  lowerReview={owner:currentSprite,original:img,proposal:proposeLowerExclusion(raw,base,cat),choice:null,category:cat}
+ }
+ $('lowerRegionReview').hidden=!lowerReview.proposal
+ if(lowerReview.proposal){$('lowerOnly').setAttribute('aria-pressed',lowerReview.choice==='upper');$('lowerKeep').setAttribute('aria-pressed',lowerReview.choice==='keep');$('lowerStatus').textContent=lowerReview.choice==='upper'?'선택한 상의 원단만 사용해요.':lowerReview.choice==='keep'?'원래 선택한 부분을 그대로 사용해요.':'다른 하의나 배색이 포함됐을 수 있어요. 확인해 주세요.'}
+}
+function applyLowerChoice(choice){
+ if(!lowerReview.proposal||lowerReview.owner!==currentSprite)return;
+ lowerReview.choice=choice;let canvas=lowerReview.original;
+ if(choice==='upper'){
+  const raw=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height),result=previewExclusion(raw,lowerReview.proposal,true),c=surface(canvas.width,canvas.height),g=c.getContext('2d'),im=g.createImageData(canvas.width,canvas.height);im.data.set(result.data);g.putImageData(im,0,0);
+  const crop=surface(c.width,lowerReview.proposal.boundary);crop.getContext('2d').drawImage(c,0,0);canvas=crop;
+ }
+ currentSprite.preview=canvas;currentSprite.sprite=canvas.toDataURL('image/webp',.91);
+ const o=$('itemOutput').getContext('2d');o.clearRect(0,0,144,144);const k=Math.min(136/canvas.width,136/canvas.height);o.drawImage(canvas,(144-canvas.width*k)/2,(144-canvas.height*k)/2,canvas.width*k,canvas.height*k);
+ updateFitPreview();
+}
+function composeSelectedLayers(item,decision,createId){
+ const base=decision?splitLayerItems({...item,scarfColor:decision.scarfColor},decision,createId):[item];
+ if(item.garmentRecipe?.style==='attached-scarf-v'&&tankConsent==='yes'&&tankColor){const i=base.findIndex(row=>row.cat==='top');if(i>=0){const pieces=splitTank(base[i],tankConsent,tankColor,createId);base.splice(i,1,...pieces)}return base}
+ return decision?base:splitTank(item,tankConsent,tankColor,createId);
+}
+function updateFitPreview(){
+ const c=$('photoFitPreview'),r=garmentTags?.read();if(!c)return
+ showLowerReview(r);$('shoulderReview').hidden=!(currentSprite&&r&&['top','outer','dress'].includes(r.category));
+ $('shoulderStatus').textContent=poseAnchors?(poseAnchors.source==='manual'?'선택한 어깨와 밑단 위치를 사용해요.':'사진에서 어깨선을 찾았어요.'):'어깨선이 확실하지 않아요. 필요하면 직접 지정해 주세요.';
+ if(currentSprite&&source&&poseAnchors&&r?.category&&['top','outer','dress'].includes(r.category)){
+   if(neckSuggestionCache?.owner!==currentSprite||neckSuggestionCache?.anchors!==poseAnchors||neckSuggestionCache?.color!==currentSprite.color){const pt=neckline(source,recognizedClasses,currentSprite.color);neckSuggestionCache={owner:currentSprite,anchors:poseAnchors,color:currentSprite.color,result:suggestNeckShape(source,recognizedClasses,currentSprite.color,poseAnchors,pt)}}
+   const suggested=neckSuggestionCache.result;
+   if(suggested){const label={'v-knit':'V넥','crew-neck':'라운드넥','square-neck':'스퀘어넥','offshoulder-top':'오프숄더'}[suggested.style];$('shoulderStatus').textContent+=' '+label+'처럼 보여요. 목선은 선택해 주세요.';}
+ }
+
+
+ const item=currentSprite&&r?{cat:r.category,garmentRecipe:r,color:currentSprite.color,accentColor:currentSprite.accentColor,scarfColor:currentSprite.scarfColor,preview:currentSprite.preview,sleeve:$('sleeveType').value,colorAccuracy:1,...materialProps(r)}:null
+ showTank(r,item)
+ if(item&&needsInnerConfirmation(r))item.necklineFit=necklineFitFor(r,tankMeasured,tankDepth)
+ $('photoFitBlock').hidden=!item;refreshMaterial(r,item);showRgba();if(!item){refreshLayerPanel(r,null);return}
+ if(adjustable(item.cat))item.hemPct=lengths.value()
+ const decision=refreshLayerPanel(r,item)
+ const parts=composeSelectedLayers({...item,name:'미리보기'},decision,()=>undefined)
+ const look=Object.fromEntries(parts.map(row=>[wearSlot(row),{...row,id:undefined,preview:currentSprite.preview}]))
+ drawFaceStudy(c,look,fitAppearance?.())
+}
 // 원본 사진은 유지하고 기장과 소매 설정만 갱신한다.
 function updateSaveState() {
   $('saveItem').disabled = saving || backLoading || !currentSprite || !garmentTags?.read()
@@ -352,6 +547,7 @@ function updateLength(clear = false) {
       ? {
           cat,
           sleeve: $('sleeveType').value,
+          garmentRecipe:garmentTags?.read(),
           color: currentSprite?.color || '#939bad',
           preview: currentSprite?.preview,
         }
@@ -362,7 +558,7 @@ function updateLength(clear = false) {
 }
 
 // 자동 선택과 직접 지정 결과를 같은 형식으로 변환한다.
-function finish(next) {
+function finish(next,point=null) {
   if (!next) {
     message('옷을 찾지 못했어요. 옷 안쪽을 다시 누르거나 윤곽을 직접 지정해 주세요.')
     return
@@ -374,6 +570,15 @@ function finish(next) {
     message('선택 영역이 너무 작아요. 다시 선택해 주세요.')
     redraw()
     return
+  }
+  let measured=nativePalette(mask)
+  if(measured.length){
+    const target=point?nativeColor(...point):null
+    const local=point&&originalSampler?originalSampler.pointPalette(mask,point[0],point[1],source.width,source.height,nativeRect):[]
+    const candidates=local.length?local:measured
+    const chosen=local[0]||(target?candidates.reduce((a,b)=>{const d=q=>q.rgba.slice(0,3).reduce((u,v,k)=>u+(v-target[k])**2,0);return d(a)<=d(b)?a:b}):measured[0])
+    if(!measured.some(c=>rgbaHex(c.rgba)===rgbaHex(chosen.rgba)))measured=[{...chosen,coverage:0},...measured].slice(0,7)
+    currentSprite.color=rgbaHex(chosen.rgba).toLowerCase();currentSprite.colorSamples={main:chosen.rgba}
   }
   currentSprite.preview = isolatedFabric(source, mask)
   currentSprite.sprite = currentSprite.preview.toDataURL('image/webp', 0.91)
@@ -391,8 +596,10 @@ function finish(next) {
     piece.height * k,
   )
   $('detectedColor').textContent = '대표색 ' + currentSprite.color.toUpperCase()
-  updateSaveState()
-  selectionPoints = []
+  $('photoFitColor').value=currentSprite.color;$('photoFitAccent').value='#c6bba8';$('photoFitAccentOn').checked=false
+  updateSaveState();updateFitPreview()
+  if(measured.length){renderScanPalette(measured);$('scanResult').textContent='원본 sRGB 픽셀 · '+measured.length+'개 색 후보'}
+  showRgba();selectionPoints = []
   redraw()
   message(garmentTags?.read()
     ? '선택한 부분을 확인하세요. 필요하면 윤곽을 직접 지정해 주세요.'
@@ -400,6 +607,53 @@ function finish(next) {
 }
 async function pick(x, y) {
   if (!source) return
+  if(shoulderPoints){
+   shoulderPoints.push({x,y});redraw();
+   if(shoulderPoints.length<3){message(shoulderPoints.length===1?'반대쪽 어깨 위치를 눌러 주세요.':'몸통의 밑단 가운데를 눌러 주세요.');return}
+   const p=manualPoseAnchors(shoulderPoints,source.width,source.height);shoulderPoints=null;
+   if(!p){message('어깨와 밑단 위치를 다시 확인해 주세요.');redraw();return}
+   poseAnchors=p;if(tankPoint)tankMeasured=measureVNeck(source,recognizedClasses,currentSprite.color,tankPoint,poseAnchors)??tankMeasured;
+   redraw();updateFitPreview();message('어깨선과 몸통 기준을 반영했어요.');return
+  }
+  if(accentSelecting==='tank'&&currentSprite){
+    const cl=recognizedClasses?.[y*source.width+x],pixel=nativeColor(x,y)
+    if(!pixel[3]||(recognizedClasses&&cl!==4)){message('피부·배경·머리카락을 피해 나시의 원단 안쪽을 선택하세요.');return}
+    tankPoint={x,y};tankColor=pixel;if(!OPEN_STYLES.has(tankStyle))tankMeasured=measureVNeck(source,recognizedClasses,currentSprite.color,{x,y},poseAnchors)??tankMeasured;accentSelecting=false;updateFitPreview();$('tankTitle').focus();return
+  }
+  if(accentSelecting&&currentSprite){
+    const role=accentSelecting===true?'accent':accentSelecting,rgba=nativeColor(x,y);const cl=recognizedClasses?.[y*source.width+x];if(recognizedClasses&&cl!==4&&cl!==5){message('피부나 머리카락 대신 원단 안쪽의 색을 눌러 주세요.');return}if(rgba[3]===0){message('완전히 투명한 픽셀이에요. 원단 안쪽을 다시 눌러 주세요.');return}
+    if(role!=='main'){let fabric;try{let m=fabricMask(source,x,y);if(m&&recognizedClasses){for(let i=0;i<m.length;i++)if(![4,5].includes(recognizedClasses[i]))m[i]=0}if(m?.some(Boolean))fabric=isolatedFabric(source,m).toDataURL('image/webp',.91)}catch{}
+      if(fabric)currentSprite[role+'Sprite']=fabric}
+    applyMeasuredColor(role,rgba);accentSelecting=false;updateFitPreview();message('원본 픽셀 '+rgbaLabel(rgba)+' 선택');return
+  }
+  if(mode==='ai'){
+    const token=++generation;resetResult();redraw();$('scanVisual').hidden=false;message('무료 AI로 옷 영역을 기기 안에서 찾는 중이에요.')
+    let found=null,skinRemoved=false,personFailure=false
+    try{
+      found=(await garmentSegmenter(imageCanvas,x,y))?.mask||null
+      if(token!==generation)return
+      const category=$('itemCategory').value,photoType=document.querySelector('input[name=garmentPhotoType]:checked')?.value||'auto'
+      if(found&&photoType!=='product'&&['top','outer','bottom','skirt','dress','set','scarf','shoes','bag','jewelry','hat','accessory'].includes(category)){
+        let classes=null;try{classes=await personClasses(imageCanvas)}catch{}
+        if(token!==generation)return
+        const refined=refinePersonClothing(found,classes,source.width,source.height,x,y,photoType,['bag','jewelry'].includes(category)?'accessory-only':['scarf','shoes','hat','accessory'].includes(category))
+        found=refined.mask;skinRemoved=refined.person;if(refined.person&&found)recognizedClasses=classes;personFailure=!found&&refined.person||!classes&&photoType==='wearing';if(personFailure)found=null
+        poseAnchors=null;if(refined.person&&found&&['top','outer','dress'].includes(category)){try{poseAnchors=await estimatePoseAnchors(imageCanvas)}catch{}if(token!==generation)return}
+      }
+    }catch{}
+    if(token!==generation)return
+    $('scanVisual').hidden=true
+    if(!found){message(personFailure?'착용 사진에서 옷과 피부를 확실히 분리하지 못했어요. 윤곽을 직접 지정해 주세요.':'무료 AI가 옷 영역을 찾지 못했어요. 비슷한 색 선택 또는 정밀 스캔으로 진행해 주세요.');return}
+    finish(found,[x,y]);$('scanResult').textContent='무료 AI 옷 영역 · '+(skinRemoved?'피부·머리카락 제외 · ':'')+'원본 sRGB 색상';message('선택한 옷 영역을 확인하고 실제 색 후보를 고르세요.');return
+  }
+  if(mode==='scan'){
+    if(!focusStart){focusStart=[x,y];redraw();message('옷을 포함하는 반대쪽 모서리를 눌러 주세요.');return}
+    const [sx,sy]=focusStart;focusStart=null;const rect={x:Math.min(sx,x),y:Math.min(sy,y),w:Math.abs(x-sx),h:Math.abs(y-sy)};if(rect.w<12||rect.h<12){message('스캔 영역이 너무 작아요.');return}
+    const token=++generation;$('scanVisual').hidden=false;message('옷의 경계와 색상을 기기에서 스캔하는 중이에요.');
+    const result=await scanGarment(source,rect);if(token!==generation){$('scanVisual').hidden=true;return}$('scanVisual').hidden=true;
+    if(!result.ok){message('정밀 스캔에서 옷을 찾지 못했어요. 색 영역 선택 또는 윤곽 직접 지정을 사용하세요.');return}
+    finish(result.mask);$('scanResult').textContent='OpenCV 정밀 스캔 · 원본 sRGB 픽셀';message('스캔 결과를 확인하세요. 감지한 색 중 대표색과 배색을 고를 수 있어요.');return
+  }
   if (mode === 'focus') {
     if (!focusStart) {
       focusStart = [x, y]
@@ -431,6 +685,7 @@ async function pick(x, y) {
         crop.width,
         crop.height,
       )
+    if(nativeRect){const r=nativeRect;nativeRect={x:r.x+Math.min(x,firstX)*r.w/imageCanvas.width,y:r.y+Math.min(y,firstY)*r.h/imageCanvas.height,w:width*r.w/imageCanvas.width,h:height*r.h/imageCanvas.height}}
     showPhoto(crop)
     $('undoFocus').hidden = false
     setMode('auto')
@@ -449,7 +704,7 @@ async function pick(x, y) {
   message('사진에서 이어지는 색 영역을 찾고 있어요.')
   try {
     const result = fabricMask(source, x, y)
-    if (token === generation) finish(result)
+    if (token === generation) finish(result,[x,y])
   } catch {
     if (token === generation) {
       setMode('trace')
@@ -467,10 +722,12 @@ function setMode(next) {
   $('closeOutline').hidden = next !== 'trace'
   $('closeOutline').disabled = true
   $('autoPick').setAttribute('aria-pressed', String(next === 'auto'))
+  $('aiPick').setAttribute('aria-pressed',String(next==='ai'))
   $('tracePick').setAttribute('aria-pressed', String(next === 'trace'))
+  $('scanPick').setAttribute('aria-pressed',String(next==='scan'));$('scanVisual').hidden=true;
   redraw()
   message(
-    next === 'focus'
+    next === 'ai' ? '옷 안쪽을 누르면 무료 AI가 영역을 찾습니다. 사진은 서버로 전송하지 않아요.' : next === 'scan' ? '옷 전체가 들어가도록 영역의 첫 모서리를 선택하세요.' : next === 'focus'
       ? '원하는 물건이 들어갈 사각형의 첫 번째 모서리를 눌러 주세요.'
       : next === 'auto'
         ? '사진 속 옷 안쪽을 눌러 주세요.'
@@ -488,17 +745,17 @@ function showPhoto(photo) {
 async function chooseFile(file) {
   if (!file) return
   const token = ++generation
-  const url = URL.createObjectURL(file)
+  stillImage?.close?.();stillImage=null;originalSampler=null;nativeRect=null
   source = null
   selectionPoints = []
   resetResult()
   $('photoWork').hidden = true
   message('사진을 여는 중이에요.')
   try {
-    const image = new Image()
-    image.src = url
-    await image.decode()
-    if (token !== generation) return
+    const image=await decodeStillPhoto(file)
+    if (token !== generation){image.close?.();return}
+    stillImage=image
+    originalSampler=makeNativeSampler(image);nativeRect=originalSampler.full;materialChoice={blouse:100,scarf:100}
     const k = Math.min(1, 600 / Math.max(image.width, image.height))
     canvas.width = Math.max(1, Math.round(image.width * k))
     canvas.height = Math.max(1, Math.round(image.height * k))
@@ -513,11 +770,9 @@ async function chooseFile(file) {
     $('undoFocus').hidden = true
     $('photoWork').hidden = false
     $('itemName').value = ''
-    setMode('auto')
+    setMode('ai')
   } catch {
     if (token === generation) message('이 사진을 열 수 없어요. JPEG, PNG 또는 WebP 사진을 선택해 주세요.')
-  } finally {
-    URL.revokeObjectURL(url)
   }
 }
 // Optional independent back photo. No AI; crop selected connected fabric locally.
@@ -581,6 +836,32 @@ async function chooseBackFile(file){
 }
 // 카메라와 앨범 사진을 같은 경로로 등록한다.
 export function setupImport(onSave, read) {
+ window.addEventListener('pixelday:d2preview',()=>{if($('importDialog')?.open&&currentSprite)updateFitPreview()})
+  fitAppearance=read
+  setupMaterial()
+  setupLiveCamera({dialog:$('importDialog'),onCapture:chooseFile})
+  $('layerConfirm').onclick=()=>{layerChoice.confirmed=true;updateFitPreview()}
+  $('layerCombined').onclick=()=>{layerChoice.confirmed=true}
+  $('layerSeparate').onclick=()=>{layerChoice.confirmed=true}
+  $('layerCombined').onchange=()=>{layerChoice.mode='combined';layerChoice.manualMode=true;updateFitPreview()}
+  $('layerSeparate').onchange=()=>{layerChoice.mode='split';layerChoice.manualMode=true;updateFitPreview()}
+  $('scarfAttached').onclick=()=>{layerChoice.confirmed=true}
+  $('scarfSeparate').onclick=()=>{layerChoice.confirmed=true}
+  $('scarfAttached').onchange=()=>{layerChoice.scarf='attached';layerChoice.manualScarf=true;updateFitPreview()}
+  $('scarfSeparate').onchange=()=>{layerChoice.scarf='separate';layerChoice.manualScarf=true;updateFitPreview()}
+  $('photoFitScarfColor').oninput=e=>{if(currentSprite){currentSprite.scarfColor=e.target.value;delete currentSprite.colorSamples?.scarf;updateFitPreview()}}
+  $('scarfPick').onclick=()=>{if(currentSprite){accentSelecting='scarf';message('사진에서 스카프 색을 눌러 주세요.')}}
+  $('photoFitColor').oninput=e=>{if(currentSprite){currentSprite.color=e.target.value;delete currentSprite.colorSamples?.main;$('detectedColor').textContent='대표색 '+currentSprite.color.toUpperCase();updateFitPreview()}}
+  $('photoFitAccentOn').onchange=e=>{if(currentSprite){currentSprite.accentColor=e.target.checked?$('photoFitAccent').value:undefined;if(!e.target.checked)delete currentSprite.colorSamples?.accent;updateFitPreview()}}
+  $('photoFitAccent').oninput=e=>{if(currentSprite){$('photoFitAccentOn').checked=true;currentSprite.accentColor=e.target.value;delete currentSprite.colorSamples?.accent;updateFitPreview()}}
+  $('lowerOnly').onclick=()=>applyLowerChoice('upper')
+  $('lowerKeep').onclick=()=>applyLowerChoice('keep')
+  $('shoulderPick').onclick=()=>{shoulderPoints=[];accentSelecting=false;message('사진의 왼쪽 어깨에서 시작해 주세요.');$('photoCanvas').scrollIntoView({block:'center'})}
+  $('tankPick').onclick=()=>{accentSelecting='tank';message('사진에서 안에 입은 나시의 색을 눌러 주세요.');$('photoCanvas').scrollIntoView({block:'center'})}
+  for(const [id,value] of [['tankYes','yes'],['tankNo','no']])$(id).onclick=()=>{tankConsent=value;accentSelecting=false;updateFitPreview();if(value==='yes'&&!tankColor)$('tankPick').focus()}
+  for(const b of $('vDepthChoices').querySelectorAll('[data-neck-depth]'))b.onclick=()=>{tankDepth=b.dataset.neckDepth;updateFitPreview()}
+  $('accentPick').onclick=()=>{if(currentSprite){accentSelecting='accent';message('사진에서 배색 부분을 한 번 눌러 주세요.')}}
+  $('mainColorPick').onclick=()=>{if(currentSprite){accentSelecting='main';message('원본 사진에서 원하는 색의 픽셀을 눌러 주세요.')}}
   lengths = lengthControl($('importLength'), read)
   $('openBackPhoto').onclick=()=>$('backPhotoFile').click()
   $('removeBackPhoto').onclick=clearBackPhoto
@@ -601,10 +882,10 @@ export function setupImport(onSave, read) {
     previousCategory=state.category;previousKind=state.kind
     $('sleeveType').disabled=state.kind==='puffer'
     if(state.kind==='puffer')$('sleeveType').value=state.shape==='vest'?'none':'long'
-    updateLength(changed);updateSaveState()
+    updateLength(changed);updateSaveState();updateFitPreview()
     if(currentSprite)message(recipe?'선택한 특징과 옷 영역을 확인하고 저장하세요.':'옷 종류와 세부 특징을 선택해 주세요.')
   }})
-  $('sleeveType').onchange = () => updateLength()
+  $('sleeveType').onchange = () => {updateLength();updateFitPreview()}
   for (const id of ['camera', 'album'])
     $(id).onchange = (e) => {
       chooseFile(e.target.files[0])
@@ -642,12 +923,15 @@ export function setupImport(onSave, read) {
     }
   }
   $('focusPick').onclick = () => setMode('focus')
+  $('scanPick').onclick=()=>setMode('scan')
   $('undoFocus').onclick = () => {
     if (!fullPhoto) return
-    showPhoto(fullPhoto)
+    nativeRect=originalSampler?.full;showPhoto(fullPhoto)
     $('undoFocus').hidden = true
     setMode('auto')
   }
+  document.querySelectorAll('input[name=garmentPhotoType]').forEach(input=>input.onchange=()=>{if(source)setMode('ai')})
+  $('aiPick').onclick = () => setMode('ai')
   $('autoPick').onclick = () => setMode('auto')
   $('tracePick').onclick = () => setMode('trace')
   $('closeOutline').onclick = () => {
@@ -664,16 +948,22 @@ export function setupImport(onSave, read) {
   }
   $('saveItem').onclick = async () => {
     if (!currentSprite || $('saveItem').disabled || saving) return
+    if(!$('lowerRegionReview').hidden&&!lowerReview.choice){$('lowerStatus').textContent='겉옷만 남길지 먼저 확인해 주세요.';$('lowerOnly').focus();return}
+    if(!$('tankPanel').hidden&&(!tankConsent||tankConsent==='yes'&&!tankColor)){$('tankResult').textContent=tankConsent==='yes'?'사진에서 나시 원단의 색을 선택해 주세요.':'안에 입은 옷이 있는지 먼저 확인해 주세요.';(tankConsent==='yes'?$('tankPick'):$('tankTitle')).focus();return}
     saving = true
     updateSaveState()
     const cat = $('itemCategory').value, recipe=garmentTags.read()
     if(!recipe){saving=false;updateSaveState();return}
+    if(['deep-v-layered','attached-scarf-v'].includes(recipe.style)&&!layerChoice.confirmed){saving=false;updateSaveState();$('layerConfirm').focus();message('안에 입은 옷 구성을 먼저 확인해 주세요.');return}
     const item = {
       garmentRecipe:recipe,
+      ...(needsInnerConfirmation(recipe)?{necklineFit:necklineFitFor(recipe,tankMeasured,tankDepth)}:{}),
       id: crypto.randomUUID(),
       cat,
       name: $('itemName').value.trim() || '내 ' + categories[cat],
       color: currentSprite.color,
+      colorAccuracy:1,...materialProps(recipe),...(currentSprite.colorSamples?{colorSamples:currentSprite.colorSamples}:{}),
+      ...(currentSprite.accentColor?{accentColor:currentSprite.accentColor}:{}),
       sprite: currentSprite.sprite,
     }
     if (adjustable(cat)) item.hemPct = lengths.value()
@@ -699,7 +989,10 @@ export function setupImport(onSave, read) {
       item.photo = photo.toDataURL('image/webp', 0.76)
     }
     try {
-      await onSave(item)
+      const decision=refreshLayerPanel(recipe,item)
+      if(decision){item.scarfColor=decision.scarfColor;item.accentSprite=currentSprite.accentSprite;item.scarfSprite=currentSprite.scarfSprite;await onSave(composeSelectedLayers(item,decision,()=>crypto.randomUUID()))}
+      else if(tankConsent==='yes'&&tankColor)await onSave(splitTank(item,tankConsent,tankColor,()=>crypto.randomUUID()))
+      else await onSave(item)
     } finally {
       saving = false
       updateSaveState()
@@ -709,14 +1002,14 @@ export function setupImport(onSave, read) {
     generation++
     source = null
     imageCanvas = null
-    fullPhoto = null
+    fullPhoto = null;stillImage?.close?.();stillImage=null;originalSampler=null;nativeRect=null;materialChoice={blouse:100,scarf:100}
     clearBackPhoto()
     $('pantsRearStyle').value='auto'
-    garmentTags.reset();previousKind='';previousCategory='';$('sleeveType').disabled=false
+    document.querySelector('input[name=garmentPhotoType][value=auto]').checked=true;garmentTags.reset();previousKind='';previousCategory='';$('sleeveType').disabled=false
     lengths.show(null)
     focusStart = null
     selectionPoints = []
-    currentSprite = null
+    currentSprite = null;layerChoice={style:'',mode:null,scarf:null,manualMode:false,manualScarf:false,confirmed:false};$('layeredChoice').hidden=true
     mask = null
     canvas.width = 1
     canvas.height = 1

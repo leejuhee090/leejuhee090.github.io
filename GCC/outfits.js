@@ -1,4 +1,4 @@
-import { garment, isUpload, outfitForDisplay } from './catalog.js?v=photo38'
+import { garment, isUpload, outfitForDisplay, wearSlot } from './catalog.js?v=54-layers'
 import { planOutfits } from './planner.js?v=photo38'
 
 // 상품명과 표시 순서가 달라도 동일한 조합을 구별한다.
@@ -7,11 +7,12 @@ export const lookKey = (look) =>
     .map((i) => i.id)
     .sort()
     .join('|')
-const byCategory = (items) => Object.fromEntries(items.map((i) => [i.cat, i]))
+const byCategory = (items) => Object.fromEntries(items.map((i) => [wearSlot(i), i]))
 
 // 동시에 입지 못하는 종류만 교체한다.
 const conflicts = {
   top: ['dress', 'set'],
+  inner: [],
   bottom: ['skirt', 'dress', 'set'],
   skirt: ['bottom', 'dress', 'set'],
   dress: ['top', 'bottom', 'skirt', 'set'],
@@ -21,11 +22,11 @@ function dropConflicts(target, cat) {
   for (const key of conflicts[cat] || []) delete target[key]
 }
 export function wearItem(state, item) {
-  dropConflicts(state.worn, item.cat)
+  const slot=wearSlot(item);dropConflicts(state.worn, slot)
   // An explicitly selected outer layer remains when changing the inner garment.
   // An automatic recommendation is still replaced by resolveOutfit when no outer was chosen.
-  if (state.hiddenSlots) delete state.hiddenSlots[item.cat]
-  state.worn[item.cat] = item.id
+  if (state.hiddenSlots) delete state.hiddenSlots[slot]
+  state.worn[slot] = item.id
 }
 
 // 저장 코디 미리보기에는 자동 추천을 섞지 않는다.
@@ -36,6 +37,14 @@ export function resolveOutfit(state, preview, plan) {
     chosen = state.worn
   for (const key of Object.keys(hidden)) delete outfit[key]
   if ((chosen.top || chosen.dress || chosen.set) && !chosen.outer) delete outfit.outer
+  if(chosen.inner&&!chosen.top&&!chosen.dress&&!chosen.set){
+    delete outfit.top;delete outfit.dress;delete outfit.set
+    if(!chosen.outer)delete outfit.outer
+    if(!outfit.bottom&&!outfit.skirt&&!hidden.bottom&&!hidden.skirt){
+      const match=[...plan.owned,...plan.samplePool].find(i=>i.cat==='bottom')
+      if(match)outfit.bottom=match
+    }
+  }
   // 원피스에서 분리형으로 바꿀 때는 실제 옷장 안에서만 짝을 찾는다.
   if (outfit.dress || outfit.set) {
     const pool = [...plan.owned, ...plan.samplePool]
@@ -48,7 +57,7 @@ export function resolveOutfit(state, preview, plan) {
   }
   for (const [cat, id] of Object.entries(chosen)) {
     const item = garment(state.items.find((entry) => entry.id === id))
-    if (!item || item.cat !== cat) continue
+    if (!item || wearSlot(item) !== cat) continue
     dropConflicts(outfit, cat)
     outfit[cat] = item
   }
@@ -64,7 +73,7 @@ export function dailyLooks(items, weather) {
     .filter((i) => i.ownership !== 'wishlist')
     .map(garment)
     .filter(Boolean)
-  const owned = available.filter(isUpload)
+  const owned = available.filter(i=>isUpload(i)&&wearSlot(i)!=='inner')
   const samplePool = available.filter((item) => {
     if (isUpload(item)) return false
     if (weather.feel >= 26) return item.climate === 'light' && item.cat !== 'outer'

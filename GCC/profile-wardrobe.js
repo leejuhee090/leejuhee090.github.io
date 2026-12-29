@@ -1,12 +1,13 @@
 import {normalizeV2Appearance} from './v2-hair.js'
 import {
   garment,
+  wearSlot,
   catalogRows,
   EXPECTED_COUNT,
   PHOTO_VERSION,
   CURRENT_VERSION,
   outfitForDisplay,
-} from './catalog.js?v=photo38'
+} from './catalog.js?v=54-layers'
 
 // 한 벌이라도 구형이면 원래 조합을 복원할 수 없으므로 제외한다.
 function currentRecord(record) {
@@ -36,7 +37,7 @@ export function cleanProfile(state, restore = false) {
   state.items = [...items.values()]
   delete state.zigzag37
   // 삭제한 옷의 착용 상태가 남으면 추천 옷이 가려진다.
-  const worn = Object.entries(state.worn || {}).filter(([cat, id]) => items.get(id)?.cat === cat)
+  const worn = Object.entries(state.worn || {}).filter(([cat, id]) => wearSlot(items.get(id)) === cat)
   if (!state.photoWardrobe || worn.length !== Object.keys(state.worn || {}).length) state.hiddenSlots = {}
   state.worn = Object.fromEntries(worn)
   state.favorites = (state.favorites || []).map(currentRecord).filter(Boolean)

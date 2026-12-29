@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {normalizeGarmentRecipe,recipeTemplateKey,GARMENT_KINDS,FIT_CATEGORIES} from '../garment-recipe.js'
-import {categories} from '../catalog.js?v=photo38'
+import {categories} from '../catalog.js?v=54-layers'
 const puffer={schema:1,category:'outer',kind:'puffer',fit:'oversized',puffer:{quilt:'diamond',shape:'long'}}
 test('all existing categories have type choices',()=>assert.deepEqual(Object.keys(GARMENT_KINDS).sort(),Object.keys(categories).sort()))
 test('puffer requires selected shape and quilt',()=>{assert.equal(normalizeGarmentRecipe({...puffer,puffer:{quilt:'diamond'}},'outer'),null);assert.equal(normalizeGarmentRecipe({...puffer,puffer:{shape:'long'}},'outer'),null);assert.deepEqual(normalizeGarmentRecipe(puffer,'outer'),puffer)})

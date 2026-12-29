@@ -6,7 +6,7 @@
 .measureDialog .measureResults { margin: 8px 0 16px; }
 .measureDialog .measureTable { border-collapse: collapse; width: 100%; margin: 12px 0; table-layout: fixed; font-size: 12px; }
 .measureDialog .measureTable th,.measureDialog .measureTable td { overflow-wrap: anywhere; text-align: left; padding: 8px 5px; border-bottom: 1px solid var(--line,#ddd); }
-.measureDialog .measureTable thead th { background: #eff4ed; }
+.measureDialog .measureTable thead th { background: #f2f2f2; }
 .measureDialog .measureTable tbody th { font-weight: 600; }
 .measureDialog .hint:empty { display: none; }
 .measureDialog button { min-height: 44px; }

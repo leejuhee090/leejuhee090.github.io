@@ -1,4 +1,4 @@
-import { surface } from './art.js?v=46-layered'
+import { surface } from './art.js?v=56-color'
 import { itemFromMask, selectMask } from './wardrobe.js?v=photo38'
 
 export function setupPhotoParts({ preview, save, saveHair }) {

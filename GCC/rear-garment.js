@@ -11,6 +11,7 @@ export function pantsStyle(item){
 }
 export function rearPlan(item){
  if(!item)return null
+ if(item.estimatedPattern&&item.garmentRecipe?.style==='camisole')return {source:'estimated',rule:'camisole',extra:0,frontHem:null,rearHem:null}
  const photo=validBackSprite(item.backSprite)
  const category=item.cat
  const hem=['skirt','dress'].includes(category)?Math.round(hemY(sampleLength(item))):null

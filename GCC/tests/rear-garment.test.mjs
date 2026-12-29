@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {rearPlan,pantsStyle,validBackSprite,inferBackHemExtra} from '../rear-garment.js'
-import {installCatalog} from '../catalog.js?v=photo38'
+import {installCatalog} from '../catalog.js?v=54-layers'
 const stock=installCatalog(JSON.parse(readFileSync(new URL('../assets/test-garments.json',import.meta.url))))
 const photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV9sAAAAASUVORK5CYII='
 test('37 catalogue items all have deterministic rear rules; denim only gets pockets',()=>{

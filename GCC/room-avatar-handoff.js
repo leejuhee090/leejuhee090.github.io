@@ -15,9 +15,9 @@ export function roomAvatarSnapshot(appearance,outfit,profileKey) {
   const face=appearance.face||{},hair=appearance.hair||{}
   const selected=[]
   for(const [slot,garment] of Object.entries(outfit||{})) {
-    if(!CATS.has(slot)||garment?.cat!==slot||typeof garment.id!=='string'||!garment.id||garment.id.length>100)continue
+    if(!(CATS.has(slot)||slot==='inner')||(slot==='inner'?garment?.cat!=='top'||garment?.layerRole!=='inner':garment?.cat!==slot)||typeof garment.id!=='string'||!garment.id||garment.id.length>100)continue
     const name=typeof garment.name==='string'?garment.name.slice(0,80):''
-    selected.push(compact({id:garment.id,cat:slot,name,color:color(garment.color),
+    selected.push(compact({id:garment.id,cat:garment.cat,slot:slot==='inner'?'inner':undefined,name,color:color(garment.color),
       sleeve:pick(garment.sleeve,['none','short','long','three-quarter']),
       hemPct:Number.isFinite(garment.hemPct)?Math.max(0,Math.min(250,garment.hemPct)):undefined}))
   }

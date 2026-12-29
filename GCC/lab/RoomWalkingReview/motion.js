@@ -162,6 +162,7 @@ export function validateRig(rig){
 // shape/material. Joint rest transforms stay intact (including clothing).
 // Expected left/right arrays; missing knee/ankle pivots gracefully use hip swing.
 export function createPoseBinder(rig){
+ if(typeof rig.poseBinder==='function')return rig.poseBinder;
  const arms=rig.upperArms??rig.arms??[],elbows=rig.forearms??rig.elbows??[]
  const legs=rig.upperLegs??rig.legs??[],knees=rig.lowerLegs??rig.knees??[],ankles=rig.ankles??[]
  const head=rig.head,hips=rig.hips,torso=rig.torsoRoot,body=rig.body

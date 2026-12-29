@@ -1,16 +1,16 @@
 // Stock fitted tops/outerwear: joined torso and tapered sleeves, no AI or arbitrary photo reconstruction.
 import {drawFittedGarment} from '../../fitted-garments.js?v=photo38'
-import {surface} from '../../art.js?v=46-layered'
+import {surface} from '../../art.js?v=56-color'
 export const TOP_CONFIG=Object.freeze({
- 'photo-top-1':{color:'#652342',hem:593,style:'v-neck-pearl-knit',neck:'v',depth:-2.06,fit:.05},
- 'photo-top-2':{color:'#212221',hem:593,style:'tie-layered-knit',neck:'round',layer:'#b5aa9c',fit:.035},
- 'photo-top-3':{color:'#717b88',hem:581,style:'deep-v-knit',neck:'v',depth:-2.27,layer:'#e1dac7',fit:.04},
- 'photo-top-4':{color:'#b4a99a',hem:593,style:'puff-layered-knit',neck:'round',layer:'#ece3d7',fit:.055},
- 'photo-top-5':{color:'#ded5bb',hem:593,style:'ivory-v-knit',neck:'v',depth:-2.06,layer:'#452731',fit:.045},
- 'photo-outer-1':{color:'#ddd0af',hem:669,style:'fur-high-neck',neck:'high',fit:.13},
- 'photo-outer-2':{color:'#392e2b',hem:680,style:'button-coat',neck:'v',depth:-2.62,fit:.16},
- 'photo-outer-4':{color:'#e4d8c4',hem:646,style:'belted-high-neck',neck:'high',fit:.12},
- 'photo-outer-5':{color:'#c5d2dd',hem:628,style:'hooded-puffer',neck:'high',fit:.19},
+ 'photo-top-1':{color:'#341228',hem:593,style:'v-neck-pearl-knit',neck:'v',depth:-2.06,fit:.05},
+ 'photo-top-2':{color:'#0a0c0b',hem:593,style:'tie-layered-knit',neck:'round',layer:'#b5b0a5',fit:.035},
+ 'photo-top-3':{color:'#757576',hem:581,style:'deep-v-knit',neck:'v',depth:-2.27,layer:'#eee7db',fit:.04},
+ 'photo-top-4':{color:'#9e9282',hem:593,style:'puff-layered-knit',neck:'round',layer:'#efe7da',fit:.055},
+ 'photo-top-5':{color:'#b9b6ad',hem:593,style:'ivory-v-knit',neck:'v',depth:-2.06,layer:'#452731',fit:.045},
+ 'photo-outer-1':{color:'#f7e8d0',hem:669,style:'fur-high-neck',neck:'high',fit:.13},
+ 'photo-outer-2':{color:'#2c2a29',hem:680,style:'button-coat',neck:'v',depth:-2.62,fit:.16},
+ 'photo-outer-4':{color:'#d8d6d2',hem:646,style:'belted-high-neck',neck:'high',fit:.12},
+ 'photo-outer-5':{color:'#cdcdcf',hem:628,style:'hooded-puffer',neck:'high',fit:.19},
 })
 const clamp=(a,b,v)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{let t=clamp(0,1,(v-a)/(b-a));return t*t*(3-2*t)}
 const XP=.0022/.23045

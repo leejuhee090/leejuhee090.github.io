@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {loadPublicReviewAvatar} from './avatar-state.js'
-import {garment,catalogRows,categories} from '../../catalog.js?v=photo38'
+import {garment,catalogRows,categories} from '../../catalog.js?v=54-layers'
 import {rearPlan} from '../../rear-garment.js?v=rear1'
 import {createPoseBinder,createMotionState,advanceMotion,sampleGait} from './motion.js'
 const stage=document.getElementById('bodyStage'),status=document.getElementById('bodyStatus'),slider=document.getElementById('bodyAngle'),overlayToggle=document.getElementById('toggleAnchors')

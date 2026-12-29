@@ -1,3 +1,5 @@
+import {validNecklineFit} from './neckline-fit.mjs'
+import {validOpacity,samplesValid} from './material-opacity.mjs'
 import { isRoom } from './room-model.js?v=room1'
 // 개인 데이터 이동용 로컬 파일. 브라우저 자격증명/친구 관계나 서버 데이터는 다루지 않는다.
 const FORMAT = 'pixelday.profile-backup'
@@ -78,7 +80,7 @@ function validateProfile(p, version, normalize) {
   const ids = new Set()
   for (const i of p.items) {
     requireThat(isObject(i) && text(i.id, 200) && i.id.length && !ids.has(i.id) && text(i.name, 200) &&
-      text(i.cat, 40) && color(i.color) && ['owned','wishlist',undefined].includes(i.ownership) &&
+      text(i.cat, 40) && color(i.color) && validOpacity(i.materialOpacity) && validOpacity(i.blouseOpacity) && validOpacity(i.scarfOpacity) && samplesValid(i.colorSamples) && (i.colorAccuracy===undefined||i.colorAccuracy===1) && (i.layerRole===undefined||['inner','outer-knit'].includes(i.layerRole)&&i.cat==='top') && (i.layerMode===undefined||i.layerMode==='combined') && (i.scarfAttachment===undefined||['attached','none'].includes(i.scarfAttachment)) && (i.scarfColor===undefined||color(i.scarfColor)) && (i.layerGroupId===undefined||text(i.layerGroupId,200)) && (i.necklineFit===undefined||validNecklineFit(i.necklineFit)) && ['owned','wishlist',undefined].includes(i.ownership) &&
       (i.photo === undefined || i.photo === true) && (i.backSprite===undefined || typeof i.backSprite==='string') && (i.rearStyle===undefined || ['denim','plain'].includes(i.rearStyle)) && (i.denimHint===undefined || typeof i.denimHint==='boolean') && (i.backHemExtra===undefined || integer(i.backHemExtra,0,100)))
     ids.add(i.id)
   }
@@ -172,7 +174,7 @@ export function setupBackup({ storage, version, normalize, open, restored }) {
   }
   function count(p) {
     const total = p.items.length, wish = p.items.filter((i)=>i.ownership==='wishlist').length
-    return '보유 ' + (total - wish) + '벌 · 사고 싶은 옷 ' + wish + '벌 · 코디 기록 ' +
+    return '보유 ' + (total - wish) + '벌 · 찜한 옷 ' + wish + '벌 · 코디 기록 ' +
       Object.keys(p.records).length + '건 · 즐겨찾기 ' + p.favorites.length + '건'
   }
   async function download(rollback) {

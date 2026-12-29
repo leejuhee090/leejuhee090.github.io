@@ -590,8 +590,17 @@ export function drawFittedGarment(item, surface, partial = 'full', fabric = null
     )
     line('M231 431Q275 447 319 431', dim, 3)
   }
+  const openFront=item.id==='photo-outer-3'||item.id==='photo-top-5'
+  if(openFront){
+    const depth=item.id==='photo-outer-3'?477:490
+    // Retain all collar surfaces. Only the garment's true front opening has no fabric.
+    // This is an explicit open-front outline, not a cut based on head position.
+    p.save();p.beginPath();p.rect(0,0,550,875)
+    p.moveTo(228,417);p.lineTo(322,417);p.lineTo(275,depth);p.closePath();p.clip('evenodd')
+  }
   if (fabric) fromPhoto()
   else ({ top, outer, bottom: pants, skirt: bottom, dress: gown, shoes: boots, bag, jewelry })[cat]()
+  if(openFront)p.restore()
   if (relief[item.id]) {
     const tile = atob(relief[item.id]),
       amount = cat === 'outer' && n === 1 ? 1.45 : cat === 'bag' && n === 5 ? 1.65 : 0.52
@@ -613,12 +622,6 @@ export function drawFittedGarment(item, surface, partial = 'full', fabric = null
         px[j + 2] += delta
       }
     p.putImageData(box, 94, 400)
-  }
-  // Open the cloth, not the body. A separate chosen undergarment may show through.
-  if (item.id === 'photo-outer-3' || item.id === 'photo-top-5') {
-    const bottom=item.id === 'photo-outer-3'?477:490
-    p.save();p.globalCompositeOperation='destination-out'
-    p.beginPath();p.moveTo(228,417);p.lineTo(322,417);p.lineTo(275,bottom);p.closePath();p.fill();p.restore()
   }
   if (cache.size >= 54) cache.delete(cache.keys().next().value)
   const [x, y, w, h] = {

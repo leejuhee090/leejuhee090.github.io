@@ -1,6 +1,6 @@
-import { sample } from './catalog.js?v=photo38'
+import { sample } from './catalog.js?v=54-layers'
 import { hip, knee, hemY, sampleLength } from './fitted-garments.js?v=photo38'
-import { drawScene } from './studio120.js?v=46-neck-layer'
+import { drawScene } from './studio120.js?v=56-color'
 export const adjustable = (cat) => cat === 'skirt' || cat === 'dress'
 const label = ['골반', '무릎', '밑단'],
   colors = ['#077456', '#2a52ab', '#b93044']

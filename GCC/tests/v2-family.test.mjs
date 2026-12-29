@@ -9,8 +9,8 @@ test('V2 migration is idempotent; legacy hair ID is retained without rendering o
  assert.equal(a.custom,'keep');assert.deepEqual(normalizeV2Appearance(a),a)
  assert.equal(adaptSavedV2Hair({shape:'bob',model:18}).variant,'bob')
 })
-test('eight distinct source-derived shapes; original geometry and crown unchanged',()=>{
- assert.equal(new Set(V2_HAIRS.map(h=>h.id)).size,8)
+test('ten distinct source-derived shapes; original geometry and crown unchanged',()=>{
+ assert.equal(new Set(V2_HAIRS.map(h=>h.id)).size,10)
  const p=[.25,.0,.1],c=[.12,.65,.1]
  assert.deepEqual(deformV2Hair(...p,'original'),p)
  for(const h of V2_HAIRS){assert(deformV2Hair(...p,h.id).every(Number.isFinite));assert.deepEqual(deformV2Hair(...c,h.id),c)}

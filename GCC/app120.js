@@ -1,8 +1,9 @@
+import {innerRecommendation,builtInInner} from './inner-recommendation.mjs'
 import {normalizeV2Appearance,adaptSavedV2Hair} from './v2-hair.js'
-import { adjustable, describe, lengthControl } from './hem.js?v=46-layered'
+import { adjustable, describe, lengthControl } from './hem.js?v=54-layers'
 import { design } from './fitted-garments.js?v=photo38'
-import { loadCatalog, CURRENT_VERSION, purchase, outfitForDisplay } from './catalog.js?v=photo38'
-import { cleanProfile } from './profile-wardrobe.js?v=photo38'
+import { loadCatalog, CURRENT_VERSION, purchase, outfitForDisplay, wearSlot } from './catalog.js?v=54-layers'
+import { cleanProfile } from './profile-wardrobe.js?v=56-color'
 import {
   channelCollections,
   dailyLooks,
@@ -10,14 +11,14 @@ import {
   weatherCards,
   lookKey,
   wearItem,
-} from './outfits.js?v=46-layered'
+} from './outfits.js?v=54-layers'
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=backup1'
-import { setupBackup } from './backup.js?v=backup-room1'
+import { setupBackup } from './backup.js?v=56'
 import { setupRoomEditor } from './room-editor.js?v=room33-avatar'
-import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=1'
+import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=54-layers'
 import { copyRoom,isRoom } from './room-model.js?v=room1'
-import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter, drawFaceStudy } from './studio120.js?v=46-neck-layer'
+import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter, drawFaceStudy } from './studio120.js?v=56-color'
 try {
   await loadStudio()
 } catch (error) {
@@ -30,9 +31,9 @@ try {
 }
 import { setupPhotoParts } from './photo-parts.js?v=photo38'
 
-import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=46-layered'
-import { setupImport } from './wardrobe.js?v=46-garment-tags'
-import { setupWardrobeTools } from './measurements.js?v=46'
+import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=56-color'
+import { setupImport } from './wardrobe.js?v=56-color'
+import { setupWardrobeTools } from './measurements.js?v=54-layers'
 import { cities, samples, example, readWeather, recommend } from './weather.js?v=photo38'
 import { icons } from './icons.js?v=renewal40'
 const $ = (id) => document.getElementById(id)
@@ -121,6 +122,7 @@ const roomEditor = setupRoomEditor({read:()=>data.room,readAvatar:()=>roomAvatar
   toast('나의 방을 저장했어요.')
   return true
 }})
+const dismissedInnerSuggestions=new Set()
 let ownership = 'owned',
   visibleItems = 48,
   fittedLook = null
@@ -367,6 +369,7 @@ function renderHome() {
       tryOn.disabled = true
       details.append(elem('small', '내 캐릭터를 설정하면 추천 옷을 입어볼 수 있어요.'))
     }
+    if(innerRecommendation(look,ownedItems()))details.append(elem('small','이너를 함께 입으면 잘 어울려요.'))
     details.append(garments, tryOn)
     const links = Object.values(look).flatMap((item) => {
       const url = affiliateLink(item)
@@ -428,12 +431,12 @@ function renderHome() {
     .join(' · ')
   $('widgetTemp').textContent = weather.place + ' · ' + Math.round(weather.temp) + '° · ' + weather.desc
   $('widgetInfo').textContent =
-    ((outfit.outer || outfit.dress || outfit.set || outfit.top)?.name || '오늘의 코디') +
+    ((outfit.outer || outfit.dress || outfit.set || outfit.top || outfit.inner)?.name || '오늘의 코디') +
     ' · ' +
     weather.source
   const rows = $('outfitRows')
   rows.replaceChildren()
-  for (const cat of Object.keys(categories)) {
+  for (const cat of ['inner',...Object.keys(categories)]) {
     const item = outfit[cat]
     if (!item) continue
     const row = elem('div', '', 'outfit-row'),
@@ -444,10 +447,28 @@ function renderHome() {
     thumbnail.append(pic)
     row.append(
       thumbnail,
-      elem('span', categories[cat], 'label'),
+      elem('span', cat==='inner'?'이너':categories[cat], 'label'),
       elem('strong', item ? item.name : '가볍게 생략'),
     )
     rows.append(row)
+  }
+  const innerHost=$('innerRecommendation')
+  const suggestion=innerRecommendation(outfit,ownedItems())
+  innerHost.replaceChildren()
+  innerHost.hidden=!suggestion||dismissedInnerSuggestions.has(suggestion.key)
+  if(!innerHost.hidden){
+    innerHost.append(elem('strong','목선이 깊어요! 안에 뭐 입을까요?'),elem('p','내 옷을 먼저 추천하고, 없으면 기본 이너를 입혀볼 수 있어요.','hint'))
+    const buttons=elem('div','','inner-recommendation-options')
+    for(const item of suggestion.choices){
+      const b=button(item.name,'chip',()=>{fitPreview({...outfit,inner:item});toast(item.name+'를 입혀봤어요.')})
+      if(builtInInner(item.id))b.setAttribute('aria-label',item.name+' 기본 미리보기')
+      buttons.append(b)
+    }
+    buttons.append(button('지금은 괜찮아요','text-btn',()=>{dismissedInnerSuggestions.add(suggestion.key);innerHost.hidden=true}))
+    innerHost.append(buttons)
+  }else if(outfit.inner&&builtInInner(outfit.inner.id)){
+    innerHost.hidden=false
+    innerHost.append(elem('p','기본 이너 미리보기','hint'),button('이너 벗기','chip',()=>{const next={...outfit};delete next.inner;fitPreview(next)}))
   }
   $('autoDress').hidden = !preview && !fittedLook
   const colors = [...new Set([...Object.values(outfit).map((x) => x.color), accent].filter(Boolean))]
@@ -553,15 +574,15 @@ function closet() {
     const card = elem('article', '', 'piece'),
       pic = elem('canvas')
     drawThumb(pic, item)
-    const worn = outfit[item.cat]?.id === item.id,
+    const slot=wearSlot(item), worn = outfit[slot]?.id === item.id,
       actions = elem('div', '', 'actions')
     const wear = button(worn ? '벗기' : '입히기', 'chip', async () => {
       fittedLook = null
       if (
         await change((s) => {
           if (worn) {
-            delete s.worn[item.cat]
-            s.hiddenSlots = { ...s.hiddenSlots, [item.cat]: true }
+            delete s.worn[wearSlot(item)]
+            s.hiddenSlots = { ...s.hiddenSlots, [wearSlot(item)]: true }
           } else wearItem(s, item)
         })
       ) {
@@ -582,10 +603,10 @@ function closet() {
       if (
         await change((s) => {
           s.items = s.items.filter((i) => i.id !== item.id)
-          if (s.worn[item.cat] === item.id) delete s.worn[item.cat]
+          if (s.worn[wearSlot(item)] === item.id) delete s.worn[wearSlot(item)]
         })
       ) {
-        if (fittedLook?.[item.cat]?.id === item.id) fittedLook = null
+        if (fittedLook?.[wearSlot(item)]?.id === item.id) fittedLook = null
         render()
       }
     })
@@ -629,7 +650,7 @@ function closet() {
     actions.append(...wardrobeTools(item), del)
     card.append(
       pic,
-      elem('small', categories[item.cat] + (item.hemPct != null ? ' · ' + describe(item.hemPct) : '')),
+      elem('small', categories[item.cat] + (item.estimatedPattern?' · 앞뒤 추정 패턴':'') + (item.layerRole==='inner'?' · 이너':'') + (item.hemPct != null ? ' · ' + describe(item.hemPct) : '')),
       elem('h3', item.name),
     )
     if (item.store) card.append(elem('small', purchase(item), 'purchase'))
@@ -766,7 +787,7 @@ function renderPalette() {
           }
         })
       : elem('div', '', 'palette-tile')
-    if (item.id) tile.setAttribute('aria-pressed', String(outfit[item.cat]?.id === item.id))
+    if (item.id) tile.setAttribute('aria-pressed', String(outfit[wearSlot(item)]?.id === item.id))
     const pic = elem('canvas')
     pic.setAttribute('aria-hidden', 'true')
     drawThumb(pic, item)
@@ -1159,23 +1180,22 @@ $('saveToday').onclick = saveLook
 $('prevMonth').onclick = () => nextMonth(-1)
 $('nextMonth').onclick = () => nextMonth(1)
 $('addItem').onclick = () => {
-  $('importTitle').textContent = ownership === 'wishlist' ? '사고 싶은 옷 등록' : '내 옷 등록'
+  $('importTitle').textContent = ownership === 'wishlist' ? '찜한 옷 담기' : '새 옷 담기'
   $('itemCategory').selectedIndex = 0
   $('season').value = 'all'
   show('importDialog')
 }
 $('openAlbum').onclick = () => $('album').click()
 $('openCamera').onclick = () => $('camera').click()
-setupImport(async (item) => {
-  item.createdVersion = CURRENT_VERSION
-  item.season = $('season').value
-  item.ownership = ownership
-  if (!(await change((s) => s.items.unshift(item)))) return
+setupImport(async (input) => {
+  const items=Array.isArray(input)?input:[input]
+  for(const item of items){item.createdVersion=CURRENT_VERSION;item.season=$('season').value;item.ownership=ownership}
+  if (!(await change((s) => s.items.unshift(...items)))) return
   $('importDialog').close()
-  await loadItemImages([item])
+  await loadItemImages(items)
   filter = 'all'
   render()
-  toast(ownership === 'wishlist' ? '사고 싶은 옷에 저장했어요.' : '내 옷장에 저장했어요.')
+  toast(items.length+'벌을 '+(ownership==='wishlist'?'찜한 옷에':'내 옷장에')+' 저장했어요.')
 }, activeAppearance)
 document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
 setupBackup({ storage, version: CURRENT_VERSION, normalize: cleanProfile, open: show, restored: () => updates?.postMessage('backup-restored') })
@@ -1459,6 +1479,7 @@ const startupSprites = [
 ]
 await Promise.allSettled(startupSprites.map((item) => loadItemImages([item])))
 render()
+window.addEventListener('pixelday:d2preview',()=>render())
 
 let scheduleBusy = false,
   lastScheduleAttempt = 0,

@@ -55,25 +55,25 @@ export function mountFriendWidget(host) {
   host.className = 'fw-root'
   host.innerHTML = `
 <style>
-.fw-root{margin:24px 0 28px;border:1px solid #e3e5e1;border-radius:24px;padding:17px;background:#fbfcfb;min-width:0;color:#262a25}
+.fw-root{margin:24px 0 28px;border:1px solid #e4e4e4;border-radius:24px;padding:17px;background:#fcfcfc;min-width:0;color:#292929}
 .fw-root h2{margin:0;font-size:18px}.fw-root h3{font-size:15px;margin:15px 0 7px}.fw-root .fw-caption{font-size:12px;margin:7px 0;line-height:1.55}
-.fw-root .fw-demo-badge{background:#eeeae3;color:#60513d;border-radius:20px;padding:5px 9px;font-size:11px;white-space:nowrap}
-.fw-root .fw-btn{border-radius:13px;padding:10px 12px;min-height:44px;background:#efefed;color:#222;font:600 13px system-ui,sans-serif;border:none}
-.fw-root .fw-btn:focus-visible{outline:3px solid #4b8275}.fw-root .fw-btn:disabled{cursor:not-allowed;opacity:.55}
-.fw-root .fw-primary{background:#282e26;color:white}.fw-root .fw-list{margin:13px 0;display:grid;gap:8px}
-.fw-root .fw-invite,.fw-root .fw-empty{padding:13px;border-radius:15px;background:#f0f2ee}.fw-root .fw-invite strong{display:block;margin-bottom:7px}
+.fw-root .fw-demo-badge{background:#eaeaea;color:#535353;border-radius:20px;padding:5px 9px;font-size:11px;white-space:nowrap}
+.fw-root .fw-btn{border-radius:13px;padding:10px 12px;min-height:44px;background:#efefef;color:#222;font:600 13px system-ui,sans-serif;border:none}
+.fw-root .fw-btn:focus-visible{outline:3px solid #757575}.fw-root .fw-btn:disabled{cursor:not-allowed;opacity:.55}
+.fw-root .fw-primary{background:#2c2c2c;color:white}.fw-root .fw-list{margin:13px 0;display:grid;gap:8px}
+.fw-root .fw-invite,.fw-root .fw-empty{padding:13px;border-radius:15px;background:#f1f1f1}.fw-root .fw-invite strong{display:block;margin-bottom:7px}
 .fw-root .fw-actions{display:flex;gap:7px;flex-wrap:wrap}.fw-root .fw-actions button{flex:1;white-space:nowrap}
-.fw-root .fw-select{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.fw-root .fw-select button[aria-pressed=true]{background:#e0e7db;color:#37482f}
-.fw-root .fw-widget{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;background:linear-gradient(130deg,#e7eef7,#f4f7f4);border-radius:19px;padding:14px;align-items:center}
+.fw-root .fw-select{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.fw-root .fw-select button[aria-pressed=true]{background:#e5e5e5;color:#434343}
+.fw-root .fw-widget{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;background:linear-gradient(130deg,#ededed,#f6f6f6);border-radius:19px;padding:14px;align-items:center}
 .fw-root .fw-widget img{width:80px;height:100px;object-fit:contain;mix-blend-mode:multiply}.fw-root .fw-widget p{margin:5px 0;overflow-wrap:anywhere}.fw-root .fw-widget strong{font-size:17px}
 .fw-root .fw-dot{display:inline-block;background:#c0364b;border:1px solid #fff;border-radius:50%;width:11px;height:11px;vertical-align:middle;margin-left:4px}
-.fw-root .fw-widget button{background:#fff;max-width:100%;width:100%;margin:8px 0 0}.fw-root .fw-open-note{background:#fff;border:1px solid #dfe4dc;border-radius:14px;margin:10px 0;padding:12px;overflow-wrap:anywhere}
-.fw-root .fw-open-note strong{font-size:13px}.fw-root .fw-open-note button{display:block;margin-top:9px}.fw-root .fw-controls{border:1px solid #e1e3df;background:#fff;border-radius:14px;padding:12px;margin:12px 0}
-.fw-root .fw-controls input{width:100%;margin:6px 0 10px;background:#f2f3f1;border:1px solid #eaede7}.fw-root .fw-controls button{margin:4px 2px}
-.fw-root .fw-notice{margin:7px 0;color:#4c5844;font-size:12px;overflow-wrap:anywhere}.fw-root .fw-notice:empty{display:none}
-.fw-root .fw-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0}.fw-root .fw-toggle input{appearance:auto;width:20px;height:20px;margin:0;padding:0;accent-color:#52674b;cursor:pointer}
-.fw-root .fw-test-label{font-weight:bold;font-size:13px}.fw-root .fw-test-info {font-size:11px;color:#71746e;line-height:1.45}
-.fw-root .fw-closed{border-radius:13px;background:#f2f3f2;padding:12px;margin:8px 0}
+.fw-root .fw-widget button{background:#fff;max-width:100%;width:100%;margin:8px 0 0}.fw-root .fw-open-note{background:#fff;border:1px solid #e2e2e2;border-radius:14px;margin:10px 0;padding:12px;overflow-wrap:anywhere}
+.fw-root .fw-open-note strong{font-size:13px}.fw-root .fw-open-note button{display:block;margin-top:9px}.fw-root .fw-controls{border:1px solid #e2e2e2;background:#fff;border-radius:14px;padding:12px;margin:12px 0}
+.fw-root .fw-controls input{width:100%;margin:6px 0 10px;background:#f3f3f3;border:1px solid #ececec}.fw-root .fw-controls button{margin:4px 2px}
+.fw-root .fw-notice{margin:7px 0;color:#545454;font-size:12px;overflow-wrap:anywhere}.fw-root .fw-notice:empty{display:none}
+.fw-root .fw-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0}.fw-root .fw-toggle input{appearance:auto;width:20px;height:20px;margin:0;padding:0;accent-color:#616161;cursor:pointer}
+.fw-root .fw-test-label{font-weight:bold;font-size:13px}.fw-root .fw-test-info {font-size:11px;color:#737373;line-height:1.45}
+.fw-root .fw-closed{border-radius:13px;background:#f3f3f3;padding:12px;margin:8px 0}
 @media(max-width:450px){
  .fw-root{padding:13px}
  .fw-root .fw-actions button{min-width:0;white-space:normal;overflow-wrap:anywhere}

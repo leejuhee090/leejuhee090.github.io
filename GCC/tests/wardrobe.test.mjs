@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { installCatalog, garment, outfitForDisplay, EXPECTED_COUNT } from '../catalog.js?v=photo38'
-import { cleanProfile } from '../profile-wardrobe.js?v=photo38'
+import { installCatalog, garment, outfitForDisplay, EXPECTED_COUNT } from '../catalog.js?v=54-layers'
+import { cleanProfile } from '../profile-wardrobe.js?v=54-layers'
 import {
   dailyLooks,
   weatherCards,

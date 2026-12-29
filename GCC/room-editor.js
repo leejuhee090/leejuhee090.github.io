@@ -1,4 +1,4 @@
-import { ROOM_AVATAR_HANDOFF } from './room-avatar-handoff.js?v=1'
+import { ROOM_AVATAR_HANDOFF } from './room-avatar-handoff.js?v=54-layers'
 import { ROOM_ASSETS,ROOM_CHOICES,ROOM_LIMIT,defaultRoom,copyRoom,isRoom,addRoomObject,changeRoomObject,deleteRoomObject,roomDrawOrder } from './room-model.js?v=room1'
 const el=(tag,cls='',label='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=label;return n}
 const $=(id)=>document.getElementById(id)

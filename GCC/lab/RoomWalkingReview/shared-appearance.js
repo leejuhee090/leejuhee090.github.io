@@ -8,7 +8,7 @@ export const PALETTES=Object.freeze({
 })
 export const DEFAULT_SHARED=Object.freeze({schema:1,model:SHARED_MODEL,skin:0,hair:0,top:0,bottom:0,garments:Object.freeze(['sample-sweater','sample-skirt'])})
 // Second consent path for the actual fixed Type2 head and built-in (non-uploaded) clothes.
-export const TYPE2_MODELS=Object.freeze(['studio120-extruded-art.v1','studio120-type2-volumetric.v1','studio120-type2-volumetric.v2'])
+export const TYPE2_MODELS=Object.freeze(['studio120-extruded-art.v1','studio120-type2-volumetric.v1','studio120-type2-volumetric.v2','studio120-d2-articulated.v1'])
 export const BUILTIN_SHARED=Object.freeze(Object.fromEntries(
   ['top','outer','bottom','skirt','dress','shoes'].flatMap(cat=>Array.from({length:5},(_,i)=>['photo-'+cat+'-'+(i+1),cat]))
 ))

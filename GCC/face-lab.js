@@ -1,5 +1,5 @@
-import { loadStudio, drawFaceStudy } from './studio120.js?v=46-neck-layer'
-import { loadCatalog, sample } from './catalog.js?v=photo38'
+import { loadStudio, drawFaceStudy } from './studio120.js?v=56-color'
+import { loadCatalog, sample } from './catalog.js?v=54-layers'
 import { paintFace, models, moods } from './face-models.js?v=1'
 const $ = (id) => document.getElementById(id)
 const modal = document.querySelector('dialog')

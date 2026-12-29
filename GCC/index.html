@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="pixelday-weather-endpoint" content="" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f5f6f3" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="오늘 날씨에 맞춰 옷을 입는 나만의 픽셀 친구. 내 옷을 픽셀 아이템으로 만들고 하루의 코디를 기록해요."
@@ -13,22 +13,23 @@
     <link rel="apple-touch-icon" href="./assets/icon-192.png" />
     <title>PIXEL DAY · 오늘의 픽셀 친구</title>
     <link rel="icon" href="./assets/sun.png" />
-    <link rel="stylesheet" href="./style.css?v=approved-avatar-only" />
+    <link rel="stylesheet" href="./style.css?v=gcc72" />
     <link rel="stylesheet" href="./zig.css?v=room31-responsive" />
     <link rel="stylesheet" href="./room-editor.css?v=room31-walk" />
     <style>
       body {padding-bottom:calc(104px + env(safe-area-inset-bottom))}
-      #deviceAccount {font:600 13px system-ui;white-space:nowrap;padding:9px 13px;border:0;background:#20231f;color:white;border-radius:24px;cursor:pointer}
-      #deviceAccount:focus-visible {outline:3px solid #89b897}
+      #deviceAccount {font:600 13px system-ui;white-space:nowrap;padding:9px 13px;border:0;background:#222222;color:white;border-radius:24px;cursor:pointer}
+      #deviceAccount:focus-visible {outline:3px solid #acacac}
       @media(max-width:940px) and (min-width:671px){.mastin{flex-wrap:wrap;gap:8px;padding:10px 0}.mastin nav{order:3;width:100%;justify-content:center}}
       @media(max-width:390px){.mastin .brand{gap:5px}.mastin .brand canvas{max-width:112px}.mastin{gap:5px}#deviceAccount{padding:8px 10px}}
     </style>
-    <link rel="stylesheet" href="./renewal-system.css?v=40" />
-    <link rel="stylesheet" href="./renewal-detail.css?v=40" />
-    <link rel="stylesheet" href="./renewal-room.css?v=40" />
-    <link rel="stylesheet" href="./renewal-home.css?v=46" />
+    <link rel="stylesheet" href="./renewal-system.css?v=gcc72" />
+    <link rel="stylesheet" href="./renewal-detail.css?v=gcc72" />
+    <link rel="stylesheet" href="./renewal-room.css?v=gcc72" />
+    <link rel="stylesheet" href="./renewal-home.css?v=gcc72" />
     <link rel="stylesheet" href="./garment-tags.css?v=46" />
-  </head>
+  <link rel="stylesheet" href="./photo-scan.css?v=gcc72">
+</head>
   <body>
     <a class="skip" href="#content">본문으로 건너뛰기</a>
     <header class="mast">
@@ -76,7 +77,7 @@
               <button id="roomEdit" class="room-edit-action" type="button"><i class="room-plus" data-icon="plus" aria-hidden="true"></i> 방 꾸미기</button>
             </div>
             <section class="room-shortcuts" aria-label="방 꾸미기 바로가기">
-              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><button type="button" id="roomWalk3D" class="room-walk-link"><i data-icon="walk"></i> 3D 방 둘러보기</button></div>
+              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><button type="button" id="roomWalk3D" class="room-walk-link"><i data-icon="walk"></i> 내 방 구경하기</button></div>
               <div class="room-shortcut-tabs">
                 <button type="button" data-open-room-tab="furniture"><i data-icon="sofa"></i> 가구</button>
                 <button type="button" data-open-room-tab="decor"><i data-icon="decor"></i> 소품</button>
@@ -86,7 +87,7 @@
           </article>
           <section class="card outfit">
             <div class="cardhead">
-              <h2>오늘의 착장</h2>
+              <h2>오늘 뭐 입지?</h2>
               <button
                 class="quiet-icon"
                 id="saveLook"
@@ -104,11 +105,12 @@
                 <div id="swatches"></div>
               </div>
             </div>
+            <div id="innerRecommendation" class="inner-recommendation" hidden aria-live="polite"></div>
             <button id="autoDress" class="text-btn" hidden>날씨 추천으로 돌아가기</button>
           </section>
           <section class="card weather-info" aria-labelledby="weatherLooksTitle">
             <div class="cardhead">
-              <h2 id="weatherLooksTitle">날씨 맞춤 추천 코디</h2>
+              <h2 id="weatherLooksTitle">날씨에 딱 맞는 코디</h2>
               <button class="text-btn" id="weatherButton">날씨 설정 <i data-icon="sliders"></i></button>
             </div>
             <div class="weather-line">
@@ -126,8 +128,8 @@
             <p id="scheduleStatus" role="status" hidden></p>
             <button id="tomorrowLook" class="text-btn" hidden>내일 코디 미리보기</button>
           </section>
-          <section class="room-profile-controls" aria-label="내 캐릭터와 메모">
-            <h2>내 캐릭터와 메모</h2>
+          <section class="room-profile-controls" aria-label="오늘의 나">
+            <h2>오늘의 나</h2>
             <div id="typeSwitch" aria-label="활성 캐릭터"><span class="v2-label">V2 · D3-A 원본 캐릭터</span></div>
             <div class="room-caption">
               <div class="avatar-name">
@@ -179,7 +181,7 @@
             <p class="kicker"><span class="line"></span> WARDROBE</p>
             <h1>내 옷장</h1>
           </div>
-          <button class="primary" id="addItem"><i data-icon="plus"></i>옷 등록</button>
+          <button class="primary" id="addItem"><i data-icon="plus"></i>새 옷 담기</button>
         </div>
         <div class="closet-layout">
           <div class="card closet-panel">
@@ -187,12 +189,12 @@
               <h2>내 픽셀 아이템 <span id="itemCount"></span></h2>
             </div>
             <section id="testWardrobe" class="home-closet" hidden>
-              <h2>지그재그 테스트 옷장</h2>
+              <h2>추천 옷장</h2>
               <p class="hint" id="testRankingStatus" role="status"></p>
             </section>
             <div class="filters" id="ownershipFilters" aria-label="옷장 구분">
-              <button type="button" class="chip" id="ownedTab">내가 가진 옷</button
-              ><button type="button" class="chip" id="wishlistTab">사고 싶은 옷</button>
+              <button type="button" class="chip" id="ownedTab">내 옷</button
+              ><button type="button" class="chip" id="wishlistTab">찜한 옷</button>
             </div>
             <div class="filters" id="closetFilters" aria-label="종류별로 보기"></div>
             <div id="closetTools">
@@ -211,7 +213,7 @@
           </div>
           <div class="card fitting">
             <p class="kicker">FITTING ROOM</p>
-            <h2>착용 미리보기</h2>
+            <h2>입어볼까?</h2>
             <button class="text-btn edit-avatar">내 캐릭터 바꾸기</button
             ><canvas id="fittingCanvas" role="img" aria-label="현재 의상을 입은 픽셀 친구"></canvas>
             <p id="wearInfo" aria-live="polite"></p>
@@ -327,7 +329,7 @@
       <p class="hint">예시 날씨로 같은 친구의 옷이 어떻게 바뀌는지 확인해요.</p>
       <div class="actions" id="examples"></div>
       <small class="muted"
-        >웹 검증용 날씨 공급자와 추천 기준은 임시 설정입니다.
+        >날씨와 추천 기준은 아직 시험 중이에요.
         <a href="https://open-meteo.com/" rel="external">Weather data by Open-Meteo</a></small
       >
     </dialog>
@@ -507,6 +509,16 @@
         capture="environment"
         accept="image/*"
       />
+      <button id="openLiveCamera" type="button" class="button"><i data-icon="camera"></i>실시간 색상 확인</button>
+      <section id="liveCameraPanel" class="live-camera-panel" hidden aria-label="기기 내 카메라 색상 확인">
+        <div class="live-camera-view"><video id="liveCameraVideo" muted playsinline autoplay aria-label="카메라 미리보기"></video>
+          <div class="live-camera-guide"><div id="liveScanVisual" class="photo-scan-visual" hidden><span></span><i></i><i></i><i></i></div></div>
+        </div>
+        <p id="liveCameraStatus" class="hint" role="status"></p>
+        <div id="liveCameraColors" aria-label="가이드 안 실시간 색 후보"></div>
+        <div class="actions"><button id="captureLivePhoto" class="primary" type="button" disabled>이 사진 사용</button><button id="closeLiveCamera" class="button" type="button">카메라 닫기</button></div>
+        <small class="hint">사진은 기기에서만 처리됩니다. 이 화면에서 옷 종류를 자동으로 판정하지 않아요.</small>
+      </section>
       <div class="rear-photo-field">
         <p class="hint" style="color:#747474;margin:10px 0 6px">옷의 뒷면 사진도 함께 넣어 주시면 더 정확하게 반영돼요. 없으면 앞면 사진을 기준으로 뒷면이 자동 생성됩니다. (선택 사항)</p>
         <div class="actions"><button class="button" id="openBackPhoto" type="button"><i data-icon="image"></i>뒷면 사진 추가</button><button class="button" id="removeBackPhoto" type="button" hidden>뒷면 사진 삭제</button></div>
@@ -517,18 +529,28 @@
       <select id="itemCategory" hidden aria-hidden="true" tabindex="-1"></select>
       <div id="photoWork" hidden>
         <h3>옷 영역 선택</h3>
+        <div class="garment-tag-list" aria-label="사진 종류">
+         <label class="garment-tag"><input type="radio" name="garmentPhotoType" value="auto" checked><span class="garment-tag-label">자동</span></label>
+         <label class="garment-tag"><input type="radio" name="garmentPhotoType" value="wearing"><span class="garment-tag-label">착용 사진</span></label>
+         <label class="garment-tag"><input type="radio" name="garmentPhotoType" value="product"><span class="garment-tag-label">옷만 있는 사진</span></label>
+        </div>
+        <small class="hint">착용 사진에서 피부와 머리카락은 제외해요. 사진은 기기 안에서 처리해요.</small>
         <div class="actions">
-          <button class="chip" id="autoPick">비슷한 색 선택</button
+          <button class="chip" id="aiPick">옷 선택</button><button class="chip" id="autoPick">비슷한 색 선택</button
           ><button class="chip" id="focusPick">선택할 부분 확대</button
           ><button class="button" id="undoFocus" hidden>전체 사진 보기</button
           ><button class="chip" id="tracePick">윤곽 직접 지정</button
           ><button class="button" id="closeOutline" hidden>윤곽 완성</button>
         </div>
+        <button type="button" class="button" id="scanPick" aria-pressed="false">정밀 스캔</button>
+        <div class="photo-scan-wrap">
         <canvas
           id="photoCanvas"
           tabindex="0"
           aria-label="옷 영역 선택. 방향키로 위치를 옮기고 Enter로 점을 찍으세요."
-        ></canvas>
+        ></canvas><div id="scanVisual" class="photo-scan-visual" hidden><span></span><i></i><i></i><i></i></div></div>
+        <div id="scanPaletteBlock" hidden><p id="scanResult" role="status"></p><label><input type="radio" name="scanColorTarget" checked> 대표색</label> <label><input type="radio" name="scanColorTarget" id="scanAccentTarget"> 배색</label><label id="scanScarfOption" hidden><input type="radio" name="scanColorTarget" id="scanScarfTarget"> 스카프</label><div id="scanPalette"></div></div>
+
         <div class="resultline">
           <canvas
             id="itemOutput"
@@ -539,6 +561,42 @@
           ></canvas>
           <div><strong>픽셀 아이템</strong><small id="detectedColor"></small></div>
         </div>
+        <div id="photoFitBlock" hidden style="width:100%;text-align:center"><p class="hint">내 캐릭터 착장 미리보기 · 사진 색·질감과 선택한 옷 패턴</p><canvas id="photoFitPreview" width="550" height="875" style="display:block;width:min(180px,100%);height:auto;margin:auto" aria-label="사진 기반 착장 미리보기"></canvas><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;align-items:center"><label>대표색 <input type="color" id="photoFitColor" aria-label="대표색 보정"></label><label><input type="checkbox" id="photoFitAccentOn"> 배색 <input type="color" id="photoFitAccent" aria-label="배색 보정"></label><button type="button" class="button" id="accentPick">사진에서 배색 선택</button><button type="button" class="button" id="mainColorPick">원본 픽셀 색 찍기</button></div><p id="sourceColorReadout" class="hint" role="status"></p></div>
+        <section id="shoulderReview" class="layer-choice" hidden><small id="shoulderStatus"></small><button type="button" class="button" id="shoulderPick">어깨 위치 보정</button></section>
+        <section id="lowerRegionReview" class="layer-choice" hidden><strong>다른 옷도 같이 선택됐나요?</strong><p id="lowerStatus" role="status"></p><div class="actions"><button class="button" id="lowerOnly" type="button" aria-pressed="false">상의만 남기기</button><button class="button" id="lowerKeep" type="button" aria-pressed="false">원래 선택 유지</button></div></section>
+        <section id="tankPanel" class="layer-choice" hidden>
+          <button type="button" class="button" id="tankPick">안에 입은 나시 원단 직접 선택</button>
+          <div id="tankQuestion" hidden aria-live="polite">
+            <h3 tabindex="-1" id="tankTitle">안에 나시도 있네요! 같이 담을까요?</h3>
+            <p id="tankHint">배색이나 카라일 수도 있어요. 맞다면 나시와 겉옷을 따로 담아요.</p>
+            <p id="tankColorRow"><span id="tankChip"></span> <output id="tankColor"></output></p>
+            <div class="actions"><button class="button" type="button" aria-pressed="false" id="tankYes">네, 두 벌로 저장</button>
+            <button class="button" type="button" aria-pressed="false" id="tankNo">니트만 저장</button></div>
+            <p id="tankResult" role="status"></p><div id="vDepthChoices"><p><strong>브이넥 깊이</strong></p><div class="actions">
+<button type="button" class="chip" data-neck-depth="auto" aria-pressed="true">자동</button>
+<button type="button" class="chip" data-neck-depth="shallow" aria-pressed="false">얕게</button>
+<button type="button" class="chip" data-neck-depth="standard" aria-pressed="false">기본</button>
+<button type="button" class="chip" data-neck-depth="deep" aria-pressed="false">깊게</button>
+</div><small id="vDepthHint"></small></div>
+          </div>
+        </section>
+        <section id="layeredChoice"  hidden class="layer-choice">
+          <strong>사진 속 옷의 구성</strong>
+          <div id="knitLayerQuestion"><p>니트와 블라우스가 한 벌인가요?</p><p class="hint" id="layerRecommendation"></p>
+            <div class="garment-tag-list"><label class="garment-tag"><input type="radio" name="layerMode" id="layerCombined" value="combined"><span class="garment-tag-label">한 벌로 등록</span></label><label class="garment-tag"><input type="radio" name="layerMode" id="layerSeparate" value="split"><span class="garment-tag-label">니트·블라우스 분리</span></label></div>
+          </div>
+          <p>스카프는 블라우스에 붙어 있나요?</p><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label>스카프 색 <input type="color" id="photoFitScarfColor" aria-label="스카프 색상"></label><button type="button" id="scarfPick" class="chip">사진에서 스카프 색 선택</button></div>
+          <p class="hint" id="scarfRecommendation"></p>
+          <div class="garment-tag-list"><label class="garment-tag"><input type="radio" name="scarfMode" id="scarfAttached" value="attached"><span class="garment-tag-label">스카프 블라우스</span></label><label class="garment-tag"><input type="radio" name="scarfMode" id="scarfSeparate" value="separate"><span class="garment-tag-label">별도 스카프</span></label></div>
+          <p><strong id="layerCount" role="status"></strong></p><button type="button" class="button" id="layerConfirm" aria-pressed="false" hidden>이 구성으로 담기</button><small class="hint">빛과 그림자 때문에 실제 옷의 구성과 다를 수 있어요. 저장 전 선택을 확인해 주세요.</small>
+        </section>
+        <section id="fabricTransparency" class="layer-choice" hidden>
+          <strong>원단이 살짝 비치나요?</strong>
+          <small class="hint">오간자·시폰처럼 비치는 원단인지 확인해 주세요. 사진과 실제 원단의 비침은 다를 수 있어요.</small>
+          <div id="materialBlouseField"><p id="materialBlouseLabel">블라우스 원단</p><div class="garment-tag-list" id="materialBlouseChoices"></div></div>
+          <div id="materialScarfField"><p>스카프 원단</p><div class="garment-tag-list" id="materialScarfChoices"></div></div>
+          <p class="hint">선택한 투명도는 아래 몸이나 이너가 보이는 정도에 적용됩니다.</p>
+        </section>
         <div class="import-season">
           <label class="field"
             >입기 좋은 날<select id="season">
@@ -566,7 +624,7 @@
         /></label>
       </div>
       <p id="importStatus" role="status"></p>
-      <button class="primary" id="saveItem" disabled>옷장에 저장</button>
+      <button class="primary" id="saveItem" disabled>내 옷장에 담기</button>
     </dialog>
     <dialog id="partsDialog">
       <div class="dialog-head">
@@ -606,7 +664,7 @@
         ></canvas>
         <canvas id="partsPreview" role="img" aria-label="적용 전 캐릭터 미리보기"></canvas>
         <p id="partsSummary"></p>
-        <button class="button" id="redrawAvatar" hidden>기준 그림체로 다시 그리기 (CPU)</button
+        <button class="button" id="redrawAvatar" hidden>기준 그림체로 다시 그리기</button
         ><button class="button" id="clearParts">선택 초기화</button>
       </div>
       <p id="partsStatus" role="status"></p>
@@ -614,7 +672,7 @@
     </dialog>
     <dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
     <div id="pixelShell"></div>
-    <script type="module" src="./navigation.js?v=gcc46-garment-tags"></script>
+    <script type="module" src="./navigation.js?v=gcc72"></script>
 
   </body>
 </html>

@@ -2,7 +2,7 @@
 // collar components are cloned and fitted to each stock item's 2D garment contour.
 // No front plane, no redraw of body or face. Exact dress-3 remains original.
 import {drawFittedGarment,hemY,sampleLength} from '../../fitted-garments.js?v=photo38'
-import {surface,itemSprite} from '../../art.js?v=46-layered'
+import {surface,itemSprite} from '../../art.js?v=56-color'
 import {sourceSkirtY} from './avatar-skirt3d.js'
 const S=.23045,FLOOR=-5.42,XP=.0022/S,waist=-2.915,top=-1.32219,oldHem=-3.68987,clamp=(a,b,v)=>Math.max(a,Math.min(b,v))
 const ids=new Set(['photo-dress-1','photo-dress-2','photo-dress-4','photo-dress-5'])

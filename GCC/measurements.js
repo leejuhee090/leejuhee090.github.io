@@ -1,7 +1,7 @@
-import {setupGarmentTags} from './garment-tags.js?v=46'
+import {setupGarmentTags} from './garment-tags.js?v=54'
 // 사진의 픽셀 크기나 신체 치수는 실측으로 변환하지 않는다.
 // 동일 의류 종류, 동일 측정 기준의 수동 입력(cm)만 비교한다.
-import { categories, isUpload } from './catalog.js?v=photo38'
+import { categories, isUpload, wearSlot } from './catalog.js?v=54-layers'
 const schema = {
   top: ['shoulder', 'chest', 'length', 'sleeve'],
   outer: ['shoulder', 'chest', 'length', 'sleeve'],
@@ -52,7 +52,7 @@ export function changeCategory(state, id, cat) {
   if (row.cat === cat) return
   const previous = row.cat
   // 착용 중이던 옷은 이전 부위에서 해제. 기록된 코디의 당시 착장은 수정하지 않는다.
-  if (state.worn?.[previous] === id) delete state.worn[previous]
+  const slot=wearSlot(row);if (state.worn?.[slot] === id) delete state.worn[slot];delete row.layerRole;delete row.layerMode;delete row.scarfAttachment;delete row.scarfColor;delete row.materialOpacity;delete row.blouseOpacity;delete row.scarfOpacity;if(row.colorSamples){delete row.colorSamples.scarf}
   row.cat = cat
   delete row.garmentRecipe
   delete row.hemPct

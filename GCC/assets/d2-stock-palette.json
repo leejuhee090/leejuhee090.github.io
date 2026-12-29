@@ -1,0 +1,376 @@
+{
+  "photo-top-1": {
+    "color": "#321127",
+    "rgba": [
+      50,
+      17,
+      39,
+      255
+    ],
+    "template": "v-neck-plain"
+  },
+  "photo-top-2": {
+    "color": "#070c0c",
+    "rgba": [
+      7,
+      12,
+      12,
+      255
+    ],
+    "accentColor": "#cbc6ba",
+    "template": "tie-knit"
+  },
+  "photo-top-3": {
+    "color": "#74767a",
+    "rgba": [
+      116,
+      118,
+      122,
+      255
+    ],
+    "accentColor": "#c3b79e",
+    "template": "deep-v-layered"
+  },
+  "photo-top-4": {
+    "color": "#988b7b",
+    "rgba": [
+      152,
+      139,
+      123,
+      255
+    ],
+    "accentColor": "#d4c3b0",
+    "template": "puff-knit"
+  },
+  "photo-top-5": {
+    "color": "#b7af9a",
+    "rgba": [
+      183,
+      175,
+      154,
+      255
+    ],
+    "template": "v-neck-plain"
+  },
+  "photo-outer-1": {
+    "color": "#f8e9cc",
+    "rgba": [
+      248,
+      233,
+      204,
+      255
+    ],
+    "template": "fur-high"
+  },
+  "photo-outer-2": {
+    "color": "#292222",
+    "rgba": [
+      41,
+      34,
+      34,
+      255
+    ],
+    "template": "lapel-coat"
+  },
+  "photo-outer-3": {
+    "color": "#685937",
+    "rgba": [
+      104,
+      89,
+      55,
+      255
+    ],
+    "template": "cardigan"
+  },
+  "photo-outer-4": {
+    "color": "#e1dad1",
+    "rgba": [
+      225,
+      218,
+      209,
+      255
+    ],
+    "template": "belted-high"
+  },
+  "photo-outer-5": {
+    "color": "#cbcacf",
+    "rgba": [
+      203,
+      202,
+      207,
+      255
+    ],
+    "template": "puffer"
+  },
+  "photo-bottom-1": {
+    "color": "#354758",
+    "rgba": [
+      53,
+      71,
+      88,
+      255
+    ],
+    "template": "wide"
+  },
+  "photo-bottom-2": {
+    "color": "#352a2b",
+    "rgba": [
+      53,
+      42,
+      43,
+      255
+    ],
+    "template": "crop"
+  },
+  "photo-bottom-3": {
+    "color": "#495974",
+    "rgba": [
+      73,
+      89,
+      116,
+      255
+    ],
+    "template": "wash-denim"
+  },
+  "photo-bottom-4": {
+    "color": "#363538",
+    "rgba": [
+      54,
+      53,
+      56,
+      255
+    ],
+    "template": "culotte"
+  },
+  "photo-bottom-5": {
+    "color": "#4a5767",
+    "rgba": [
+      74,
+      87,
+      103,
+      255
+    ],
+    "template": "high-denim"
+  },
+  "photo-skirt-1": {
+    "color": "#3e4046",
+    "rgba": [
+      62,
+      64,
+      70,
+      255
+    ],
+    "template": "straight"
+  },
+  "photo-skirt-2": {
+    "color": "#323234",
+    "rgba": [
+      50,
+      50,
+      52,
+      255
+    ],
+    "template": "slit"
+  },
+  "photo-skirt-3": {
+    "color": "#d7cbb2",
+    "rgba": [
+      215,
+      203,
+      178,
+      255
+    ],
+    "template": "belt"
+  },
+  "photo-skirt-4": {
+    "color": "#121421",
+    "rgba": [
+      18,
+      20,
+      33,
+      255
+    ],
+    "template": "flare"
+  },
+  "photo-skirt-5": {
+    "color": "#e2e1dd",
+    "rgba": [
+      226,
+      225,
+      221,
+      255
+    ],
+    "template": "lace"
+  },
+  "photo-dress-1": {
+    "color": "#cacdd3",
+    "rgba": [
+      202,
+      205,
+      211,
+      255
+    ],
+    "template": "button"
+  },
+  "photo-dress-2": {
+    "color": "#242837",
+    "rgba": [
+      36,
+      40,
+      55,
+      255
+    ],
+    "template": "bow"
+  },
+  "photo-dress-3": {
+    "color": "#747172",
+    "rgba": [
+      116,
+      113,
+      114,
+      255
+    ],
+    "template": "offshoulder"
+  },
+  "photo-dress-4": {
+    "color": "#716a6a",
+    "rgba": [
+      113,
+      106,
+      106,
+      255
+    ],
+    "accentColor": "#0e0e10",
+    "template": "bustier"
+  },
+  "photo-dress-5": {
+    "color": "#928a84",
+    "rgba": [
+      146,
+      138,
+      132,
+      255
+    ],
+    "template": "high"
+  },
+  "photo-shoes-1": {
+    "color": "#16120f",
+    "rgba": [
+      22,
+      18,
+      15,
+      255
+    ],
+    "template": "tall"
+  },
+  "photo-shoes-2": {
+    "color": "#2a2b24",
+    "rgba": [
+      42,
+      43,
+      36,
+      255
+    ],
+    "template": "buckle"
+  },
+  "photo-shoes-3": {
+    "color": "#735c50",
+    "rgba": [
+      115,
+      92,
+      80,
+      255
+    ],
+    "template": "suede"
+  },
+  "photo-shoes-4": {
+    "color": "#362d2c",
+    "rgba": [
+      54,
+      45,
+      44,
+      255
+    ],
+    "template": "flat"
+  },
+  "photo-shoes-5": {
+    "color": "#775f4e",
+    "rgba": [
+      119,
+      95,
+      78,
+      255
+    ],
+    "template": "gather"
+  },
+  "photo-bag-1": {
+    "color": "#304078",
+    "rgba": [
+      48,
+      64,
+      120,
+      255
+    ],
+    "template": "stripe"
+  },
+  "photo-bag-2": {
+    "color": "#52443b",
+    "rgba": [
+      82,
+      68,
+      59,
+      255
+    ],
+    "template": "boston"
+  },
+  "photo-bag-3": {
+    "color": "#453229",
+    "rgba": [
+      69,
+      50,
+      41,
+      255
+    ],
+    "template": "flap"
+  },
+  "photo-bag-4": {
+    "color": "#2d0308",
+    "rgba": [
+      45,
+      3,
+      8,
+      255
+    ],
+    "template": "soft-flap"
+  },
+  "photo-bag-5": {
+    "color": "#2d2b27",
+    "rgba": [
+      45,
+      43,
+      39,
+      255
+    ],
+    "template": "fur"
+  },
+  "photo-jewelry-1": {
+    "color": "#a88d6d",
+    "rgba": [
+      168,
+      141,
+      109,
+      255
+    ],
+    "template": "pendant"
+  },
+  "photo-jewelry-2": {
+    "color": "#faf9ee",
+    "rgba": [
+      250,
+      249,
+      238,
+      255
+    ],
+    "template": "hoop"
+  }
+}

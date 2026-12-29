@@ -23,7 +23,7 @@ function safeShape(value, depth = 0, counter = { n: 0 }) {
     safeShape(child, depth + 1, counter)
   }
 }
-const imageKeys = new Set(['sprite', 'baseSprite', 'previousSprite'])
+const imageKeys = new Set(['sprite', 'baseSprite', 'previousSprite','backSprite'])
 function imageBlob(data) {
   const m = typeof data === 'string' && datatypes.exec(data)
   requireThat(m && m[3].length <= Math.ceil(IMAGE_LIMIT / 3) * 4, 'image')
@@ -79,7 +79,7 @@ function validateProfile(p, version, normalize) {
   for (const i of p.items) {
     requireThat(isObject(i) && text(i.id, 200) && i.id.length && !ids.has(i.id) && text(i.name, 200) &&
       text(i.cat, 40) && color(i.color) && ['owned','wishlist',undefined].includes(i.ownership) &&
-      (i.photo === undefined || i.photo === true))
+      (i.photo === undefined || i.photo === true) && (i.backSprite===undefined || typeof i.backSprite==='string') && (i.rearStyle===undefined || ['denim','plain'].includes(i.rearStyle)) && (i.denimHint===undefined || typeof i.denimHint==='boolean') && (i.backHemExtra===undefined || integer(i.backHemExtra,0,100)))
     ids.add(i.id)
   }
   const face = p.appearance.face

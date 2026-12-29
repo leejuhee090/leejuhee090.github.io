@@ -54,6 +54,8 @@ export function changeCategory(state, id, cat) {
   if (state.worn?.[previous] === id) delete state.worn[previous]
   row.cat = cat
   delete row.hemPct
+  delete row.backHemExtra
+  if(cat!=='bottom'){delete row.rearStyle;delete row.denimHint}
   if (!['top', 'outer', 'dress'].includes(cat)) delete row.sleeve
   else if (!row.sleeve) row.sleeve = 'long'
   // 기존 실측값은 이전 측정 종류로 그대로 보존하며 새 종류에는 적용하지 않는다.

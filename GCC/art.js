@@ -1,3 +1,4 @@
+import {validBackSprite} from './rear-garment.js?v=rear1'
 import { garment } from './catalog.js?v=photo38'
 import { drawFittedGarment } from './fitted-garments.js?v=photo38'
 const croppedItems = new WeakMap()
@@ -78,6 +79,7 @@ function brush(c) {
 export function itemSprite(item) {
   return photos.get(item?.sprite) || null
 }
+export function itemBackSprite(item){return photos.get(item?.backSprite)||null}
 const photos = new Map()
 // 같은 이미지의 중복 디코딩을 줄인다.
 export async function loadItemImages(items) {
@@ -91,6 +93,7 @@ export async function loadItemImages(items) {
         photos.set(item.sprite, img)
       }),
   )
+  await Promise.all(items.filter(i=>validBackSprite(i?.backSprite)&&!photos.has(i.backSprite)).map(async item=>{try{const img=new Image();img.src=item.backSprite;await img.decode();photos.set(item.backSprite,img)}catch{}}))
 }
 // 단품에도 착용 화면과 같은 패턴을 쓴다.
 export function drawThumb(canvas, source) {

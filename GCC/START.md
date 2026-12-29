@@ -53,3 +53,6 @@ node GCC/tools/check.mjs
 - GCC 35는 [입체형 모델 검수](lab/RoomWalkingReview/README.md)와 [친구 외형 동의](lab/RoomLiveReview/README.md), 기기 성능 진단을 추가한다. 기존 기본 디자인을 승인 전에 교체하지 않는다. 실제 iPhone과 외부 접속은 아직 검증하지 않았다.
 
 - GCC36 [아바타 디자인 목록](avatar-catalog.html)을 통해 기존과 신규 검수 후보를 비교한다. Type2 전체 인상/Type3 첫 얼굴을 사용자가 지정했으며 신규 입체 아트·옵션 구현은 후속 기록을 따른다.
+
+
+- GCC 37은 선택적 의상 뒷면 사진과 37종 데이터 자동 뒷면 규칙을 연결한다. 2D와 3D가 공동 밑단 기준을 쓰도록 수정했으며 원본 D3-A Blender와 실제 가변 의상 검수판은 분리한다. 자세한 범위와 재현은 [의상 뒤쪽 검수](docs/development.md)를 따른다.

@@ -502,6 +502,12 @@
         capture="environment"
         accept="image/*"
       />
+      <div class="rear-photo-field">
+        <p class="hint" style="color:#747474;margin:10px 0 6px">옷의 뒷면 사진도 함께 넣어 주시면 더 정확하게 반영돼요. 없으면 앞면 사진을 기준으로 뒷면이 자동 생성됩니다. (선택 사항)</p>
+        <div class="actions"><button class="button" id="openBackPhoto" type="button"><i data-icon="image"></i>뒷면 사진 추가</button><button class="button" id="removeBackPhoto" type="button" hidden>뒷면 사진 삭제</button></div>
+        <input type="file" id="backPhotoFile" hidden accept="image/*" />
+        <div id="backPhotoWork" hidden><p id="backPhotoStatus" class="hint" role="status"></p><canvas id="backPhotoCanvas" tabindex="0" aria-label="뒷면 사진 옷 영역을 누르거나 Enter로 선택" style="display:block;max-width:100%;height:auto;max-height:220px;margin:auto;border-radius:12px"></canvas></div>
+      </div>
       <div id="photoWork" hidden>
         <h3>옷 영역 선택</h3>
         <div class="actions">
@@ -545,6 +551,9 @@
             <option value="none">민소매</option>
           </select></label
         >
+        <label class="field" id="pantsRearField" hidden>바지 종류 (뒷면 자동 생성용)
+          <select id="pantsRearStyle"><option value="auto">자동 추천</option><option value="denim">청바지 · 뒷주머니</option><option value="plain">정장/일반 바지 · 주머니 없음</option></select>
+        </label>
         <section id="importLength" class="hemBox" hidden></section>
         <label class="field"
           >아이템 이름<input id="itemName" maxlength="24" placeholder="예) 초록색 니트"

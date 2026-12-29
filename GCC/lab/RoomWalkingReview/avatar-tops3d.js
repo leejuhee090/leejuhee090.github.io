@@ -1,6 +1,6 @@
 // Stock fitted tops/outerwear: joined torso and tapered sleeves, no AI or arbitrary photo reconstruction.
 import {drawFittedGarment} from '../../fitted-garments.js?v=photo38'
-import {surface} from '../../art.js?v=photo38'
+import {surface} from '../../art.js?v=46-layered'
 export const TOP_CONFIG=Object.freeze({
  'photo-top-1':{color:'#652342',hem:593,style:'v-neck-pearl-knit',neck:'v',depth:-2.06,fit:.05},
  'photo-top-2':{color:'#212221',hem:593,style:'tie-layered-knit',neck:'round',layer:'#b5aa9c',fit:.035},

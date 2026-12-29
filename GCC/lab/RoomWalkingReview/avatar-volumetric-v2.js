@@ -1,6 +1,6 @@
-import {renderWalkingArtwork} from '../../studio120.js?v=v2-41'
+import {renderWalkingArtwork} from '../../studio120.js?v=46-neck-layer'
 import {hemY,sampleLength,drawFittedGarment} from '../../fitted-garments.js?v=photo38'
-import {itemBackSprite,itemSprite} from '../../art.js?v=photo38'
+import {itemBackSprite,itemSprite} from '../../art.js?v=46-layered'
 import {rearPlan} from '../../rear-garment.js?v=rear1'
 // Optional Type2 sculpted 3D design review. Never replaces the approved art adapter by default.
 export const VOLUMETRIC_V2_ADAPTER='studio120-type2-volumetric.v2'

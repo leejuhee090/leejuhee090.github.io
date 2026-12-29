@@ -2,7 +2,7 @@
 // Front silhouette comes from the existing deterministic fitted pattern, not a flat texture plane.
 // Rear absent: standard jeans pockets per product policy; rear depth and pocket placement are review approximations.
 import {drawFittedGarment} from '../../fitted-garments.js?v=photo38'
-import {surface} from '../../art.js?v=photo38'
+import {surface} from '../../art.js?v=46-layered'
 export const PANTS_CONFIG=Object.freeze({
  'photo-bottom-1':{color:'#3a5566',hem:789,denim:false,style:'banding-wide'},
  'photo-bottom-2':{color:'#473632',hem:727,denim:false,style:'cropped'},

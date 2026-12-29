@@ -58,7 +58,7 @@ const result={sizes,states:[],errors:[],external:[]}
   await p.locator('#photoWork').waitFor({state:'visible'})
   const cv=p.locator('#photoCanvas'),box=await cv.boundingBox()
   await cv.click({position:{x:box.width*.5,y:box.height*.5}})
-  await p.selectOption('#itemCategory','skirt')
+  await p.locator('label.garment-tag').filter({has:p.locator('input[data-garment-tag="category:skirt"]')}).click();await p.locator('label.garment-tag').filter({has:p.locator('input[data-garment-tag="kind:flare"]')}).click()
   await scan('photo-preview',w,h,'importDialog');await close('importDialog')
   await nav('diary');await scan('diary-saved',w,h)
   await nav('today');await p.click('#changeHomeAvatar')

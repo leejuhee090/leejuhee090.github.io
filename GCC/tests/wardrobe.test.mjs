@@ -137,3 +137,12 @@ test('실행 코드와 배포 경로에 이전 기본 옷과 이미지가 없음
     for (const term of [...blocked, ...retired]) assert(!content.includes(term), f + ' ' + term)
   }
 })
+
+test('explicit outer and inner choices can coexist and inner removal leaves outer',()=>{
+ const cardigan=stock.find(i=>i.id==='photo-outer-3'),top=stock.find(i=>i.id==='photo-top-5')
+ const plan=dailyLooks(stock,example('mild')),state={items:stock,worn:{},hiddenSlots:{}}
+ wearItem(state,cardigan);wearItem(state,top)
+ let look=resolveOutfit(state,null,plan);assert.equal(look.outer.id,cardigan.id);assert.equal(look.top.id,top.id)
+ delete state.worn.top;state.hiddenSlots.top=true;state.hiddenSlots.dress=true;state.hiddenSlots.set=true
+ look=resolveOutfit(state,null,plan);assert.equal(look.outer.id,cardigan.id);assert(!look.top&&!look.dress&&!look.set)
+})

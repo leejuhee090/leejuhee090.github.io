@@ -1,7 +1,7 @@
 import {normalizeV2Appearance,v2HairId} from '../../v2-hair.js'
 import { categories, garment, installCatalog, isUpload } from '../../catalog.js?v=photo38'
-import { loadItemImages } from '../../art.js?v=photo38'
-import { loadStudio, loadType2WalkingAssets, renderWalkingArtwork } from '../../studio120.js?v=v2-41'
+import { loadItemImages } from '../../art.js?v=46-layered'
+import { loadStudio, loadType2WalkingAssets, renderWalkingArtwork } from '../../studio120.js?v=46-neck-layer'
 
 export const AVATAR_KEY = 'pixelday.room-walking.avatar.v1'
 const allowedProfiles = new Set(['pixelday.web.v1', 'pixelday.test.wardrobe.v1'])

@@ -2,10 +2,10 @@ import {rearPlan} from './rear-garment.js?v=rear1'
 import { loadCatalog, purchase } from './catalog.js?v=photo38'
 import { dailyLooks } from './outfits.js?v=photo38'
 import { example } from './weather.js?v=photo38'
-import { categories, drawThumb } from './art.js?v=photo38'
+import { categories, drawThumb } from './art.js?v=46-layered'
 import { lengths, finishes, tones, hairColors } from './onboarding.js?v=photo38'
 
-import { V2_HAIRS, drawScene, loadStudio } from './studio120.js?v=v2-41'
+import { V2_HAIRS, drawScene, loadStudio } from './studio120.js?v=46-neck-layer'
 await loadStudio()
 const byId = (id) => document.getElementById(id)
 import { readAppearance } from './storage.js?v=photo38'

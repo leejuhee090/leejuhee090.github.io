@@ -1,6 +1,7 @@
+import {loadApprovedGarmentArt,approvedGarmentArt} from './approved-garment-art.js?v=46'
 import {outfitForDisplay} from './catalog.js?v=photo38'
-import {drawFittedGarment,design,hemY} from './fitted-garments.js?v=photo38'
-import {itemSprite,surface} from './art.js?v=photo38'
+import {drawFittedGarment,design,hemY} from './fitted-garments.js?v=46-neck-opening'
+import {itemSprite,surface} from './art.js?v=46-layered'
 import {V2_HAIRS,V2_DEFAULT_HAIR,v2HairId,v2HairOption,normalizeV2Appearance} from './v2-hair.js'
 export {V2_HAIRS}
 export const styles=V2_HAIRS.map(h=>h.name),types=['D3-A 원본'],moods=['기본 표정']
@@ -9,7 +10,8 @@ let kit,loading
 const cache=new Map(),frames=new Map()
 const img=async name=>{const i=new Image();i.src=new URL('./type2/'+name+'?v=41',import.meta.url);await i.decode();return i}
 export async function loadType2WalkingAssets(){
- if(!kit)await (loading??=Promise.all(['base.png','torso.png','v2-head-atlas.webp','v2-back-atlas.webp','v2-mask-atlas.webp','v2-original-outfit.webp'].map(img)).then(([base,torso,head,back,mask,originalOutfit])=>{kit={base,torso,head,back,mask,originalOutfit};return kit}).catch(e=>{loading=null;throw e}))
+ if(!kit)await (loading??=Promise.all(['base.png','torso.png','v2-head-atlas.webp','v2-back-atlas.webp','v2-mask-atlas.webp','v2-default-layered.webp','v2-neck-chest.webp'].map(img)).then(([base,torso,head,back,mask,originalOutfit,chest])=>{kit={base,torso,head,back,mask,originalOutfit,chest};return kit}).catch(e=>{loading=null;throw e}))
+ await loadApprovedGarmentArt()
  return kit
 }
 export const loadStudio=loadType2WalkingAssets
@@ -43,6 +45,16 @@ function headArt(spec={},rear=false){
  }
  p.putImageData(pix,0,0);if(cache.size>=40)cache.delete(cache.keys().next().value);cache.set(key,c);return c
 }
+const faceOnlyCache=new WeakMap()
+const HEAD_DROP=22
+function faceOnly(spec={}){
+ const art=headArt(spec),id=v2HairId(spec)
+ if(faceOnlyCache.has(art))return faceOnlyCache.get(art)
+ const out=make(550,875),p=ctx(out);p.drawImage(art,0,0)
+ const d=p.getImageData(0,0,550,875),mask=ctx(frame(id,'mask')).getImageData(0,0,550,875).data
+ for(let i=0;i<d.data.length;i+=4)d.data[i+3]=Math.round(d.data[i+3]*(1-Math.max(0,Math.min(1,mask[i]/228))))
+ p.putImageData(d,0,0);faceOnlyCache.set(art,out);return out
+}
 const croppedItems=new WeakMap()
 function inkBounds(image){
  if(!image)return null;if(croppedItems.has(image))return croppedItems.get(image)
@@ -62,17 +74,21 @@ function paintHat(p, o) {
 function paintClothes(p, o) {
   const keys=Object.keys(o)
   if(keys.length===3&&o.outer?.id==='photo-outer-3'&&o.dress?.id==='photo-dress-3'&&Number(o.dress.hemPct??43)===43&&o.shoes?.id==='photo-shoes-1'){
+   // The default approved outfit includes the dress under the cardigan; preserve it.
    p.drawImage(kit.originalOutfit,0,0);return
   }
   const bare=kit.base
   const covered=kit.torso
   const layer = o.outer || o.dress || o.set || o.top
   const shortSleeve = layer?.id === 'photo-dress-5' || ['short', 'none'].includes(layer?.sleeve)
-  p.drawImage(layer && !shortSleeve ? covered : bare, 0, 0)
+  p.drawImage(layer && !shortSleeve && !approvedGarmentArt(layer) ? covered : bare, 0, 0)
+  // Original cropped upper-body pixels are part of the body layer, not a faux skin fill.
+  if (o.outer?.id==='photo-outer-3'||o.top?.id==='photo-top-5') p.drawImage(kit.chest,195,338)
   // 샘플에는 전용 패턴을 쓰고 등록한 옷에는 분리한 사진을 입힌다.
   function wear(k, x, y, w, h, partial) {
     const item = o[k]
     if (!item) return
+    const approved=approvedGarmentArt(item);if(approved){p.drawImage(approved,0,0);return}
     const fabric =
       item.preview ||
       (item.sprite && ['top', 'skirt', 'dress', 'outer'].includes(k) ? itemSprite(item) : null)
@@ -97,15 +113,15 @@ function paintClothes(p, o) {
     }
     p.drawImage(s, ...b, x, y, w, h)
   }
-  if ((design(layer) || layer?.sleeve) && !shortSleeve && layer.id !== 'photo-outer-5') {
+  if ((design(layer) || layer?.sleeve) && !shortSleeve && !approvedGarmentArt(layer)) {
     for (const x of [139, 357]) p.drawImage(bare, x, 594, 54, 62, x, 590, 54, 62)
   }
   wear('shoes', 175, 729, 200, 93)
   wear('bottom', 177, 565, 196, 204)
   wear('skirt', 164, 550, 222, 176)
-  if (!o.outer) {
+  {
     wear('top', 131, 411, 288, 195)
-    if (design(o.top) && [2, 3].includes(design(o.skirt))) {
+    if (!o.outer && design(o.top) && [2, 3].includes(design(o.skirt))) {
       p.save()
       p.beginPath()
       p.rect(193, 549, 164, 53)
@@ -115,7 +131,7 @@ function paintClothes(p, o) {
     }
   }
   wear('set', 133, 409, 284, 318)
-  wear('dress', 133, 409, 284, 318, o.outer ? 'skirt' : 'full')
+  wear('dress', 133, 409, 284, 318, o.outer && o.outer.id!=='photo-outer-3' && o.outer.garmentRecipe?.kind!=='cardigan' ? 'skirt' : 'full')
   wear('outer', 124, 402, 302, 220)
   wear('bag', 340, 496, 112, 131)
   if (o.jewelry?.id !== 'photo-jewelry-2') wear('jewelry', 244, 430, 62, 58)
@@ -126,7 +142,8 @@ function paintClothes(p, o) {
 function paintCharacter(p,o,a){
  const spec=normalizeV2Appearance(a)
  if(!kit)throw Error('V2 원본 자산을 불러오지 못했어요.')
- paintClothes(p,o);p.drawImage(headArt(spec.hair),0,0)
+ // Rear hair is behind the body and clothes. Only the original face returns to the front.
+ p.drawImage(headArt(spec.hair),0,HEAD_DROP);paintClothes(p,o);p.drawImage(faceOnly(spec.hair),0,HEAD_DROP)
  if(o.jewelry?.id==='photo-jewelry-2'){const studs=drawFittedGarment(o.jewelry,surface);if(studs)p.drawImage(studs,studs.left,studs.top)}
  paintHat(p,o)
  for(const [k,x] of [['coffee',112],['bag',334]]){

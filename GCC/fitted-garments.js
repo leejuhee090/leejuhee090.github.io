@@ -614,6 +614,12 @@ export function drawFittedGarment(item, surface, partial = 'full', fabric = null
       }
     p.putImageData(box, 94, 400)
   }
+  // Open the cloth, not the body. A separate chosen undergarment may show through.
+  if (item.id === 'photo-outer-3' || item.id === 'photo-top-5') {
+    const bottom=item.id === 'photo-outer-3'?477:490
+    p.save();p.globalCompositeOperation='destination-out'
+    p.beginPath();p.moveTo(228,417);p.lineTo(322,417);p.lineTo(275,bottom);p.closePath();p.fill();p.restore()
+  }
   if (cache.size >= 54) cache.delete(cache.keys().next().value)
   const [x, y, w, h] = {
     top: [107, 372, 336, 270],

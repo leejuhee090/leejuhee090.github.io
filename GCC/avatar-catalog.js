@@ -29,7 +29,7 @@ let studio
 async function drawCurrent(canvas,type){
  try{
   if(!studio)studio=(async()=>{
-    const [{loadStudio,drawScene},{loadCatalog,sample}]=await Promise.all([import('./studio120.js?v=v2-41'),import('./catalog.js?v=photo38')])
+    const [{loadStudio,drawScene},{loadCatalog,sample}]=await Promise.all([import('./studio120.js?v=46-neck-layer'),import('./catalog.js?v=photo38')])
     await Promise.all([loadStudio(),loadCatalog()])
     const look=Object.fromEntries(['photo-dress-3','photo-outer-3','photo-shoes-1'].map(id=>{const item=sample(id);return[item.cat,item]}))
     return{drawScene,look}

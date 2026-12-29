@@ -1,5 +1,5 @@
 import {normalizeV2Appearance,adaptSavedV2Hair} from './v2-hair.js'
-import { adjustable, describe, lengthControl } from './hem.js?v=photo38'
+import { adjustable, describe, lengthControl } from './hem.js?v=46-layered'
 import { design } from './fitted-garments.js?v=photo38'
 import { loadCatalog, CURRENT_VERSION, purchase, outfitForDisplay } from './catalog.js?v=photo38'
 import { cleanProfile } from './profile-wardrobe.js?v=photo38'
@@ -10,14 +10,14 @@ import {
   weatherCards,
   lookKey,
   wearItem,
-} from './outfits.js?v=photo38'
+} from './outfits.js?v=46-layered'
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=backup1'
 import { setupBackup } from './backup.js?v=backup-room1'
 import { setupRoomEditor } from './room-editor.js?v=room33-avatar'
 import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=1'
 import { copyRoom,isRoom } from './room-model.js?v=room1'
-import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=v2-41'
+import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter, drawFaceStudy } from './studio120.js?v=46-neck-layer'
 try {
   await loadStudio()
 } catch (error) {
@@ -30,9 +30,9 @@ try {
 }
 import { setupPhotoParts } from './photo-parts.js?v=photo38'
 
-import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=photo38'
-import { setupImport } from './wardrobe.js?v=photo38-measure1'
-import { setupWardrobeTools } from './measurements.js?v=1'
+import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=46-layered'
+import { setupImport } from './wardrobe.js?v=46-garment-tags'
+import { setupWardrobeTools } from './measurements.js?v=46'
 import { cities, samples, example, readWeather, recommend } from './weather.js?v=photo38'
 import { icons } from './icons.js?v=renewal40'
 const $ = (id) => document.getElementById(id)
@@ -775,6 +775,8 @@ function renderPalette() {
   }
 }
 // 여러 화면의 표시 상태를 함께 갱신한다.
+// Local high-resolution V2 tab preview; no AI call, photo upload or persisted copy.
+window.pixeldayV2Preview=()=>{if(!hasType2())return null;const c=document.createElement('canvas');drawFaceStudy(c,outfit,activeAppearance());return c.toDataURL('image/png')}
 function render() {
   renderHome()
   renderPalette()

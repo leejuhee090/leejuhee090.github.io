@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {BUILTIN_SHARED,validateSharedAppearance} from './shared-appearance.js'
 import {installCatalog,garment} from '../../catalog.js?v=photo38'
-import {loadType2WalkingAssets,renderWalkingArtwork} from '../../studio120.js?v=v2-41'
+import {loadType2WalkingAssets,renderWalkingArtwork} from '../../studio120.js?v=46-neck-layer'
 import {buildV2RoomRig} from './v2-room-rig.js'
 import {loadPublicReviewAvatar} from './avatar-state.js'
 let ready

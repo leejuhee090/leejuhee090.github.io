@@ -28,7 +28,7 @@ async function connect(){
   const actual=window.__room3d.getState().rig
   result.adapter=actual?.actualNativeD2?actual.artAdapter:actual?.sourceGeometry?V2_NATIVE:V2_ROOM;result.renderedGarmentIds=actual?.garmentIds||[];result.unsupportedGarmentIds=actual?.unsupportedGarmentIds||[]
   result.status='connected'
-  set(actual?.actualNativeD2?'V2 · D-2 검수본':'V2 · D3-A 캐릭터',actual?.sourceGeometry?'원본 입체 바디와 선택 머리 · 실제 모델':'원본 얼굴 기반 V2 입체 근사 · 개인 원본 모델은 별도 검수판')
+  set(actual?.actualNativeD2?'V2 · D-2 캐릭터':'V2 · D3-A 캐릭터',actual?.sourceGeometry?'원본 입체 바디와 선택 머리 · 실제 모델':'원본 얼굴 기반 V2 입체 근사 · 개인 원본 모델은 별도 검수판')
   const review=$('modelReview');review.hidden=false
   const canvas=$('originalAvatar'),p=canvas.getContext('2d');p.drawImage(context.artwork.front,0,0,canvas.width,canvas.height)
   $('modelReviewStatus').textContent=actual?.sourceGeometry?'원본 모델 · '+(actual.hairVariant||'original'):'V2 입체 근사 · 앞/옆/뒤를 검수하세요.'

@@ -14,7 +14,7 @@ const cameraAngle=()=>Math.atan2(cameraModes[view].x,cameraModes[view].z)
 const pressed=new Set(),pad=new Map()
 let moving=false, collision=false, lastFrame=0, frames=0
 let inspectionAngle=null,orbitHeading=0,orbitRadius=0
-const QUALITY=Object.freeze({standard:{dpr:1.35,interval:0},battery:{dpr:.85,interval:1000/30},detail:{dpr:1.7,interval:0}})
+const QUALITY=Object.freeze({standard:{dpr:1.35,interval:0},battery:{dpr:.75,interval:1000/15},detail:{dpr:1.7,interval:0}})
 let quality='standard',lastRender=0,renderFrames=0,renderFps=0,frameRequest=0,paused=false,contextLost=false
 const intervals=new Float32Array(120);let intervalCount=0,intervalIndex=0,lastInterval=0
 function resetFrameWindow(){intervalCount=intervalIndex=lastInterval=renderFps=0;lastRender=0}
@@ -404,7 +404,7 @@ function init(){
  const curTarget=new T.Vector3(0,.3,0), desired=new T.Vector3(),nextTarget=new T.Vector3(),dirs=new Set()
  const loop=t=>{
    frameRequest=0;if(paused||contextLost||document.hidden)return
-   scheduleFrame();const dt=Math.min(lastFrame?(t-lastFrame)/1000:1/60,MOTION.maxFrame);lastFrame=t;frames++
+   scheduleFrame();const renderDue=!lastRender||t-lastRender+1>=QUALITY[quality].interval;const dt=Math.min(lastFrame?(t-lastFrame)/1000:1/60,MOTION.maxFrame);lastFrame=t;frames++
    let intent=null
    dirs.clear();for(const key of pressed)dirs.add(key);for(const key of pad.values())dirs.add(key)
    if(avatar.visible){
@@ -421,7 +421,7 @@ function init(){
     avatar.position.x=locomotion.x;avatar.position.z=locomotion.z;avatar.rotation.y=locomotion.heading
     if(target&&(locomotion.collision||locomotion.arrived))target=null
     moving=locomotion.moving;collision=locomotion.collision
-    updatePose()
+    if(quality!=='battery'||renderDue)updatePose()
    }else{moving=false;collision=false}
    // Isometric-like perspective camera, or independent close orbit for art review.
    if(inspectionAngle!==null){
@@ -447,9 +447,9 @@ function init(){
    }
    // Only presentation is capped in battery mode; motion runs at the original
    // rAF timing and fixed internal collision substeps.
-   if(!lastRender||t-lastRender+1>=QUALITY[quality].interval){
+   if(renderDue){
     if(lastRender){const ms=t-lastRender;noteRenderInterval(ms);const fps=1000/ms;renderFps=renderFps?renderFps*.85+fps*.15:fps}
-    renderer.render(scene,camera);lastRender=t;renderFrames++
+    renderer.render(scene,camera);lastRender=quality==='battery'?performance.now():t;renderFrames++
    }
  }
  scheduleFrame=()=>{if(!frameRequest&&!paused&&!contextLost&&!document.hidden)frameRequest=requestAnimationFrame(loop)}

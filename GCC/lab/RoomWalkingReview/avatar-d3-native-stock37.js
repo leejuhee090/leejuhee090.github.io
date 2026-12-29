@@ -1,3 +1,4 @@
+import {D2_PUBLIC} from '../../release-mode.js'
 import {installD3HairOptions} from './avatar-d3-hair.js'
 // Fixed-outfit source master motion feasibility. Uses evaluated original Blender geometry at rest.
 import {buildPantsGeometry,PANTS_CONFIG} from './avatar-pants3d.js'
@@ -9,12 +10,14 @@ import {buildTopGeometry,TOP_CONFIG} from './avatar-tops3d.js'
 export const D3_NATIVE_WARDROBE_ADAPTER='studio120-d3-native-stock37.v1'
 export const NATIVE_STOCK_IDS=Object.freeze(Object.entries({top:5,outer:5,bottom:5,skirt:5,dress:5,shoes:5,bag:5,jewelry:2}).flatMap(([cat,n])=>Array.from({length:n},(_,i)=>'photo-'+cat+'-'+(i+1))))
 export const D3_SEPARABLE_ADAPTER='studio120-d3-separable.v1'
-const ASSET=new URL('./assets/d3-a-master.glb',import.meta.url)
+const ASSET=new URL('./assets/v2-execution.glb',import.meta.url)
 const RUNTIME=new URL('../../type2/runtime-v2/',import.meta.url)
 const S=.23045,FLOOR=-5.42
 const EXACT_IDS=['photo-dress-3','photo-outer-3','photo-shoes-1']
 let promise
 async function originalBytes(){return promise??=(async()=>{
+ if(D2_PUBLIC){const r=await fetch(ASSET);if(!r.ok)throw Error('V2 실행 모델 로드 실패');const raw=await r.arrayBuffer();if(raw.byteLength!==5424684)throw Error('V2 execution length');if(globalThis.crypto?.subtle){const d=await crypto.subtle.digest('SHA-256',raw);if([...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')!=='2ef5c6b8a19c2225cf03dcfb3b660b689489dfc49f0c60dde718bb484e2a7e92')throw Error('V2 execution hash')}return raw}
+
  const manifest=await fetch(new URL('manifest.json',RUNTIME)).then(r=>r.ok?r.json():null).catch(()=>null)
  if(manifest?.schema===1&&manifest.compression==='gzip'&&Array.isArray(manifest.parts)&&typeof DecompressionStream==='function'){
   if(manifest.parts.length>40||manifest.bytes>8e6||manifest.parts.some((p,i)=>p.name!=='part-'+String(i).padStart(2,'0')+'.bin'||p.bytes<=0||p.bytes>200000))throw Error('Invalid V2 runtime manifest')

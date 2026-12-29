@@ -29,7 +29,8 @@ export async function estimatePoseAnchors(image){
  const u={x:dx/width,y:dy/width},v={x:-u.y,y:u.x};if((hip.x-center.x)*v.x+(hip.y-center.y)*v.y<0){v.x=-v.x;v.y=-v.y}
  const torso=((hip.x-center.x)*v.x+(hip.y-center.y)*v.y)/width;
  if(torso<.25||torso>2.2)return null;
- return {schema:1,source:'local-pose-lite',left,right,center,hip,u,v,width,torso,angle:Math.atan2(dy,dx)*180/Math.PI,confidence:Math.min(left.visibility,right.visibility)};
+ const arms=[[L,f(13),f(15)],[R,f(14),f(16)]].sort((a,b)=>a[0].x-b[0].x).map(([shoulder,elbow,wrist])=>({shoulder,elbow,wrist,confidence:Math.min(shoulder.visibility,elbow.visibility,wrist.visibility)}));
+ return {schema:1,source:'local-pose-lite',left,right,center,hip,u,v,width,torso,angle:Math.atan2(dy,dx)*180/Math.PI,confidence:Math.min(left.visibility,right.visibility),arms};
 }
 // Use shoulder-normalized coordinates, not the image's top edge or raised sleeve.
 export function normalizeAnchorPoint(anchors,point){
@@ -44,4 +45,25 @@ export function manualPoseAnchors(points,w,h){
  const center={x:(left.x+right.x)/2,y:(left.y+right.y)/2},u={x:dx/width,y:dy/width},v={x:-u.y,y:u.x};
  const torso=((hip.x-center.x)*v.x+(hip.y-center.y)*v.y)/width;if(torso<.22||torso>3)return null;
  return {schema:1,source:'manual',left,right,center,hip,u,v,width,torso,angle:Math.atan2(dy,dx)*180/Math.PI,confidence:1};
+}
+
+// Forearm and wrist coverage are only a suggestion from high-visibility
+// shoulder/elbow/wrist landmarks. Occlusion, uneven sleeves or a flat product
+// photo require the existing manual garment tag selection.
+export function suggestSleeveFromPose(anchors,classes,w,h){
+ if(!anchors?.arms||!classes||classes.length!==w*h||anchors.arms.length!==2||anchors.arms.some(a=>a.confidence<.55))return null
+ const d=Math.max(2,Math.round(anchors.width*.04)),coverage=(p)=>{
+  let n=0,total=0;for(let dy=-d;dy<=d;dy+=2)for(let dx=-d;dx<=d;dx+=2){
+   if(dx*dx+dy*dy>d*d)continue;const x=Math.round(p.x+dx),y=Math.round(p.y+dy);if(x<0||x>=w||y<0||y>=h)continue
+   total++;if(classes[y*w+x]===4)n++
+  }return total?n/total:0
+ };
+ const between=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})
+ const arms=anchors.arms.map(a=>{
+  const upper=coverage(between(a.shoulder,a.elbow,.55)),elbow=coverage(a.elbow),fore=coverage(between(a.elbow,a.wrist,.55)),wrist=coverage(between(a.elbow,a.wrist,.90))
+  if(upper<.20)return {length:'none',upper,elbow,fore,wrist}
+  return {length:wrist>.45&&fore>.45?'long':fore>.45?'three-quarter':upper>.45?'short':null,upper,elbow,fore,wrist}
+ })
+ if(!arms[0].length||arms[0].length!==arms[1].length)return null
+ return {length:arms[0].length,source:'local-pose-and-cloth-mask',arms}
 }

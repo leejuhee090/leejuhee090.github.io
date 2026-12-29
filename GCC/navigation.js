@@ -328,7 +328,7 @@ gate.oncancel = (e) => {
 function startApp() {
   if (started) return
   started = true
-  import('./app120.js?v=gcc72-inner').catch((e) => {
+  import('./app120.js?v=gcc73-d2').catch((e) => {
     console.error(e)
     document
       .getElementById('content')

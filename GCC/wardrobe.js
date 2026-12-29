@@ -5,7 +5,7 @@ import {opacityPercent} from './material-opacity.mjs'
 import {setupLiveCamera} from './live-camera.js?v=56'
 import {neckline,splitTank} from './camisole.mjs'
 import {needsInnerConfirmation,measureVNeck,necklineFitFor,OPEN_STYLES} from './neckline-fit.mjs'
-import {estimatePoseAnchors,manualPoseAnchors} from './pose-anchors.js'
+import {estimatePoseAnchors,manualPoseAnchors,suggestSleeveFromPose} from './pose-anchors.js'
 import {suggestNeckShape} from './neck-shape-suggestion.mjs'
 import {proposeLowerExclusion,previewExclusion} from './upper-boundary.mjs'
 import {isLayeredStyle,isBlouseStyle,recommendLayers,splitLayerItems} from './layer-decision.js?v=56'
@@ -87,6 +87,7 @@ async function loadClothingModel(){
  }
  return all
 }
+
 // 사용자 선택 시 무료 모델을 로컬에서 불러온다. 외부 추론 없음.
 async function engine(hair = false) {
   const clothing=hair==='clothing', existing = clothing ? clothingJob : hair ? hairJob : engineJob
@@ -192,7 +193,7 @@ function redraw() {
     }
     ctx.putImageData(overlay, 0, 0)
   }
-  if(poseAnchors){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,w/130);ctx.beginPath();ctx.moveTo(poseAnchors.left.x,poseAnchors.left.y);ctx.lineTo(poseAnchors.right.x,poseAnchors.right.y);ctx.moveTo(poseAnchors.center.x,poseAnchors.center.y);ctx.lineTo(poseAnchors.hip.x,poseAnchors.hip.y);ctx.stroke();for(const v of [poseAnchors.left,poseAnchors.right]){ctx.beginPath();ctx.arc(v.x,v.y,4,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#111';ctx.stroke()}ctx.restore()}
+  if(poseAnchors){ctx.save();ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(2,w/130);ctx.beginPath();ctx.moveTo(poseAnchors.left.x,poseAnchors.left.y);ctx.lineTo(poseAnchors.right.x,poseAnchors.right.y);ctx.moveTo(poseAnchors.center.x,poseAnchors.center.y);ctx.lineTo(poseAnchors.hip.x,poseAnchors.hip.y);ctx.stroke();for(const a of poseAnchors.arms||[])if(a.confidence>=.55){ctx.beginPath();ctx.moveTo(a.shoulder.x,a.shoulder.y);ctx.lineTo(a.elbow.x,a.elbow.y);ctx.lineTo(a.wrist.x,a.wrist.y);ctx.stroke();for(const p of [a.elbow,a.wrist]){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#111';ctx.stroke()}}for(const v of [poseAnchors.left,poseAnchors.right]){ctx.beginPath();ctx.arc(v.x,v.y,4,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#111';ctx.stroke()}ctx.restore()}
   if(shoulderPoints?.length){ctx.save();ctx.fillStyle='#fff';ctx.strokeStyle='#000';for(const p of shoulderPoints){ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.restore()}
   if (focusStart) {
     ctx.strokeStyle = '#ffdf7b'
@@ -516,7 +517,9 @@ function composeSelectedLayers(item,decision,createId){
 function updateFitPreview(){
  const c=$('photoFitPreview'),r=garmentTags?.read();if(!c)return
  showLowerReview(r);$('shoulderReview').hidden=!(currentSprite&&r&&['top','outer','dress'].includes(r.category));
+ const armSuggestion=source&&poseAnchors?suggestSleeveFromPose(poseAnchors,recognizedClasses,source.width,source.height):null;
  $('shoulderStatus').textContent=poseAnchors?(poseAnchors.source==='manual'?'선택한 어깨와 밑단 위치를 사용해요.':'사진에서 어깨선을 찾았어요.'):'어깨선이 확실하지 않아요. 필요하면 직접 지정해 주세요.';
+ if(armSuggestion)$('shoulderStatus').textContent+=' 소매 추천: '+({long:'긴팔',short:'반팔',none:'민소매','three-quarter':'7부'}[armSuggestion.length]||'확인 필요')+'.';
  if(currentSprite&&source&&poseAnchors&&r?.category&&['top','outer','dress'].includes(r.category)){
    if(neckSuggestionCache?.owner!==currentSprite||neckSuggestionCache?.anchors!==poseAnchors||neckSuggestionCache?.color!==currentSprite.color){const pt=neckline(source,recognizedClasses,currentSprite.color);neckSuggestionCache={owner:currentSprite,anchors:poseAnchors,color:currentSprite.color,result:suggestNeckShape(source,recognizedClasses,currentSprite.color,poseAnchors,pt)}}
    const suggested=neckSuggestionCache.result;

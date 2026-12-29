@@ -1,3 +1,5 @@
+import {armAlong,shoulderCoverage,shoulderAllowance,shoulderSurfaceLift} from '../../garment-guide.mjs'
+import {NECKLINE_ANCHORS,clampVTip} from '../../body-fit-anchors.mjs'
 // D2 deterministic fitted fabric shells; separate from selected skin. No remote generation.
 // Actual registered photo colours and fitted texture are used as visual input; unobserved backs are estimated.
 import {d2RegisteredSourceLayer} from '../../d2-preview-layers.js'
@@ -23,7 +25,20 @@ function textureSampler(item){
  try{const raw=itemBackSprite(item);back=raw?(photoFitLayer({...item,preview:raw},raw)||drawFittedGarment(item,surface,'full',raw)):photoFitRearScarfBlouse(item,item.preview||itemSprite(item))}catch{}
  const get=c=>{if(!c)return null;try{let g=c.getContext?.('2d',{willReadFrequently:true});if(!g){let tmp=surface(c.width,c.height);tmp.getContext('2d').drawImage(c,0,0);c=tmp;g=c.getContext('2d',{willReadFrequently:true})}return {d:g.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height,l:c.left||0,t:c.top||0}}catch{return null}}
  const f=get(front),b=get(back),base=rgb(item.color),read=(x,y,z)=>{
-  const a=z<0?b:f;if(!a)return base;const [px,py]=pxFromSource(x,y),u=px-a.l,v=py-a.t;if(u<0||v<0||u>=a.w||v>=a.h)return base;const k=4*(v*a.w+u);if(a.d[k+3]<180)return base;const pixel=[a.d[k],a.d[k+1],a.d[k+2]];if(item._textureMainOnly&&Math.max(...pixel.map((x,i)=>Math.abs(x-base[i])))>72)return base;return pixel
+  const a=z<0?b:f;if(!a)return base;const [px,py]=pxFromSource(x,y),u=px-a.l,v=py-a.t;if(u<0||v<0||u>=a.w||v>=a.h)return base;const k=4*(v*a.w+u);if(a.d[k+3]<180)return base;let pixel=[a.d[k],a.d[k+1],a.d[k+2]];
+  // Shoulder/collar texture uses confidence-weighted local smoothing. Do not
+  // blur patterns or seams elsewhere on the actual garment.
+  if(['top','outer'].includes(item.cat)&&y>-2.08&&y<-1.44&&Math.abs(x)>.30){
+   let sum=0,acc=[0,0,0];const radius=2;
+   for(let sy=-radius;sy<=radius;sy++)for(let sx=-radius;sx<=radius;sx++){
+    const xx=u+sx,yy=v+sy;if(xx<0||yy<0||xx>=a.w||yy>=a.h)continue;
+    const j=(yy*a.w+xx)*4;if(a.d[j+3]<190)continue;const rgb=[a.d[j],a.d[j+1],a.d[j+2]];
+    const distance=Math.max(...rgb.map((c,k)=>Math.abs(c-base[k])));if(distance>85)continue;
+    const weight=Math.exp(-(sx*sx+sy*sy)/4);sum+=weight;acc=acc.map((c,k)=>c+rgb[k]*weight)
+   }
+   if(sum)pixel=acc.map(c=>Math.round(c/sum));
+  }
+  if(item._textureMainOnly&&Math.max(...pixel.map((x,i)=>Math.abs(x-base[i])))>72)return base;return pixel
  }
  const profile=new Map();let hem=null;
  if(f){for(let py=430;py<=810;py++){let n=0;for(let px=260;px<=290;px+=3){let u=px-f.l,v=py-f.t;if(u>=0&&v>=0&&u<f.w&&v<f.h&&f.d[4*(v*f.w+u)+3]>150)n++}if(n>=3)hem=yFromPixel(py)}}
@@ -35,12 +50,12 @@ const sourcePoint=(p,i)=>[p.getX(i),-p.getZ(i),p.getY(i)]
 const toGl=(x,y,z)=>[x,z,-y]
 const nameFor=(rig,index)=>rig.skeleton.bones[index].name
 function neckBoundary(item,x,z){
- const s=styleFor(item),u=Math.abs(x),front=z>0.08,vTip=yFromPixel(item.necklineFit?.tipY??(s==='deep-v-layered'?496:473))
+ const s=styleFor(item),u=Math.abs(x),front=z>0.08,vTip=yFromPixel(clampVTip(item.necklineFit?.tipY??(['deep-v','deep-v-layered','deep-v-knit-outer','attached-scarf-v'].includes(s)?NECKLINE_ANCHORS.vY:473)))
  if(s.includes('offshoulder')||s==='one-shoulder')return (-1.87+(s==='one-shoulder'&&x<0?.36:0))
  if(s==='halter-neck')return (-1.78+.35*sm(.18,.45,u))
  if(s==='camisole'||item.layerRole==='inner'&&item.garmentRecipe?.kind==='sleeveless'){
   if(!front)return -1.74
-  const scoop=yFromPixel((item.necklineFit?.tipY??473)-(item.necklineFit?.visiblePx??10))
+  const scoop=yFromPixel(NECKLINE_ANCHORS.camisoleY)
   return scoop+(.68*sm(.18,.56,u))
  }
  if(s.includes('v-')||s==='v-knit'||s==='round-knit'||s==='cardigan'||s==='attached-scarf-v'||s==='lapel-coat'){
@@ -48,7 +63,8 @@ function neckBoundary(item,x,z){
  }
  if(s==='square-neck')return (u<.37?-1.89:-1.42)
  if(s==='boat-neck')return -1.64+.15*sm(.32,.60,u)
- if(s==='u-neck'||s==='sweetheart-neck'||s==='cowl-neck')return front?-2.02+.54*sm(.0,.47,u):-1.44
+ if(s==='u-neck')return front?yFromPixel(NECKLINE_ANCHORS.uY)+.26*sm(0,.43,u):-1.44
+ if(s==='sweetheart-neck'||s==='cowl-neck')return front?-2.02+.54*sm(.0,.47,u):-1.44
  if(s.includes('high')||s==='turtleneck'||s==='puffer')return -1.23
  return front?-1.75+.31*sm(0,.43,u):-1.41
 }
@@ -60,18 +76,22 @@ function sleeveLength(item){
  return item.cat==='outer'?1.42:1.32
 }
 function torsoHem(item){const s=styleFor(item);if(item.cat==='outer')return s==='lapel-coat'?-3.65:s==='belted-high'?-3.48:s==='fur-high'?-3.40:-3.13;if(item.garmentRecipe?.fit==='crop')return -2.60;return s==='puff-knit'?-3.03:-3.10}
-function armLocal(x,y){return (Math.abs(x)-SH)*Math.sin(AX)+(-1.73-y)*Math.cos(AX)}
+function armLocal(x,y){return armAlong(x,y)}
 function garmentShell(T,rig,item){
  const source=rig.mesh.geometry,p=source.attributes.position,n=source.attributes.normal,si=source.attributes.skinIndex,sw=source.attributes.skinWeight,indices=source.index.array
  const style=styleFor(item),sleeve=sleeveLength(item),fit=item.garmentRecipe?.fit||'regular',outer=item.cat==='outer',tex=textureSampler(item),desiredHem=item._targetHem??(tex.hem&&tex.hem>=-4.05&&tex.hem<=-2.45?tex.hem:torsoHem(item)),hem=Math.max(desiredHem,-3.36)
+ const hw=i=>{let a=0;for(let k=0;k<4;k++)if(/^Hand\./.test(nameFor(rig,si.array[i*4+k])))a+=sw.array[i*4+k];return a};
  const aw=i=>{let a=0;for(let k=0;k<4;k++)if(/^(Upper|Fore|Hand)\./.test(nameFor(rig,si.array[i*4+k])))a+=sw.array[i*4+k];return a}
- const bodyWidths=new Map();for(let i=0;i<p.count;i++){const [x,y]=sourcePoint(p,i);if(aw(i)<.18&&y>-3.5){const k=Math.round(y*30);bodyWidths.set(k,Math.max(bodyWidths.get(k)||0,Math.abs(x)))}}
+ const bodyWidths=new Map(),topByX=new Map();for(let i=0;i<p.count;i++){const [x,y]=sourcePoint(p,i);if(y<-1.25&&y>-2.3&&Math.abs(x)>.30){const q=Math.round(Math.abs(x)*60);topByX.set(q,Math.max(topByX.get(q)??-3,y))}if(aw(i)<.18&&y>-3.5){const k=Math.round(y*30);bodyWidths.set(k,Math.max(bodyWidths.get(k)||0,Math.abs(x)))}}
  const ease=(item._ease??(outer?.13:item.layerRole==='inner'?.027:.058))+({slim:-.022,oversized:.075,avantgarde:.14}[fit]||0)+(style==='puffer'?.075:0)
  // Clip actual source triangle edges against an analytic neckline/hem/cuff
  // field. Interpolate weights at the exact crossing, avoiding stair-stepped necklines.
  const d=new Float32Array(p.count),records=[],cache=new Map(),positions=[],normals=[],weights=[],joints=[],colors=[],tri=[],c=new T.Color()
- for(let i=0;i<p.count;i++){const [x,y,z]=sourcePoint(p,i),arm=aw(i),t=armLocal(x,y);const torso=Math.min(y-hem,neckBoundary(item,x,z)-y),armField=sleeve>0?Math.min(sleeve-t,(style.includes('offshoulder')?-1.88:-1.31)-y):-1;d[i]=item._bodyRegion==='bottom'?Math.min(y+3.90,-3.02-y,.82-Math.abs(x),.22-arm):item._bodyRegion==='socks'?Math.min(-4.75-y,.80-Math.abs(x),.22-arm):arm>.23?armField:torso}
- function get(i){const [x,y,z]=sourcePoint(p,i),arm=aw(i),t=armLocal(x,y),offset=ease+(outer&&desiredHem<-3.40&&arm<.18?(.115+.145*sm(.04,.36,-z))*sm(-2.58,-3.12,y):0)+(style==='puffer'?(.026*Math.cos((arm>.23?t:y)*16)):0)+(style==='puff-knit'&&arm>.23?.09*Math.exp(-((t-.28)**2)/.06):0),p0=[p.getX(i)+n.getX(i)*(offset+(arm<.18?clamp(tex.width(y)-(bodyWidths.get(Math.round(y*30))||.60)-ease,0,.14):0)),p.getY(i)+n.getY(i)*offset,p.getZ(i)+n.getZ(i)*offset],nn=[n.getX(i),n.getY(i),n.getZ(i)],w=new Map();for(let j=0;j<4;j++)w.set(si.array[i*4+j],(w.get(si.array[i*4+j])||0)+sw.array[i*4+j]);const sample=tex.read(x,y,z);c.setRGB(sample[0]/255,sample[1]/255,sample[2]/255,T.SRGBColorSpace);return{p:p0,n:nn,w,c:[c.r,c.g,c.b]}}
+ for(let i=0;i<p.count;i++){const [x,y,z]=sourcePoint(p,i),arm=aw(i),t=armLocal(x,y);const torso=Math.min(y-hem,neckBoundary(item,x,z)-y),armField=sleeve>0?Math.min(sleeve-t,(style.includes('offshoulder')?-1.88:-1.31)-y):-1;d[i]=item._bodyRegion==='gloves'?(hw(i)-.20)*2:item._bodyRegion==='bottom'?Math.min(y+3.90,-3.02-y,.82-Math.abs(x),.22-arm):item._bodyRegion==='socks'?Math.min(-4.75-y,.80-Math.abs(x),.22-arm):shoulderCoverage(arm,torso,armField,sleeve)}
+ const widthAt=y=>{let sum=0,count=0;for(let k=-3;k<=3;k++){const n=bodyWidths.get(Math.round(y*30)+k);if(n){sum+=n;count++}}return count?sum/count:.60}
+ const topAt=x=>{const k=Math.round(Math.abs(x)*60);let max=-Infinity;for(let a=-2;a<=2;a++){const q=topByX.get(k+a);if(q!=null)max=Math.max(max,q)}return max};
+ const photoWidthAt=y=>{let sum=0,count=0;for(const k of [-.05,0,.05]){const n=tex.width(y+k);if(n>0){sum+=n;count++}}return count?sum/count:0}
+ function get(i){const [x,y,z]=sourcePoint(p,i),arm=aw(i),t=armLocal(x,y),torsoFactor=1-sm(.09,.38,arm),offset=ease+shoulderAllowance(style,fit,arm,x,y)+(outer&&desiredHem<-3.40&&arm<.18?(.115+.145*sm(.04,.36,-z))*sm(-2.58,-3.12,y):0)+(style==='puffer'?.026*(torsoFactor*Math.cos(y*16)+(1-torsoFactor)*Math.cos(t*16))*(.55+.45*sm(.20,.55,Math.abs(t))):0)+(style==='puff-knit'?.09*sm(.10,.40,arm)*Math.exp(-((t-.28)**2)/.06):0),p0=[p.getX(i)+n.getX(i)*(offset+(torsoFactor*sm(-1.78,-2.10,y)*clamp(photoWidthAt(y)-widthAt(y)-ease,0,.14))),p.getY(i)+n.getY(i)*offset,p.getZ(i)+n.getZ(i)*offset-shoulderSurfaceLift(x,y,topAt(x),sleeve,style)],nn=[n.getX(i),n.getY(i),n.getZ(i)],w=new Map();for(let j=0;j<4;j++)w.set(si.array[i*4+j],(w.get(si.array[i*4+j])||0)+sw.array[i*4+j]);const sample=tex.read(x,y,z);c.setRGB(sample[0]/255,sample[1]/255,sample[2]/255,T.SRGBColorSpace);return{p:p0,n:nn,w,c:[c.r,c.g,c.b]}}
  function emit(rec,key){if(cache.has(key))return cache.get(key);const k=positions.length/3;cache.set(key,k);positions.push(...rec.p);normals.push(...rec.n);colors.push(...rec.c);let w=[...rec.w].filter(x=>x[1]>1e-8).sort((a,b)=>b[1]-a[1]).slice(0,4),sum=w.reduce((a,b)=>a+b[1],0);for(let j=0;j<4;j++){joints.push(w[j]?.[0]??0);weights.push(w[j]?w[j][1]/sum:0)}return k}
  function point(i){return emit(get(i),'v'+i)}
  function edge(i,j){const key='e'+Math.min(i,j)+','+Math.max(i,j);if(cache.has(key))return cache.get(key);const a=get(i),b=get(j),t=d[i]/(d[i]-d[j]),mix=(l,r)=>l.map((v,k)=>v+(r[k]-v)*t),w=new Map();for(const [k,v] of a.w)w.set(k,v*(1-t));for(const [k,v] of b.w)w.set(k,(w.get(k)||0)+v*t);const nn=new T.Vector3(...mix(a.n,b.n)).normalize().toArray();return emit({p:mix(a.p,b.p),n:nn,w,c:mix(a.c,b.c)},key)}
@@ -162,22 +182,26 @@ function d2PersonalAccessory(T,rig,item){
   // The head bounds, not a fixed old raster collar, define headwear fit.
   rig.avatar.updateMatrixWorld(true)
   const face=rig.head.getObjectByName('exact master face'),bounds=new T.Box3().setFromObject(face,true),ctr=bounds.getCenter(new T.Vector3()),half=bounds.getSize(new T.Vector3()).multiplyScalar(.5);
-  rig.head.worldToLocal(ctr);const y=ctr.y+half.y*.65,rx=half.x*1.14,rz=half.z*1.20;
-  if(kind==='beret'){ball(rig.head,rx*1.15,half.y*.25,rz*1.12,ctr.x,y+half.y*.10,ctr.z,'beret')}
+  rig.head.worldToLocal(ctr);
+  // Measure visible crown hair rather than burying the cap inside the scalp.
+  let scalpTop=-Infinity,crownX=0,crownZ=0;const v=new T.Vector3(),faceTop=ctr.y+half.y;
+  function scan(node){if(!node.visible)return;if(node.isMesh&&node.geometry?.attributes.position){const p=node.geometry.attributes.position;for(let i=0;i<p.count;i+=3){v.fromBufferAttribute(p,i);node.localToWorld(v);rig.head.worldToLocal(v);scalpTop=Math.max(scalpTop,v.y);if(v.y>faceTop-.25){crownX=Math.max(crownX,Math.abs(v.x-ctr.x));crownZ=Math.max(crownZ,Math.abs(v.z-ctr.z))}}}for(const child of node.children)scan(child)}
+  for(const n of rig.head.children)if(!/hat|beret|cap/.test(n.name))scan(n)
+  const top=Math.max(faceTop,scalpTop),rx=Math.max(half.x*1.08,crownX+.035),rz=Math.max(half.z*1.10,crownZ+.030),baseY=top-.145,crownH=.18
+  if(kind==='beret'){ball(rig.head,rx*1.15,.075,rz*1.12,ctr.x,top+.018,ctr.z,'beret')}
   else {
-   const dome=new T.SphereGeometry(1,48,24,0,2*PI,0,Math.PI*.55);dome.scale(rx,half.y*.48,rz);dome.translate(ctr.x,y,ctr.z);at(rig.head,dome,'hat crown')
-   if(kind==='cap'){ball(rig.head,rx*.83,.018,rz*.70,ctr.x,y-.04,ctr.z+rz*.82,'cap visor')}
-   if(kind==='bucket'){const g=new T.CylinderGeometry(rx*1.08,rx*1.40,.058,48,1,true);g.translate(ctr.x,y-.035,ctr.z);at(rig.head,g,'bucket brim')}
-   if(kind==='beanie'){const g=new T.CylinderGeometry(rx*.99,rx*1.03,.055,48,1,true);g.translate(ctr.x,y-.02,ctr.z);at(rig.head,g,'knit cuff')}
+   const dome=new T.SphereGeometry(1,48,24,0,2*PI,0,Math.PI*.58);dome.scale(rx,crownH,rz);dome.translate(ctr.x,baseY,ctr.z);at(rig.head,dome,'hat crown')
+   if(kind==='cap'){ball(rig.head,rx*.83,.018,rz*.57,ctr.x,baseY-.018,ctr.z+rz*.74,'cap visor')}
+   if(kind==='bucket'){const g=new T.CylinderGeometry(rx*1.04,rx*1.32,.052,48,1,true);g.translate(ctr.x,baseY-.028,ctr.z);at(rig.head,g,'bucket brim')}
+   if(kind==='beanie'){const g=new T.CylinderGeometry(rx*.99,rx*1.02,.055,48,1,true);g.translate(ctr.x,baseY-.016,ctr.z);at(rig.head,g,'knit cuff')}
   }
  }else if(kind==='raincoat'){return garmentShell(T,rig,{...item,cat:'outer',sleeve:'long',garmentRecipe:{schema:1,category:'outer',kind:'windbreaker',style:'lapel-coat',fit:'oversized'}})}
  else if(kind==='gloves'){
-  for(const side of ['L','R'])ball(rig.names.get('Hand.'+side),.12/S,.20/S,.135/S,0,.09/S,0,'glove')
+  return {...garmentShell(T,rig,{...item,cat:'top',sleeve:'none',_bodyRegion:'gloves',_ease:.022,garmentRecipe:{schema:1,category:'top',kind:'other',style:'basic-tee',fit:'slim'}}),estimated:true}
  }else{
-  const hand=rig.names.get('Hand.R');
-  // Body-space umbrella follows the hand via a bone anchor; no photo-based exact claim.
-  const g=new T.CylinderGeometry(.013/S,.013/S,.66/S,12);g.translate(0,0,.33/S);g.rotateX(Math.PI/2);at(hand,g,'umbrella shaft')
-  const cap=new T.SphereGeometry(.37/S,36,16,0,2*PI,0,Math.PI*.40);cap.scale(1,.43,1);cap.translate(0,-.62/S,0);at(hand,cap,'umbrella canopy')
+  // Keep the umbrella world-upright while the grip follows the animated hand.
+  const shaft=new T.CylinderGeometry(.010,.010,1.16,12);shaft.translate(0,.58,0);const a=at(rig.body,shaft,'umbrella shaft');a.userData.holdAnchor='Hand.R';
+  const cap=new T.SphereGeometry(.43,40,20,0,2*PI,0,Math.PI*.48);cap.scale(1,.48,1);cap.translate(0,1.10,0);const c=at(rig.body,cap,'umbrella canopy');c.userData.holdAnchor='Hand.R';rig.updateHeld?.()
  }
  return{source:'Estimated local accessory template based on chosen type and source color',meshes,estimated:true}
 }
@@ -197,7 +221,7 @@ export function buildD2Garment(T,rig,item){
  if(item.cat==='scarf')return {source:'Continuous independent neck scarf',meshes:[attachedScarf(T,rig,item,item.color)]}
  if(!/^photo-/.test(item.id)){const template=patternId(item.cat,patternStyle(item.garmentRecipe,item.cat));if(!template)throw Error('가장 가까운 의상 종류를 먼저 골라 주세요.');item={...item,id:template,originalItemId:item.id}}
  if(item.cat==='bottom'){
-  const cfg=PANTS_CONFIG[item.id];if(!cfg)throw Error('Unregistered pants template');const copy={...item,color:cfg.color},made=buildPantsGeometry(T,copy)
+  const cfg=PANTS_CONFIG[item.id];if(!cfg)throw Error('Unregistered pants template');const copy={...item,color:cfg.color,_d2Pelvis:true},made=buildPantsGeometry(T,copy)
   // Rebuild from the latest sampled source color without changing the original garment ID.
   if(item.color!==cfg.color){const from=new T.Color(cfg.color),to=new T.Color(item.color);for(const q of made.parts){const a=q.geometry.attributes.color;if(a)for(let i=0;i<a.count;i++)a.setXYZ(i,clamp(a.getX(i)*to.r/Math.max(.01,from.r)),clamp(a.getY(i)*to.g/Math.max(.01,from.g)),clamp(a.getZ(i)*to.b/Math.max(.01,from.b)));else if(q.material.color?.getHexString()===from.getHexString())q.material.color.copy(to)}}
   return {...made,meshes:made.parts.map(p=>bindExistingPart(T,rig,p,'bottom',false,textureSampler(item),item))}
@@ -221,7 +245,7 @@ export function prepareD2HemMotion(T,meshes,cat){
  for(const m of meshes){const p=m.geometry?.attributes.position;if(!m.isSkinnedMesh||!p)continue;const delta=new Float32Array(p.count*3);let changed=false
   for(let i=0;i<p.count;i++){const d=p.getZ(i),x=p.getX(i),z=p.getY(i),a=sm(3.60,end,d);if(a<1e-6)continue
    // Open outward along the longitudinal and lateral axes as the feet swing.
-   delta[i*3]=x*.15*a;delta[i*3+1]=Math.sign(z)*(.67*a*Math.min(1,Math.abs(z)/.35));changed=true
+   delta[i*3]=x*.15*a;delta[i*3+1]=Math.sign(z)*(1.03*a*Math.min(1,Math.abs(z)/.35));changed=true
   }
   if(changed){m.geometry.morphAttributes.position=[new T.Float32BufferAttribute(delta,3)];m.geometry.morphTargetsRelative=true;m.updateMorphTargets();m.userData.d2HemMotion=true}
  }

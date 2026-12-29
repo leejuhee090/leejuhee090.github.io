@@ -61,7 +61,7 @@ function ring(T,rows,item,hem=false,denim=false){
 // One joined trousers shell: a continuous pelvis contour pinches into two leg loops
 // at the actual fitted-pattern crotch row. Removes overlapping horizontal waist/leg caps.
 function pantsShell(T,upper,legs,item,config){
- const L=72,N=L*2,splitY=625,positions=[],colors=[],uv=[],indices=[],base=new T.Color(item.color),wash=new T.Color('#92a9be')
+ const L=72,N=L*2,splitY=item._d2Pelvis?641:625,positions=[],colors=[],uv=[],indices=[],base=new T.Color(item.color),wash=new T.Color('#92a9be')
  const smooth=(a,b,v)=>{const t=clamp(0,1,(v-a)/(b-a));return t*t*(3-2*t)}
  const add=(x,py,z,u,f)=>{
   const id=positions.length/3;positions.push(x,ySource(py),z);uv.push(u,(py-551)/232)
@@ -75,9 +75,11 @@ function pantsShell(T,upper,legs,item,config){
  }
  const strip=(a,b)=>{for(let j=0;j<a.length;j++){const k=(j+1)%a.length;indices.push(a[j],b[j],a[k],a[k],b[j],b[k])}}
  const merged=[]
- const waistY=[...upper.map(r=>r.py).filter(y=>y<splitY),splitY]
+ const waistY=[...upper.map(r=>r.py).filter(y=>y<splitY)]
+ if(item._d2Pelvis)for(let y=waistY.at(-1)+3;y<splitY;y+=3)waistY.push(y)
+ waistY.push(splitY)
  for(const py of waistY){
-  const w=rowAt(upper,py),f=smooth(600,splitY,py),ring=[],left=legRow(0,py,true),right=legRow(1,py,true)
+  const w=rowAt(upper,py),f=smooth(item._d2Pelvis?615:600,splitY,py),ring=[],left=legRow(0,py,true),right=legRow(1,py,true)
   for(let j=0;j<N;j++){
    const a=-Math.PI/2+2*Math.PI*j/N,wx=w.c+w.rx*Math.sin(a),wz=w.rz*Math.cos(a)
    let r,b

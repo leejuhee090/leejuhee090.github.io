@@ -19,7 +19,7 @@ function blend(a,b,t){
 function sample(track,now){return blend(track.from,track.to,clamp((now-track.at)/BLEND_MS,0,1))}
 export function isLocalLabOrigin(loc=location){return loc.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(loc.hostname)}
 export function createLiveRoomClient({engine,request,restoreLayout=()=>SAMPLE,now=()=>performance.now(),onStatus=()=>{},onPeers=()=>{},remoteFactory=()=>null,pollerFactory=null}){
- let session=null,epoch=0,seq=0,pollTimer=0,raf=0,tracks=new Map(),running=false,revision=null,baseLayout=null,workerPoller=null,lastWorkerPose=0
+ let session=null,epoch=0,seq=0,pollTimer=0,raf=0,tracks=new Map(),running=false,revision=null,baseLayout=null,workerPoller=null,lastWorkerPose=0,lastDraw=0
  let state={connected:false,role:null,member:null,host:null,samples:0,status:'idle'}
  function removeAll(){
   for(const id of tracks.keys())engine.removeRemoteAvatar(id)
@@ -65,8 +65,12 @@ export function createLiveRoomClient({engine,request,restoreLayout=()=>SAMPLE,no
   if(!running)return
   raf=requestAnimationFrame(draw)
   if(workerPoller&&now()-lastWorkerPose>=85){lastWorkerPose=now();workerPoller.pose(engine.pose())}
+  const at=now();if(at-lastDraw<35)return;lastDraw=at
   for(const [id,track] of tracks){
-   const p=sample(track,now())
+   const p=sample(track,at)
+   const sig=[p.x,p.z,p.heading,p.phase,p.walkWeight,p.speed].map(x=>Math.round(x*1000)).join(':')
+   if(track.applied===sig&&!p.moving&&p.speed<.01)continue
+   track.applied=sig
    // If a straight interpolation crosses a furniture corner, the shared renderer rejects it.
    // Fall back to the latest validated server pose rather than displaying a blocked pose.
    if(engine.updateRemoteAvatar(id,p)===false)engine.updateRemoteAvatar(id,track.to)

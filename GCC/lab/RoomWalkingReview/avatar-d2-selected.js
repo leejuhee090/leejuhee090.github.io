@@ -35,18 +35,19 @@ export async function loadD2SelectedRig(T,snapshot={}){
  body.updateMatrixWorld(true);const pos=b=>b.getWorldPosition(new T.Vector3()),leg=pos(upperLegs[0]).distanceTo(pos(lowerLegs[0])),shin=pos(lowerLegs[0]).distanceTo(pos(ankles[0]))
  const metadata={rigContract:'pixelday.avatar-rig.v1',artAdapter:D2_ADAPTER,avatarType:2,avatarRevision:'v2-d2-selected',sourceGeometry:true,referenceFaceLocked:true,facePigmentHash:source.atlasHash,bodySHA256:BODY_HASH,boneCount:names.size,bodyVertices:g.attributes.position.count,garmentIds:[],unsupportedGarmentIds:[]}
  const rig={avatar,body,head:h,visual,mesh,skeleton,names,rests,nodes,rootBone:get('Pelvis'),upperArms,forearms,upperLegs,lowerLegs,ankles,source,floor,S,metadata,headSource:[0,-1.13,0],motionConfig:{upperLeg:leg,lowerLeg:shin,hipY:pos(upperLegs[0]).y,ankleY:pos(ankles[0]).y,strideDistance:.56}}
+ rig.updateHeld=()=>{const point=new T.Vector3();for(const mesh of rig.body.children)if(mesh.userData?.holdAnchor){rig.names.get(mesh.userData.holdAnchor).getWorldPosition(point);rig.body.worldToLocal(point);mesh.position.copy(point);mesh.position.x+=.045;mesh.position.z+=.025}}
  const qx=new T.Quaternion(),qz=new T.Quaternion(),axisX=new T.Vector3(1,0,0),axisZ=new T.Vector3(0,0,1)
  function rotate(name,x=0,z=0){get(name).quaternion.copy(rests.get(name)).multiply(qz.setFromAxisAngle(axisZ,z)).multiply(qx.setFromAxisAngle(axisX,x))}
  rig.poseBinder=pose=>{
   for(const [i,label,sign] of [[0,'L',-1],[1,'R',1]]){
    const l=i===0;rotate('Upper.'+label,l?pose.leftArm:pose.rightArm,-sign*28*DEG);rotate('Fore.'+label,l?pose.leftElbow:pose.rightElbow);rotate('Thigh.'+label,l?pose.leftHip:pose.rightHip);rotate('Shin.'+label,l?pose.leftKnee:pose.rightKnee);rotate('Foot.'+label,l?pose.leftAnkle:pose.rightAnkle)
   }
-  body.position.y=pose.bodyY||0;h.rotation.set(pose.headNod||0,pose.headYaw||0,pose.headRoll||0);body.updateMatrixWorld(true)
+  body.position.y=pose.bodyY||0;h.rotation.set(pose.headNod||0,pose.headYaw||0,pose.headRoll||0);body.updateMatrixWorld(true);rig.updateHeld()
  }
  rig.setReviewPose=name=>{
   for(const [n,b] of names)b.quaternion.copy(rests.get(n));body.position.y=0;h.rotation.set(0,0,0);
   for(const [i,label,sign] of [[0,'L',-1],[1,'R',1]]){rotate('Upper.'+label,0,sign*({A:0,T:46,raise:96,bend:36}[name]||0)*DEG);rotate('Fore.'+label,0,sign*(name==='bend'?65:0)*DEG)}
-  body.updateMatrixWorld(true);return name
+  body.updateMatrixWorld(true);rig.updateHeld();return name
  }
  installD3HairOptions(T,rig);await installD2AppearanceOptions(T,rig,snapshot.appearance||{})
  avatar.userData=metadata

@@ -1,3 +1,4 @@
+import {approvedGarmentArt} from './approved-garment-art.js?v=56-sleeves'
 import {D2_PUBLIC} from './release-mode.js'
 // Selected body 2D path. Static stock layers are actual D2 renderings, while
 // customised or newly registered photos generate local 3D-to-2D snapshots on demand.
@@ -9,7 +10,7 @@ export async function loadD2Layers(){
  if(!d2Mode())return
  const badge=document.getElementById('typeSwitch')?.querySelector('.v2-label');if(badge)badge.textContent='V2 · D-2'
  if(assets)return assets
- return loading??=Promise.all([fetch(new URL('./assets/d2-stock-palette.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('D2 palette missing');return r.json()}),Promise.all(['body','base','neutral-top','neutral-bottom','neutral-socks',...IDs].map(async id=>[id,await loadImg(id)])),Promise.all(IDs.map(async id=>[id,await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('D2 source layer missing '+id));im.src=new URL('./type2/d2-photo-source/'+id+'-layer.webp',import.meta.url)})]))]).then(([palette,rows,source])=>assets={palette,layers:new Map(rows),source:new Map(source)}).catch(e=>{loading=null;throw e})
+ return loading??=Promise.all([fetch(new URL('./assets/d2-stock-palette.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('D2 palette missing');return r.json()}),Promise.all(['body','base','neutral-top','neutral-bottom','neutral-socks',...IDs].map(async id=>[id,await loadImg(id)]))]).then(([palette,rows])=>assets={palette,layers:new Map(rows)}).catch(e=>{loading=null;throw e})
 }
 const results=new Map(),pending=new Map(),failed=new Set()
 let active=0
@@ -36,4 +37,4 @@ export const d2PreviewStatus=look=>{const key=keyFor(look);return results.has(ke
 export function d2PreviewMetrics(){return {ready:results.size,pending:pending.size,failed:failed.size,active}}
 if(d2Mode())window.__d2PreviewMetrics=d2PreviewMetrics
 
-export function d2RegisteredSourceLayer(item){return assets?.palette[item?.id]?.color===item?.color?assets.source.get(item.id):null}
+export function d2RegisteredSourceLayer(item){return assets?.palette[item?.id]?.color===item?.color?approvedGarmentArt(item):null}

@@ -64,3 +64,18 @@ export async function loadWalkingAvatar() {
   if(snapshot.appearance.avatarType===2)await loadType2WalkingAssets();else await loadStudio()
   return {snapshot, artwork:renderWalkingArtwork(snapshot.appearance,look), missing, source:'current-studio120-front-artwork'}
 }
+
+// Public fixed fixture for the review catalogue. Never reads local profile storage or uploaded assets.
+export async function loadPublicReviewAvatar(type=2){
+ if(![1,2].includes(type))throw Error('지원하지 않는 검수 타입')
+ const response=await fetch(new URL('../../assets/test-garments.json?v=photo38',import.meta.url))
+ if(!response.ok)throw Error('공용 검수 옷을 불러오지 못했어요.')
+ installCatalog(await response.json())
+ const appearance={avatarType:type,face:{model:13,color:'#e7b697',iris:'#624d42'},hair:{model:49,shape:'waist',color:'#583932',end:'#c27a65',ombre:true}}
+ const outfit=[{id:'photo-dress-3',cat:'dress',hemPct:43},{id:'photo-outer-3',cat:'outer'},{id:'photo-shoes-1',cat:'shoes'}]
+ const look={}
+ for(const item of outfit){const approved=garment(item);if(!approved)throw Error('검수용 옷이 없어요.');look[item.cat]=approved}
+ if(type===2)await loadType2WalkingAssets();else await loadStudio()
+ const snapshot={appearance,outfit}
+ return {snapshot,artwork:renderWalkingArtwork(appearance,look),missing:[],source:'public-catalogue-fixture'}
+}

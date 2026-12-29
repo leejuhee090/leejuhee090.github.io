@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>아바타 디자인 비교 · PIXEL DAY</title>
+<link rel="icon" href="./assets/sun.png">
+<link rel="stylesheet" href="./avatar-catalog.css">
+</head>
+<body>
+<header class="catalog-top"><a href="./index.html" class="brand">PIXEL DAY</a><div class="nav-links"><a href="./admin.html">샘플 관리자</a><a href="./index.html">홈</a></div></header>
+<main class="catalog-shell">
+<section class="intro"><p class="eyebrow">AVATAR ARCHIVE / DESIGN REVIEW</p><h1>어떤 캐릭터를 사용할까?</h1><p>실제로 만들어 둔 캐릭터와 디자인 시안을 한눈에 비교해요. 현재 앱에서 쓸 수 있는 모델, 입체 검수 후보, 보관된 시안, 헤어 변형을 구분했어요.</p><div class="notice">후보에 담기는 선택 기록만 이 브라우저에 저장합니다. 기존 아바타·옷장·운영 디자인을 바꾸지 않아요.</div></section>
+<nav class="filters" aria-label="디자인 분류"><button data-filter="all" aria-pressed="true">전체</button><button data-filter="current" aria-pressed="false">현재 앱</button><button data-filter="three" aria-pressed="false">3D 후보</button><button data-filter="archive" aria-pressed="false">디자인 기록</button><button data-filter="hair" aria-pressed="false">헤어 변형</button><button data-filter="shortlist" aria-pressed="false">내 후보</button></nav>
+<div class="summary"><strong id="count" aria-live="polite">디자인을 불러오는 중</strong><span id="shortlistStatus">후보 0개</span></div>
+<div id="cards" class="cards"></div>
+<p class="foot">이전에 만든 원본을 덮어쓰지 않습니다. 실제 앱과 3D 사용 여부를 각각 구분하며, 보관된 정면·사선 시안만으로 완성된 3D 모델이라고 표시하지 않습니다.</p>
+</main>
+<script type="module" src="./avatar-catalog.js"></script>
+</body>
+</html>

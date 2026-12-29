@@ -27,6 +27,7 @@
 | 33 | [모델 교체 및 보행](../lab/RoomWalkingReview/AVATAR-ADAPTER.md) · [의상 연동 검수](../tests/room-avatar-bridge.cjs) | 가속/정지/회전·조이스틱, 확대, 기존 정면·착장 ID를 3D 근사 모델에서 표시, 교체형 관절 규격. 정식 모델·실기기·외부 동행 미검증. |
 | 34 | [3D 초대 동행](../lab/RoomLiveReview/README.md) | 로컬 실제 두 웹 브라우저에서 홈 저장 방/현재 착장 3D 근사 모델과 초대 친구 동시 이동, 나가기/철회 검증. 실제 외부 친구/기기, 개인 외형 전달 및 운영 미검증. |
 | 35 | [입체형 검수 후보](../lab/RoomWalkingReview/VOLUMETRIC-REVIEW.md) · [외형 동의 시험](../lab/RoomLiveReview/README.md) | 모델 교체/각도 검수, 자원 재활용·정리, 동의한 허용 공용 옷 ID와 기장/공통 색 공유. 최종 디자인, 개인 등록 옷 및 외부 기기 미검증. |
+| 36 | [아바타 목록](../avatar-catalog.html) · [입체 v2](../lab/RoomWalkingReview/VOLUMETRIC-V2-REVIEW.md) | 기존 디자인·헤어 기록과 실행 후보 구분, 22개 목록, 공용 3D 진입, v2 별도 어댑터. 최종 모델 교체·실기기 미검증. |
 
 ## 보관 원칙
 

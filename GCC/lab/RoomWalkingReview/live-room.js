@@ -152,7 +152,7 @@ function field(label,id,type='text'){
  wrap.append(el);return [wrap,el]
 }
 export async function mountLocalLivePanel(){
- if(!isLocalLabOrigin()||!/\/GCC\/lab\/RoomWalkingReview\/(index\.html)?$/.test(location.pathname))return null
+ if(new URLSearchParams(location.search).has('review')||!isLocalLabOrigin()||!/\/GCC\/lab\/RoomWalkingReview\/(index\.html)?$/.test(location.pathname))return null
  try{
   const r=await fetch('/room/live/capability',{cache:'no-store',credentials:'omit',mode:'same-origin'})
   if(!r.ok||!r.headers.get('content-type')?.includes('application/json'))return null
@@ -197,7 +197,7 @@ export async function mountLocalLivePanel(){
  const shareCurrentButton=button('현재 Type 2 기본옷 공개','live-share-current',async()=>{
   if(shareBusy||shared||!client.getState().connected)return
   const appearance=window.__roomAvatarReview?.getShareableCurrent?.()
-  if(!appearance){shareStatus.textContent='현재 Type 2의 지원되는 공용 옷만 공유할 수 있어요. 개인 등록 옷·기타 소품은 공유하지 않습니다.';return}
+  if(!appearance){shareStatus.textContent=window.__roomAvatarReview?.getState?.().adapter==='studio120-type2-volumetric.v2'?'입체형 v2 후보는 현재 로컬 검수만 지원해요.':'현재 Type 2의 지원되는 공용 옷만 공유할 수 있어요. 개인 등록 옷·기타 소품은 공유하지 않습니다.';return}
   shareBusy=true;setSharing(true)
   try{await client.shareAppearance(appearance);shared=true}catch(e){shared=false;shareStatus.textContent=e.message}
   finally{shareBusy=false;setSharing(client.getState().connected)}

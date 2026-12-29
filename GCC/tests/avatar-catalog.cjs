@@ -1,0 +1,50 @@
+// Actual browser gallery test; only public repository assets and synthetic sample garments.
+const assert=require('node:assert/strict')
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
+const origin=process.env.GCC_ORIGIN||'http://127.0.0.1:8958'
+;(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl','--disable-gpu-sandbox']})
+ try{
+  const ctx=await browser.newContext({viewport:{width:393,height:852},hasTouch:true,isMobile:true})
+  const outside=[],errors=[]
+  await ctx.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():(outside.push(r.request().url()),r.abort()))
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message))
+  await p.goto(origin+'/GCC/avatar-catalog.html')
+  assert.equal(await p.locator('.card').count(),22)
+  assert.equal(await p.locator('[data-model-id="H-11"] h2').innerText(),'Type 3.5 Satin')
+  await p.locator('[data-filter="current"]').click()
+  assert.equal(await p.locator('.card').count(),2)
+  await p.waitForFunction(()=>[...document.querySelectorAll('canvas')].every(n=>n.dataset.avatarType),null,{timeout:45000})
+  assert.deepEqual(await p.locator('canvas').evaluateAll(x=>x.map(n=>n.dataset.avatarType)),['1','2'])
+  const responsive=[]
+  for(const [width,height] of [[320,568],[375,812],[393,852],[768,1024],[1024,768],[1440,900],[568,320],[844,390]]){
+   await p.setViewportSize({width,height})
+   const m=await p.evaluate(()=>({scroll:document.documentElement.scrollWidth,targets:[...document.querySelectorAll('.filters button,.card button')].map(n=>n.getBoundingClientRect().height)}))
+   assert(m.scroll<=width);assert(m.targets.every(h=>h>=44));responsive.push({width,height})
+  }
+  await p.setViewportSize({width:393,height:852})
+  await p.locator('[data-model-id="APP-02"] button').click()
+  await p.locator('[data-filter="archive"]').click()
+  assert.equal(await p.locator('.card').count(),11)
+  await p.locator('[data-model-id="H-11"] button').click()
+  await p.locator('[data-filter="shortlist"]').click();assert.equal(await p.locator('.card').count(),2)
+  await p.reload();await p.locator('[data-filter="shortlist"]').click();assert.equal(await p.locator('.card').count(),2)
+  await p.locator('[data-filter="three"]').click();assert.equal(await p.locator('.card').count(),5)
+  await p.locator('[data-model-id="3D-04"] img').scrollIntoViewIfNeeded()
+  await p.waitForFunction(()=>[...document.querySelectorAll('.card img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:20000})
+  await p.locator('[data-model-id="3D-04"] a').click()
+  await p.waitForFunction(()=>window.__roomAvatarReview?.getState().status==='connected',null,{timeout:45000})
+  const chosen=await p.evaluate(()=>({review:__roomAvatarReview.getState(),room:__room3d.getState()}))
+  assert.equal(chosen.review.adapter,'studio120-type2-volumetric.v2')
+  assert.equal(chosen.review.previewOnly,true);assert.equal(await p.evaluate(()=>__roomAvatarReview.getShareableCurrent()),null)
+  assert.equal(chosen.room.webgl,true)
+  assert.deepEqual(chosen.review.outfitIds.sort(),['photo-dress-3','photo-outer-3','photo-shoes-1'])
+  await p.locator('#modelVolume').click();await p.waitForFunction(()=>__roomAvatarReview.getState().adapter==='studio120-type2-volumetric.v1')
+  const position=await p.evaluate(()=>__room3d.getState())
+  assert.equal(position.x,chosen.room.x);assert.equal(position.z,chosen.room.z)
+  await p.goBack()
+  await p.locator('[data-filter="shortlist"]').click();assert.equal(await p.locator('.card').count(),2)
+  assert.deepEqual(errors,[]);assert.deepEqual(outside,[])
+  console.log(JSON.stringify({cards:22,current:2,history:11,hair:4,three:5,shortlistPersisted:true,previewOnly:true,v2Loaded:true,sameGarments:true,positionPreserved:true,responsive,errors,outside},null,2))
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

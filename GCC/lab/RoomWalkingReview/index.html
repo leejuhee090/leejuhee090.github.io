@@ -20,7 +20,7 @@
 <div class="aside-card" id="modelReview" hidden>
 <b>3D 캐릭터 디자인 비교</b><p>기존 캐릭터와 입체형 후보를 같은 방·같은 옷으로 비교할 수 있어요. 검수 선택은 홈 캐릭터를 바꾸지 않아요. 친구 동행 연결 중에는 디자인을 바꾸지 않습니다.</p>
 <div class="model-review-body"><div class="avatar-reference"><canvas id="originalAvatar" width="140" height="223" aria-label="기존 홈의 정면 캐릭터"></canvas><span>기존 홈 정면</span></div>
-<div class="model-review-controls"><div class="model-choice" role="group" aria-label="3D 디자인 후보"><button type="button" id="modelCurrent" aria-pressed="true">기존 3D 근사</button><button type="button" id="modelVolume" aria-pressed="false">둥근 입체형 후보</button></div>
+<div class="model-review-controls"><div class="model-choice" role="group" aria-label="3D 디자인 후보"><button type="button" id="modelCurrent" aria-pressed="true">기존 3D 근사</button><button type="button" id="modelVolume" aria-pressed="false">입체형 후보 v1</button><button type="button" id="modelVolume2" aria-pressed="false">입체형 개선 v2</button></div>
 <div class="model-choice" id="modelAngles" role="group" aria-label="캐릭터 살펴보기"><button type="button" data-model-angle="0">정면</button><button type="button" data-model-angle="90">측면</button><button type="button" data-model-angle="180">후면</button><button type="button" data-model-angle="reset">방으로</button></div>
 </div></div><p id="modelReviewStatus" role="status" aria-live="polite"></p>
 </div>
@@ -28,7 +28,7 @@
 <div class="summary"><strong>방 안을 직접 걸어 보세요</strong><p><span class="kbd">WASD</span> 또는 방향키, 원형 스틱을 끌거나 화면의 버튼을 누를 수 있어요.</p><p>빈 바닥 탭으로도 이동하며, 가구에서 멈춰요.</p></div>
 <div class="control-pod"><div class="analog-pad" id="analogPad" aria-label="터치 이동 스틱"><span id="analogKnob" class="analog-knob"></span><span class="analog-label">360° 이동</span></div><div class="pad" aria-label="이동 버튼"><button class="up" data-dir="up" aria-label="위로">↑</button><button class="left" data-dir="left" aria-label="왼쪽">←</button><button class="down" data-dir="down" aria-label="아래로">↓</button><button class="right" data-dir="right" aria-label="오른쪽">→</button></div></div>
 </div>
-<div class="menu"><button id="reset">↺ 처음 위치</button><button id="camera">카메라 전환</button><label for="import">방 JSON 불러오기</label><input type="file" id="import" accept=".json,application/json"><button id="sample">기본 방</button><a href="../../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 11px;color:#2f5337;font-weight:700">홈 돌아가기</a></div>
+<div class="menu"><button id="reset">↺ 처음 위치</button><button id="camera">카메라 전환</button><label for="import">방 JSON 불러오기</label><input type="file" id="import" accept=".json,application/json"><button id="sample">기본 방</button><a href="../../avatar-catalog.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 11px;color:#2f5337;font-weight:700">아바타 목록</a><a href="../../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 11px;color:#2f5337;font-weight:700">홈 돌아가기</a></div>
 </section>
 <aside class="aside"><h2>3D 시험방</h2>
 <div class="aside-card"><b>진짜 3D 입체공간</b>바닥, 창, 벽, 가구가 각각 실제 3D 메시입니다. 정지한 캐릭터 이미지 합성이 아닙니다.</div>

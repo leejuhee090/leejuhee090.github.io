@@ -51,3 +51,5 @@ node GCC/tools/check.mjs
 - GCC 34의 [로컬 3D 동행 검수](lab/RoomLiveReview/README.md)는 저장 방과 현재 착장 근사 모델을 실제로 연결하고 승인 친구와의 동시 보행을 두 로컬 브라우저에서 확인했다. 최종 아트, 실제 외부 기기와 운영은 별도 확인한다.
 
 - GCC 35는 [입체형 모델 검수](lab/RoomWalkingReview/README.md)와 [친구 외형 동의](lab/RoomLiveReview/README.md), 기기 성능 진단을 추가한다. 기존 기본 디자인을 승인 전에 교체하지 않는다. 실제 iPhone과 외부 접속은 아직 검증하지 않았다.
+
+- GCC36 [아바타 디자인 목록](avatar-catalog.html)을 통해 기존과 신규 검수 후보를 비교한다. Type2 전체 인상/Type3 첫 얼굴을 사용자가 지정했으며 신규 입체 아트·옵션 구현은 후속 기록을 따른다.

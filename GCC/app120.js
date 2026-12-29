@@ -1,3 +1,4 @@
+import {normalizeV2Appearance,adaptSavedV2Hair} from './v2-hair.js'
 import { adjustable, describe, lengthControl } from './hem.js?v=photo38'
 import { design } from './fitted-garments.js?v=photo38'
 import { loadCatalog, CURRENT_VERSION, purchase, outfitForDisplay } from './catalog.js?v=photo38'
@@ -16,7 +17,7 @@ import { setupBackup } from './backup.js?v=backup-room1'
 import { setupRoomEditor } from './room-editor.js?v=room33-avatar'
 import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=1'
 import { copyRoom,isRoom } from './room-model.js?v=room1'
-import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=type2-room31'
+import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter } from './studio120.js?v=v2-41'
 try {
   await loadStudio()
 } catch (error) {
@@ -179,7 +180,7 @@ function hasAvatar(appearance) {
 // 미리보기는 항상 현재 사용자 설정을 참조한다.
 function activeAppearance() {
   const { baseSprite, previousSprite, ...profile } = data.appearance || {}
-  return profile
+  return normalizeV2Appearance(profile)
 }
 const affiliateStores = new Set(['에이블리', '무신사', '29CM', 'W컨셉', '지그재그'])
 // 허용한 쇼핑몰의 HTTPS 링크만 광고로 표시한다.
@@ -320,22 +321,7 @@ function renderChannel() {
 }
 // 홈과 옷장, 위젯에 같은 착장을 그린다.
 // 전환할 때는 외형 구분만 저장한다. 착장과 기존 얼굴은 변경하지 않는다.
-const versionButtons=[...document.querySelectorAll('#typeSwitch button')]
-for(const [i,b] of versionButtons.entries()) b.onclick=async()=>{
-  if(b.getAttribute('aria-pressed')==='true')return
-  versionButtons.forEach(el=>el.disabled=true)
-  if(await change(s=>{
-    s.appearance={...s.appearance,avatarType:i+1}
-    s.onboardingComplete=true
-  })) render()
-  versionButtons.forEach((el,j)=>el.disabled=j===1&&!hasType2())
-}
 function renderHome() {
-  const second=hasType2() && activeAppearance().avatarType===2
-  versionButtons.forEach((el,i)=>{
-    el.disabled=i===1&&!hasType2()
-    el.setAttribute('aria-pressed',String(i===Number(second)))
-  })
   const appearance = activeAppearance()
   const rec = recommend(weather)
   state = rec.state
@@ -838,13 +824,13 @@ function partAppearance(parts) {
   const reference = { ...current.reference }
   const { person, ...pieces } = parts
   for (const key of Object.keys(parts)) reference[key] = false
-  return {
+  return normalizeV2Appearance({
     ...current,
     reference,
     photoParts: { ...current.photoParts, ...pieces },
     ...(person ? { baseSprite: person.sprite } : {}),
-    ...(parts.hair ? { hair: { ...parts.hair } } : {}),
-  }
+    ...(parts.hair ? { hair: { ...current.hair, ...parts.hair, variant: current.hair?.variant || 'original' } } : {}),
+  })
 }
 let partPreviewRevision = 0
 const photoPartsEditor = setupPhotoParts({
@@ -915,7 +901,8 @@ function renderHairWardrobe() {
     host.append(elem('p', '추가한 머리 스타일을 여기에서 바꿔 쓸 수 있어요.', 'hint'))
     return
   }
-  for (const [index, hair] of data.hairLibrary.entries()) {
+  for (const [index, oldHair] of data.hairLibrary.entries()) {
+    const hair=adaptSavedV2Hair(oldHair)
     const card = elem('div', '', 'piece'),
       title = elem('strong', hair.name || hairName[hair.shape] || '머리 스타일')
     const use = button('적용', 'chip', async () => {
@@ -925,7 +912,7 @@ function renderHairWardrobe() {
             (s.appearance = {
               ...s.appearance,
               reference: { ...s.appearance.reference, hair: false },
-              avatarType:1, hair: { ...hair },
+              avatarType:2, hair: { ...hair },
             }),
         )
       ) {
@@ -935,7 +922,7 @@ function renderHairWardrobe() {
     })
     const swatch = elem('canvas')
     swatch.setAttribute('aria-hidden', 'true')
-    drawScene(swatch, outfit, null, { ...activeAppearance(), avatarType:1, hair })
+    drawScene(swatch, outfit, null, { ...activeAppearance(), avatarType:2, hair })
     card.append(swatch, title, use)
     host.append(card)
   }
@@ -965,7 +952,7 @@ function hairChoices() {
   choice.replaceChildren(
     new Option('현재 머리', ''),
     ...data.hairLibrary.map(
-      (hair, i) => new Option(hair.name || hairName[hair.shape] || '머리 스타일', String(i)),
+      (hair, i) => new Option(adaptSavedV2Hair(hair).name,String(i)),
     ),
   )
   choice.value = selected
@@ -993,14 +980,14 @@ $('savedHair').onchange = hairChoices
 $('applyHair').onclick = async () => {
   if ($('applyHair').disabled) return
   const index = $('savedHair').value
-  const hair = index === '' ? activeAppearance().hair : data.hairLibrary[Number(index)]
+  const hair = index === '' ? activeAppearance().hair : adaptSavedV2Hair(data.hairLibrary[Number(index)])
 
   if (
     await change((s) => {
       s.appearance = {
         ...s.appearance,
         reference: { ...s.appearance.reference, hair: false },
-        avatarType:1, hair: { ...hair, finish: $('hairFinish').value },
+        avatarType:2, hair: { ...hair, finish: $('hairFinish').value },
       }
     })
   ) {
@@ -1616,7 +1603,7 @@ setInterval(checkSchedule, 30000)
 checkSchedule()
 
 function applyCharacterSettings(current, { hairChanged, ...settings }) {
-  if(settings.avatarType===2) return {...current,avatarType:2}
+  if(settings.avatarType===2) return normalizeV2Appearance({...current,...settings,hair:{...current.hair,...settings.hair}})
   const { baseSprite, ...appearance } = current
   return {
     ...appearance,

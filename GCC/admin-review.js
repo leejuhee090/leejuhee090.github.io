@@ -42,7 +42,7 @@ quality.onchange=selectQuality;qm.onchange=selectQuality
 $('qualityFile').onchange=async e=>{const file=e.target.files[0],cat=quality.value,mode=qm.value;e.target.value='';if(!valid(file)){qs.textContent='PNG, JPG 또는 WebP 10MB 이하를 선택하세요.';return}try{await createImageBitmap(file).then(b=>b.close());await write('quality-'+mode+'-'+cat,file);await selectQuality()}catch{qs.textContent='검수표 저장 실패'}}
 $('qualityReset').onclick=async()=>{try{await write('quality-'+qm.value+'-'+quality.value,null);await selectQuality()}catch{qs.textContent='복원 실패'}}
 void selectQuality()
-if(bundled&&manifest.bodyViewer===true)$('body3DLink').hidden=$('quality3DLink').hidden=false
+if((bundled||manifest?.runtimeV2===true)&&manifest.bodyViewer===true)$('body3DLink').hidden=$('quality3DLink').hidden=false
 
 // Responsive manager workspace. Hash links are stable across reload/deep links.
 const sections=[...document.querySelectorAll('main>section')],links=[...document.querySelectorAll('main>nav a[href^="#"]')]

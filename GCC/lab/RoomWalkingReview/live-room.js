@@ -42,10 +42,10 @@ export function createLiveRoomClient({engine,request,restoreLayout=()=>SAMPLE,no
    let track=tracks.get(id)
    if(track&&track.appearanceKey!==appearanceKey){tracks.delete(id);track=null}
    if(!track){
-    engine.createRemoteAvatar(id,appearance?.schema===1?remoteFactory(id,appearance):null,appearance?.schema===1?appearance:null)
+    engine.createRemoteAvatar(id,null,appearance?.schema===1?appearance:null)
     track={from:{...peer.pose},to:{...peer.pose},at:t,signature,role:peer.role,appearance,appearanceKey,rendered:appearance?.schema===1}
     tracks.set(id,track);engine.updateRemoteAvatar(id,peer.pose)
-    if(appearance?.schema===2){
+    {
       const wanted=track
       Promise.resolve().then(()=>remoteFactory(id,appearance)).then(rig=>{
        if(!rig)return
@@ -262,7 +262,7 @@ export async function mountLocalLivePanel(){
   worker.postMessage({type:'start',session,pose:{x:pose.x,z:pose.z,heading:pose.heading},auth:{...auth}})
   return {pose:p=>worker.postMessage({type:'pose',pose:{x:p.x,z:p.z,heading:p.heading}}),stop:()=>{worker.postMessage({type:'stop'});worker.terminate()}}
  }
- const client=createLiveRoomClient({engine,request,pollerFactory,remoteFactory:(_id,appearance)=>appearance?.schema===2?buildSharedType2Rig(appearance):null,restoreLayout:()=>window.__room3d?.getState()?.layout||SAMPLE,
+ const client=createLiveRoomClient({engine,request,pollerFactory,remoteFactory:(_id,appearance)=>buildSharedType2Rig(appearance),restoreLayout:()=>window.__room3d?.getState()?.layout||SAMPLE,
   onStatus:s=>{
    note.textContent=s.connected?'연결됨 · '+s.host+'의 방 / '+(s.role==='host'?'호스트':'손님'):s.status==='joining'?'연결 중…':s.status
    connected(s.connected);window.dispatchEvent(new Event('pixelday-live-state'))

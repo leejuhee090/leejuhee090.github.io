@@ -62,8 +62,7 @@ const result={sizes,states:[],errors:[],external:[]}
   await scan('photo-preview',w,h,'importDialog');await close('importDialog')
   await nav('diary');await scan('diary-saved',w,h)
   await nav('today');await p.click('#changeHomeAvatar')
-  const menu=dialog('characterSetup').locator('#menu')
-  await menu.getByRole('button',{name:'색상',exact:true}).click();await scan('character-colors',w,h,'characterSetup');await close('characterSetup')
+  await dialog('characterSetup').locator('#swatches').scrollIntoViewIfNeeded();await scan('character-colors',w,h,'characterSetup');await close('characterSetup')
   await nav('wardrobe')
   console.log('done',w,h)
  }

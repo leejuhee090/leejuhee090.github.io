@@ -1,3 +1,4 @@
+import {normalizeV2Appearance} from './v2-hair.js'
 import {
   garment,
   catalogRows,
@@ -49,6 +50,7 @@ export function cleanProfile(state, restore = false) {
   if (state.appearance) {
     delete state.appearance.baseSprite
     delete state.appearance.previousSprite
+    if(Object.keys(state.appearance).length)state.appearance=normalizeV2Appearance(state.appearance)
   }
   delete state.photoGarmentsLoaded
   delete state.photoAccessoriesLoaded

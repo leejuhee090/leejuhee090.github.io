@@ -2,13 +2,8 @@
 const $=id=>document.getElementById(id)
 const archive=(id,name,dir,summary,group='archive')=>({id,name,group,summary,src:'./avatar-history/'+dir+'/view.webp',source:'./avatar-history/'+dir+'/view.webp'})
 const models=[
- {id:'APP-01',name:'Type 1 · 얼굴·헤어 선택형',group:'current',summary:'앱에서 얼굴·머리·색상을 바꿀 수 있는 기존 캐릭터. 동일한 기본 옷 조합으로 비교합니다.',canvasType:1},
- {id:'APP-02',name:'Type 2 · 현재 매끈한 인형',group:'current',summary:'현재 앱에서 고정 얼굴과 머리 원본, 의상을 따로 사용합니다.',canvasType:2},
- {id:'3D-01',name:'공통 3D 예시',group:'three',summary:'실제 입체 관절과 자연스러운 걷기 검수용. 기존 개인 캐릭터 원본이 아닙니다.',src:'./assets/avatar-review/3d-sample.webp',source:'./lab/RoomWalkingReview/index.html?review=3D-01'},
- {id:'3D-02',name:'Type 2 기존 3D 근사',group:'three',summary:'현재 의상과 정면 원본을 연결한 3D 근사. 옆·뒷면은 추정입니다.',src:'./assets/avatar-review/3d-extruded.webp',source:'./lab/RoomWalkingReview/index.html?review=3D-02'},
- {id:'3D-03',name:'Type 2 입체형 v1',group:'three',summary:'둥근 머리·볼·의상과 실제 보행을 검수한 별도 입체 후보. 운영 기본값이 아닙니다.',src:'./assets/avatar-review/3d-volume-v1.webp',source:'./lab/RoomWalkingReview/index.html?review=3D-03'},
- {id:'3D-04',name:'Type 2 입체형 v2 개선',group:'three',summary:'v1 대비 개선한 별도 모델. 비교 후 선택하며 기존 디자인을 덮어쓰지 않습니다.',src:'./assets/avatar-review/3d-volume-v2.webp',source:'./lab/RoomWalkingReview/index.html?review=3D-04'},
- {id:'3D-05',name:'Type 1 기존 3D 근사',group:'three',summary:'얼굴·헤어 선택형 Type 1의 공용 착장을 기존 3D 어댑터로 연결한 검수. 측후면은 실제 원본이 아닌 근사입니다.',src:'./assets/avatar-review/3d-type1.webp',source:'./lab/RoomWalkingReview/index.html?review=3D-05'},
+ {id:'APP-02',name:'V2 · D3-A 원본',group:'current',summary:'현재 앱 전체에서 사용하는 동일한 원본 얼굴과 바디. 헤어 선택만 별도로 변경합니다.',canvasType:2},
+ {id:'3D-04',name:'V2 입체 검수',group:'three',summary:'V2 기준으로 실시간 걷기와 전후좌우 검수. 원본 메시는 개인 검수판에서 사용합니다.',src:'./portrait.webp',source:'./lab/RoomWalkingReview/index.html?review=3D-04'},
  archive('H-01','Type 2 원본 보관','01-type2','모듈형 얼굴·몸 레이어 원본. 현재 Type 2 계열 기준.'),
  archive('H-02','Type 3 · 새 얼굴/비율','02-type3','기존 Type 2에서 얼굴과 전신 비율을 다시 검토한 시안.'),
  archive('H-03','애니 표정·입술','03-anime','눈 표정 및 입술 조정 실험.'),
@@ -27,20 +22,20 @@ const models=[
 ]
 const groups={current:'현재 앱',three:'3D 검수',archive:'원본 기록',hair:'헤어 변형'}
 const KEY='pixelday.avatar.review.shortlist.v1'
-let shortlist=new Set(),filter='all'
+let shortlist=new Set(),filter='current'
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'[]');shortlist=new Set(Array.isArray(saved)?saved.filter(id=>models.some(m=>m.id===id)):[])}catch{}
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
 let studio
 async function drawCurrent(canvas,type){
  try{
   if(!studio)studio=(async()=>{
-    const [{loadStudio,drawScene},{loadCatalog,sample}]=await Promise.all([import('./studio120.js?v=type2-room31'),import('./catalog.js?v=photo38')])
+    const [{loadStudio,drawScene},{loadCatalog,sample}]=await Promise.all([import('./studio120.js?v=v2-41'),import('./catalog.js?v=photo38')])
     await Promise.all([loadStudio(),loadCatalog()])
     const look=Object.fromEntries(['photo-dress-3','photo-outer-3','photo-shoes-1'].map(id=>{const item=sample(id);return[item.cat,item]}))
     return{drawScene,look}
   })().catch(e=>{studio=null;throw e})
   const {drawScene,look}=await studio
-  if(canvas.isConnected)drawScene(canvas,look,null,{avatarType:type,face:{model:13,color:'#e7b697',iris:'#624d42'},hair:{model:49,shape:'waist',color:'#583932',end:'#c27a65',ombre:true}})
+  if(canvas.isConnected)drawScene(canvas,look,null,{avatarType:type,face:{model:13,color:'#e7b697',iris:'#624d42'},hair:{model:49,shape:'waist',color:'#583932',variant:'original',end:'#583932',ombre:false}})
  }catch{if(canvas.isConnected){const p=canvas.parentElement;p?.replaceChildren(el('p','현재 캐릭터 원본을 열지 못했습니다.'))}}
 }
 function toggle(id,button){
@@ -65,7 +60,7 @@ function card(model){
  return article
 }
 function render(){
- const visible=models.filter(m=>filter==='all'||filter==='shortlist'&&shortlist.has(m.id)||m.group===filter)
+ const visible=models.filter(m=>filter==='all'&&['current','three'].includes(m.group)||filter==='shortlist'&&shortlist.has(m.id)||m.group===filter)
  $('cards').replaceChildren(...visible.map(card))
  if(!visible.length)$('cards').append(el('p','아직 선택한 후보가 없어요. 전체 목록에서 마음에 드는 후보를 담아 보세요.','empty'))
  $('count').textContent=visible.length+'개 디자인 / 변형'

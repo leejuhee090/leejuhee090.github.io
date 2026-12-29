@@ -226,13 +226,13 @@ function installArtRig(rig){
  if(rig===activeRig)return true
  if(rig.avatar===avatar)throw new TypeError('Already installed rig root cannot be rebound')
  for(const entry of remoteRigs.values())if(entry.rig.avatar===rig.avatar)throw new TypeError('Remote rig root cannot be local')
- const old=avatar,oldRig=activeRig,visible=old?.visible!==false
+ const old=avatar,oldRig=activeRig,visible=artRig?old?.visible!==false:!!locateStart(bounds)
  const position=old?.position.clone()??new T.Vector3(0,.027,0)
  const bind=createPoseBinder(rig)
  // Keep the currently active model until the new rig is valid and attachable.
  if(rig.avatar.parent!==scene)scene.add(rig.avatar)
  avatar=rig.avatar;body=rig.body??avatar;activeRig=rig;poseBinder=bind;artRig=true
- avatar.position.copy(position);avatar.rotation.y=locomotion?.heading??0;avatar.visible=visible
+ avatar.position.copy(position);avatar.rotation.y=locomotion?.heading??0;avatar.visible=visible;if(visible)status.textContent='이동 가능 · 실제 3D'
  avatar.traverse(o=>{if(o.isMesh)o.castShadow=false})
  if(locomotion){locomotion.strideDistance=createMotionState(0,0,0,rigConfig()).strideDistance;updatePose()}
  if(old&&old!==avatar){try{retire(old,typeof oldRig?.dispose==='function'?()=>oldRig.dispose():null)}catch(err){console.warn('Retired rig cleanup:',err.message)}}
@@ -258,7 +258,7 @@ function createRemoteAvatar(id,rig=null,appearance=null){
  state.strideDistance=createMotionState(0,0,0,rig.motionConfig??DEFAULT_RIG).strideDistance
  if(rig.avatar.parent!==scene)scene.add(rig.avatar)
  // Attach the replacement before retirement, preserving any shared resources.
- rig.avatar.visible=old?.rig.avatar.visible??false
+ rig.avatar.visible=rig.metadata?.kind==='temporary-original'?false:old?.rig.avatar.visible??false
  rig.avatar.position.set(state.x,.027,state.z);rig.avatar.rotation.y=state.heading
  rig.avatar.traverse(o=>{if(o.isMesh)o.castShadow=false})
  bind(sampleGait(state,rig.motionConfig??DEFAULT_RIG))
@@ -276,7 +276,7 @@ function updateRemoteAvatar(id,pose){
   walkWeight:Number.isFinite(pose.walkWeight)?Math.max(0,Math.min(1,pose.walkWeight)):(pose.moving?1:0),
   turnRate:Number.isFinite(pose.turnRate)?Math.max(-20,Math.min(20,pose.turnRate)):0,
   idleTime:Number.isFinite(pose.idleTime)?Math.max(0,Math.min(300,pose.idleTime)):state.idleTime})
- entry.rig.avatar.position.set(state.x,.027,state.z);entry.rig.avatar.rotation.y=state.heading;entry.rig.avatar.visible=true
+ entry.rig.avatar.position.set(state.x,.027,state.z);entry.rig.avatar.rotation.y=state.heading;entry.rig.avatar.visible=entry.rig.metadata?.kind!=='temporary-original'
  entry.bind(sampleGait(state,entry.rig.motionConfig??DEFAULT_RIG));return true
 }
 function setLocalPose(pose){
@@ -292,7 +292,7 @@ function resetPawn(){
  if(!avatar)return
  const s=locateStart(bounds)
  if(!s){status.textContent='빈 바닥이 부족합니다.';avatar.visible=false;return}
- avatar.visible=true;avatar.position.set(s.x,.027,s.z);avatar.rotation.y=0
+ avatar.visible=artRig;avatar.position.set(s.x,.027,s.z);avatar.rotation.y=0
  target=null;locomotion=createMotionState(s.x,s.z,0,rigConfig());updatePose()
 }
 function setInfo(){

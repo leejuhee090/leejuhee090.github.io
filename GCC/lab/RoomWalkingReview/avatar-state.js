@@ -1,6 +1,7 @@
+import {normalizeV2Appearance,v2HairId} from '../../v2-hair.js'
 import { categories, garment, installCatalog, isUpload } from '../../catalog.js?v=photo38'
 import { loadItemImages } from '../../art.js?v=photo38'
-import { loadStudio, loadType2WalkingAssets, renderWalkingArtwork } from '../../studio120.js?v=photo38'
+import { loadStudio, loadType2WalkingAssets, renderWalkingArtwork } from '../../studio120.js?v=v2-41'
 
 export const AVATAR_KEY = 'pixelday.room-walking.avatar.v1'
 const allowedProfiles = new Set(['pixelday.web.v1', 'pixelday.test.wardrobe.v1'])
@@ -17,7 +18,7 @@ export function validateWalkingSnapshot(raw) {
     outfit.push({id:item.id, cat:item.cat, name:typeof item.name === 'string' ? item.name.slice(0,80) : '', color:hex(item.color),
       sleeve:pick(item.sleeve,['none','short','long','three-quarter','regular']), hemPct:Number.isFinite(item.hemPct) ? Math.min(250,Math.max(0,item.hemPct)) : undefined})
   }
-  return {schema:1, profileKey:raw.profileKey, appearance:{avatarType:a.avatarType, face:{model:model(f.model),color:hex(f.color),iris:hex(f.iris)},hair:{model:model(h.model),shape:pick(h.shape,['short','bob','medium','chest','waist','long']),finish:typeof h.finish==='string' ? h.finish.slice(0,40) : undefined,color:hex(h.color),end:hex(h.end),ombre:h.ombre===true}}, outfit}
+  return {schema:1, profileKey:raw.profileKey, appearance:{avatarType:2, face:{model:model(f.model),color:hex(f.color),iris:hex(f.iris)},hair:{variant:v2HairId(h),model:model(h.model),shape:pick(h.shape,['short','bob','medium','chest','waist','long']),finish:typeof h.finish==='string' ? h.finish.slice(0,40) : undefined,color:hex(h.color),end:hex(h.end),ombre:h.ombre===true}}, outfit}
 }
 
 // Only an existing profile and the selected fitted sprites may be read. No photos store, upgrade or write.
@@ -61,7 +62,7 @@ export async function loadWalkingAvatar() {
   for (const [cat,item] of Object.entries(look)) {
     try { await loadItemImages([item]) } catch { missing.push(item.id); delete look[cat] }
   }
-  if(snapshot.appearance.avatarType===2)await loadType2WalkingAssets();else await loadStudio()
+  await loadType2WalkingAssets()
   return {snapshot, artwork:renderWalkingArtwork(snapshot.appearance,look), missing, source:'current-studio120-front-artwork'}
 }
 
@@ -71,11 +72,11 @@ export async function loadPublicReviewAvatar(type=2){
  const response=await fetch(new URL('../../assets/test-garments.json?v=photo38',import.meta.url))
  if(!response.ok)throw Error('공용 검수 옷을 불러오지 못했어요.')
  installCatalog(await response.json())
- const appearance={avatarType:type,face:{model:13,color:'#e7b697',iris:'#624d42'},hair:{model:49,shape:'waist',color:'#583932',end:'#c27a65',ombre:true}}
+ const appearance={avatarType:2,face:{model:13,color:'#e7b697',iris:'#624d42'},hair:{model:49,shape:'waist',color:'#583932',variant:'original',end:'#583932',ombre:false}}
  const outfit=[{id:'photo-dress-3',cat:'dress',hemPct:43},{id:'photo-outer-3',cat:'outer'},{id:'photo-shoes-1',cat:'shoes'}]
  const look={}
  for(const item of outfit){const approved=garment(item);if(!approved)throw Error('검수용 옷이 없어요.');look[item.cat]=approved}
- if(type===2)await loadType2WalkingAssets();else await loadStudio()
+ await loadType2WalkingAssets()
  const snapshot={appearance,outfit}
  return {snapshot,artwork:renderWalkingArtwork(appearance,look),missing:[],source:'public-catalogue-fixture'}
 }

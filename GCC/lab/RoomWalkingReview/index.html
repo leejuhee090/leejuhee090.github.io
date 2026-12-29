@@ -24,16 +24,16 @@
 </div>
 <div class="menu"><button id="reset">↺ 처음 위치</button><button id="camera">카메라 전환</button><label for="import">방 JSON 불러오기</label><input type="file" id="import" accept=".json,application/json"><button id="sample">기본 방</button><a href="../../avatar-catalog.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 11px;color:#2f5337;font-weight:700">아바타 목록</a><a href="../../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 11px;color:#2f5337;font-weight:700">홈 돌아가기</a></div>
 <div class="aside-card" id="modelReview" hidden>
-<b>3D 캐릭터 디자인 비교</b><p>기존 캐릭터와 입체형 후보를 같은 방·같은 옷으로 비교할 수 있어요. 검수 선택은 홈 캐릭터를 바꾸지 않아요. 친구 동행 연결 중에는 디자인을 바꾸지 않습니다.</p>
-<div class="model-review-body"><div class="avatar-reference"><canvas id="originalAvatar" width="140" height="223" aria-label="기존 홈의 정면 캐릭터"></canvas><span>기존 홈 정면</span></div>
-<div class="model-review-controls"><div class="model-choice" role="group" aria-label="3D 디자인 후보"><button type="button" id="modelCurrent" aria-pressed="true">기존 3D 근사</button><button type="button" id="modelVolume" aria-pressed="false">입체형 후보 v1</button><button type="button" id="modelVolume2" aria-pressed="false">입체형 개선 v2</button></div>
+<b>V2 캐릭터 입체 검수</b><p>기존 캐릭터와 입체형 후보를 같은 방·같은 옷으로 비교할 수 있어요. 검수 선택은 홈 캐릭터를 바꾸지 않아요. 친구 동행 연결 중에는 디자인을 바꾸지 않습니다.</p>
+<div class="model-review-body"><div class="avatar-reference"><canvas id="originalAvatar" width="140" height="223" aria-label="현재 V2 정면 캐릭터"></canvas><span>현재 V2 정면</span></div>
+<div class="model-review-controls"><p class="chip">V2 · D3-A</p>
 <div class="model-choice" id="modelAngles" role="group" aria-label="캐릭터 살펴보기"><button type="button" data-model-angle="0">정면</button><button type="button" data-model-angle="90">측면</button><button type="button" data-model-angle="180">후면</button><button type="button" data-model-angle="reset">방으로</button></div>
 </div></div><p id="modelReviewStatus" role="status" aria-live="polite"></p>
 </div>
 </section>
 <aside class="aside"><h2>3D 시험방</h2>
 <div class="aside-card"><b>진짜 3D 입체공간</b>바닥, 창, 벽, 가구가 각각 실제 3D 메시입니다. 정지한 캐릭터 이미지 합성이 아닙니다.</div>
-<div class="aside-card"><b><span id="avatarSource">공통 3D 예시 캐릭터</span></b><p id="avatarSourceDetail">홈 캐릭터와 착장을 불러와 별도 3D 검수 모델에 연결합니다.</p></div>
+<div class="aside-card"><b><span id="avatarSource">V2 캐릭터 연결 중</span></b><p id="avatarSourceDetail">홈 캐릭터와 착장을 불러와 별도 3D 검수 모델에 연결합니다.</p></div>
 <div class="aside-card"><b>공간 세팅</b><div class="legend"><span class="dot" id="wallDot" style="background:#edf0e4"></span><span id="wallName">흰 벽</span> · <span id="floorName">밝은 오크</span></div><p id="objectCount">가구 0개</p></div>
 <div class="aside-card"><b>밖으로 나가지 않아요</b>벽과 가구는 충돌을 처리하고, 빈 영역에서만 움직입니다.</div>
 <details class="aside-card" id="performanceReview"><summary>기기 성능 검수</summary><p>실제 기기에 표시되는 수치예요. 외부로 전송하지 않습니다.</p><label for="renderQuality">3D 화면 품질</label><select id="renderQuality"><option value="standard">기본</option><option value="battery">절전</option><option value="detail">선명</option></select><button type="button" id="readPerformance">현재 성능 확인</button><pre id="devicePerformance" aria-live="polite">확인 버튼을 눌러 주세요.</pre></details>

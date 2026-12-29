@@ -1,4 +1,4 @@
-import {renderWalkingArtwork} from '../../studio120.js?v=photo38'
+import {renderWalkingArtwork} from '../../studio120.js?v=v2-41'
 import {hemY,sampleLength,drawFittedGarment} from '../../fitted-garments.js?v=photo38'
 import {itemBackSprite,itemSprite} from '../../art.js?v=photo38'
 import {rearPlan} from '../../rear-garment.js?v=rear1'

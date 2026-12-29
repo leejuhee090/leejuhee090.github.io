@@ -1,3 +1,4 @@
+import {installD3HairOptions} from './avatar-d3-hair.js'
 // Fixed-outfit source master motion feasibility. Uses evaluated original Blender geometry at rest.
 import {buildPantsGeometry,PANTS_CONFIG} from './avatar-pants3d.js'
 import {buildSkirtGeometry,sourceSkirtY} from './avatar-skirt3d.js'
@@ -9,10 +10,23 @@ export const D3_NATIVE_WARDROBE_ADAPTER='studio120-d3-native-stock37.v1'
 export const NATIVE_STOCK_IDS=Object.freeze(Object.entries({top:5,outer:5,bottom:5,skirt:5,dress:5,shoes:5,bag:5,jewelry:2}).flatMap(([cat,n])=>Array.from({length:n},(_,i)=>'photo-'+cat+'-'+(i+1))))
 export const D3_SEPARABLE_ADAPTER='studio120-d3-separable.v1'
 const ASSET=new URL('./assets/d3-a-master.glb',import.meta.url)
+const RUNTIME=new URL('../../type2/runtime-v2/',import.meta.url)
 const S=.23045,FLOOR=-5.42
 const EXACT_IDS=['photo-dress-3','photo-outer-3','photo-shoes-1']
 let promise
-async function originalBytes(){return promise??=(async()=>{const r=await fetch(ASSET);if(!r.ok)throw Error('D3 원본 전체 모델 로드 실패');return r.arrayBuffer()})()}
+async function originalBytes(){return promise??=(async()=>{
+ const manifest=await fetch(new URL('manifest.json',RUNTIME)).then(r=>r.ok?r.json():null).catch(()=>null)
+ if(manifest?.schema===1&&manifest.compression==='gzip'&&Array.isArray(manifest.parts)&&typeof DecompressionStream==='function'){
+  if(manifest.parts.length>40||manifest.bytes>8e6||manifest.parts.some((p,i)=>p.name!=='part-'+String(i).padStart(2,'0')+'.bin'||p.bytes<=0||p.bytes>200000))throw Error('Invalid V2 runtime manifest')
+  const arrays=await Promise.all(manifest.parts.map(async p=>{const r=await fetch(new URL(p.name,RUNTIME));if(!r.ok)throw Error('V2 runtime part missing');const b=await r.arrayBuffer();if(b.byteLength!==p.bytes)throw Error('V2 runtime part damaged');return b}))
+  const blob=new Blob(arrays),raw=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  if(raw.byteLength!==manifest.bytes)throw Error('V2 runtime size mismatch')
+  if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',raw);if([...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')!==manifest.sha256)throw Error('V2 runtime checksum mismatch')}
+  return raw
+ }
+ const r=await fetch(ASSET);if(!r.ok)throw Error('D3 원본 전체 모델 로드 실패');return r.arrayBuffer()
+})().catch(e=>{promise=null;throw e})}
+
 const hashBytes=bytes=>{let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619);return (h>>>0).toString(16).padStart(8,'0')}
 function readGLB(raw){
  const v=new DataView(raw)
@@ -360,10 +374,12 @@ export async function createD3NativeWardrobeRigAsync(T,snapshot,artwork,options=
   prune(boots,bootKey?[bootKey]:[])
   prune(accessories,accessoryIds)
   prune(topCache,topItem?[topItem.id]:[])
+  if(rig.hairVariant){rig.metadata.hairVariant=rig.hairVariant;for(const n of ['Combed lock.009','Combed lock.010']){const m=rig.body.getObjectByName(n);if(m&&['bob','short','bald'].includes(rig.hairVariant))m.visible=false}}
   rig.metadata.generatedCacheCount=pantsCache.size+skirts.size+dresses.size+boots.size+accessories.size+topCache.size
   rig.avatar.userData=rig.metadata;return {...rig.metadata}
  }
  rig.setSourceOutfit(artwork.look)
+ installD3HairOptions(T,rig);rig.setHair?.(snapshot.appearance?.hair)
 
  rig.dispose=()=>{const g=new Set(),m=new Set(),t=new Set();rig.avatar.traverse(o=>{if(o.geometry)g.add(o.geometry);for(const mat of (Array.isArray(o.material)?o.material:[o.material]))if(mat){m.add(mat);if(mat.map)t.add(mat.map)}});for(const x of g)x.dispose();for(const x of m)x.dispose();for(const x of t)x.dispose();skeleton.dispose()}
  return rig

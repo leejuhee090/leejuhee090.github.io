@@ -2,8 +2,9 @@
 import * as T from 'three'
 import {BUILTIN_SHARED,validateSharedAppearance} from './shared-appearance.js'
 import {installCatalog,garment} from '../../catalog.js?v=photo38'
-import {loadType2WalkingAssets,renderWalkingArtwork} from '../../studio120.js?v=photo38'
-import {createAvatarRig} from './avatar-rig.js'
+import {loadType2WalkingAssets,renderWalkingArtwork} from '../../studio120.js?v=v2-41'
+import {buildV2RoomRig} from './v2-room-rig.js'
+import {loadPublicReviewAvatar} from './avatar-state.js'
 let ready
 async function assets(){
  if(!ready)ready=(async()=>{const r=await fetch(new URL('../../assets/test-garments.json?v=photo38',import.meta.url))
@@ -11,14 +12,15 @@ async function assets(){
  return ready
 }
 export async function buildSharedType2Rig(value){
- const safe=validateSharedAppearance(value)
- if(safe?.schema!==2)throw Error('지원하지 않는 공유 디자인')
+ const safe=value?validateSharedAppearance(value):null
  await assets()
- const appearance={avatarType:2},look={}
- for(const item of safe.garments){const cat=BUILTIN_SHARED[item.id],row=garment({...item,cat});if(!row)throw Error('공용 옷 누락');look[cat]=row}
- const snapshot={appearance,outfit:Object.values(look)},artwork=renderWalkingArtwork(appearance,look)
- const rig=safe.model==='studio120-type2-volumetric.v1'?
-  await (await import('./avatar-volumetric.js')).createVolumetricRigAsync(T,snapshot,artwork,{remote:true}):createAvatarRig(T,snapshot,artwork)
+ let context
+ if(safe?.schema===2){
+  const appearance={avatarType:2},look={}
+  for(const item of safe.garments){const cat=BUILTIN_SHARED[item.id],row=garment({...item,cat});if(!row)throw Error('공용 옷 누락');look[cat]=row}
+  const snapshot={appearance,outfit:Object.values(look)},artwork=renderWalkingArtwork(appearance,look);context={snapshot,artwork}
+ }else context=await loadPublicReviewAvatar(2)
+ const rig=await buildV2RoomRig(T,context,{remote:true})
  rig.metadata={...rig.metadata,sharedAppearance:safe}
  if(typeof rig.dispose!=='function')rig.dispose=()=>{
   const geometries=new Set(),materials=new Set(),textures=new Set()

@@ -37,7 +37,7 @@ function drawRoom(scene,data,avatars){
  for(const [role,value] of Object.entries(avatars||{})){
   const e=rel('div','','room-avatar');e.dataset.role=role
   if(role==='guest')e.style.right='2%';else e.style.left='2%'
-  const img=document.createElement('img');img.src='room-avatar.webp';img.alt='기존 GCC 캐릭터 예시'
+  const img=document.createElement('img');img.src='room-avatar.webp';img.alt='V2 공통 캐릭터 예시'
   e.append(img,rel('small',(role==='host'?'호스트 ':'나 ')+value.id+' · 예시'));scene.append(e)
  }
 }

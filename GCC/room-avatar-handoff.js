@@ -1,3 +1,4 @@
+import {v2HairId} from './v2-hair.js'
 // A one-time same-tab handoff: only rendering parameters and selected garment identifiers.
 // Do not serialize the full wardrobe, photos, sprites, saved looks, names of people, tokens or credentials.
 export const ROOM_AVATAR_HANDOFF = 'pixelday.room-walking.avatar.v1'
@@ -20,9 +21,9 @@ export function roomAvatarSnapshot(appearance,outfit,profileKey) {
       sleeve:pick(garment.sleeve,['none','short','long','three-quarter']),
       hemPct:Number.isFinite(garment.hemPct)?Math.max(0,Math.min(250,garment.hemPct)):undefined}))
   }
-  return {schema:1,appearance:{avatarType:appearance.avatarType===2?2:1,
+  return {schema:1,appearance:{avatarType:2,
     face:compact({model:model(face.model),color:color(face.color),iris:color(face.iris)}),
-    hair:compact({model:model(hair.model),shape:pick(hair.shape,['short','bob','medium','chest','waist','long']),
+    hair:compact({variant:v2HairId(hair),model:model(hair.model),shape:pick(hair.shape,['short','bob','medium','chest','waist','long']),
       finish:pick(hair.finish,['straight','wave','bun','pony','curl','braid']),color:color(hair.color),
       end:color(hair.end),ombre:typeof hair.ombre==='boolean'?hair.ombre:undefined})},
     outfit:selected,profileKey}

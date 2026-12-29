@@ -1,1 +1,1 @@
-import './app120.js?v=room33-avatar';
+import './app120.js?v=v2-41';

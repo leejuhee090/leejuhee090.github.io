@@ -117,3 +117,7 @@
 .review-art-badge{position:absolute;left:3%;bottom:3%;z-index:7;font-size:10px;line-height:1.3;border-radius:999px;border:1px solid #dce6df;background:#fffffff0;color:#526c5b;padding:6px 9px;box-shadow:0 2px 5px #20342612}
 #renewalD3Preview[hidden],.review-art-badge[hidden]{display:none}
 .weather-look .review-d3-weather{width:80px;height:100px;max-width:29%;object-fit:contain;object-position:center top;align-self:flex-start}
+
+#typeSwitch .v2-label{display:flex;align-items:center;justify-content:center;flex:1;min-height:40px;font-weight:700;color:#426455;font-size:12px}
+
+#today #roomScene #landscape[data-avatar-revision="v2-d3a"],.room-editor-portrait[data-avatar-revision="v2-d3a"]{height:94%;max-width:100%;width:auto;bottom:1%;}

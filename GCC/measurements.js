@@ -1,3 +1,4 @@
+import {setupGarmentTags} from './garment-tags.js?v=46'
 // 사진의 픽셀 크기나 신체 치수는 실측으로 변환하지 않는다.
 // 동일 의류 종류, 동일 측정 기준의 수동 입력(cm)만 비교한다.
 import { categories, isUpload } from './catalog.js?v=photo38'
@@ -53,6 +54,7 @@ export function changeCategory(state, id, cat) {
   // 착용 중이던 옷은 이전 부위에서 해제. 기록된 코디의 당시 착장은 수정하지 않는다.
   if (state.worn?.[previous] === id) delete state.worn[previous]
   row.cat = cat
+  delete row.garmentRecipe
   delete row.hemPct
   delete row.backHemExtra
   if(cat!=='bottom'){delete row.rearStyle;delete row.denimHint}
@@ -225,26 +227,37 @@ export function setupWardrobeTools({ readItems, change, render, toast, onCategor
     if (!isUpload(item)) return
     category.title.textContent = '종류 수정 · ' + item.name
     const choice = select(categories, 'editCategory')
-    choice.value = item.cat
+    const root=el('div','','garment-tags')
     const status = el('p', '', 'hint')
     status.setAttribute('role', 'status')
     const actions = el('div', '', 'actions')
+    let tags
     const save = btn('종류 저장', 'primary', async () => {
-      if (save.disabled) return
-      const next = choice.value
-      if (next === item.cat) { category.node.close(); return }
+      const recipe=tags.read()
+      if (save.disabled||!recipe) return
+      const next=recipe.category
       save.disabled = true
-      if (await change((s) => changeCategory(s, id, next))) {
-        category.node.close(); onCategoryChanged?.(id); render(); toast('종류를 수정했어요. 필요하면 다시 입혀 주세요.')
+      if (await change((s) => {
+        changeCategory(s,id,next)
+        const row=s.items.find(i=>i.id===id)
+        row.garmentRecipe=recipe
+        if(next==='bottom') {
+          if(recipe.kind==='denim')row.rearStyle='denim'
+          else if(['slacks','cotton'].includes(recipe.kind))row.rearStyle='plain'
+          else delete row.rearStyle
+        }
+        if(recipe.puffer)row.sleeve=recipe.puffer.shape==='vest'?'none':'long'
+      })) {
+        category.node.close(); onCategoryChanged?.(id); render(); toast('종류와 특징을 수정했어요.')
       } else save.disabled = false
     })
     actions.append(save, btn('취소', 'button', () => category.node.close()))
-    choice.onchange = () => {
-      status.textContent = choice.value === item.cat ? '' :
-        '사진과 ID는 유지해요. 이전 착용 선택은 해제되며 이전 종류의 기장·실측을 새 종류에 적용하지 않아요.'
-    }
-    category.body.replaceChildren(el('p', '잘못 고른 종류를 수정할 수 있어요. 과거에 저장한 코디는 변경되지 않아요.', 'hint'),
-      field('옷 종류', choice), status, actions)
+    tags=setupGarmentTags({root,select:choice,categories,initial:item.garmentRecipe||{category:item.cat},onChange:(recipe,state)=>{
+      save.disabled=!recipe
+      status.textContent=state.category===item.cat?'':'사진과 ID는 유지해요. 이전 착용 선택은 해제되며 이전 종류의 기장·실측을 새 종류에 적용하지 않아요.'
+    }})
+    save.disabled=!tags.read()
+    category.body.replaceChildren(el('p', '잘못 고른 종류와 특징을 수정할 수 있어요. 과거에 저장한 코디는 변경되지 않아요.', 'hint'),root,choice,status,actions)
     category.node.showModal()
   }
   return (item) => {

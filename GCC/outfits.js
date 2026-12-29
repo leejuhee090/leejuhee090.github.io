@@ -22,8 +22,8 @@ function dropConflicts(target, cat) {
 }
 export function wearItem(state, item) {
   dropConflicts(state.worn, item.cat)
-  // 방금 고른 상의가 겉옷에 가려지지 않게 한다.
-  if (['top', 'dress', 'set'].includes(item.cat)) delete state.worn.outer
+  // An explicitly selected outer layer remains when changing the inner garment.
+  // An automatic recommendation is still replaced by resolveOutfit when no outer was chosen.
   if (state.hiddenSlots) delete state.hiddenSlots[item.cat]
   state.worn[item.cat] = item.id
 }

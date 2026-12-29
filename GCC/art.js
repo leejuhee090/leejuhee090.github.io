@@ -1,3 +1,4 @@
+import {approvedGarmentArt} from './approved-garment-art.js?v=46'
 import {validBackSprite} from './rear-garment.js?v=rear1'
 import { garment } from './catalog.js?v=photo38'
 import { drawFittedGarment } from './fitted-garments.js?v=photo38'
@@ -102,7 +103,7 @@ export function drawThumb(canvas, source) {
   canvas.height = 228
   canvas.dataset.garments = item?.id || ''
   if (!item) return
-  const fitted = drawFittedGarment(item, surface) || itemSprite(item)
+  const fitted = approvedGarmentArt(item) || drawFittedGarment(item, surface) || itemSprite(item)
   if (fitted) {
     const context = canvas.getContext('2d'),
       b = inkBounds(fitted, surface)

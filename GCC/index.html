@@ -26,7 +26,8 @@
     <link rel="stylesheet" href="./renewal-system.css?v=40" />
     <link rel="stylesheet" href="./renewal-detail.css?v=40" />
     <link rel="stylesheet" href="./renewal-room.css?v=40" />
-    <link rel="stylesheet" href="./renewal-home.css?v=41" />
+    <link rel="stylesheet" href="./renewal-home.css?v=46" />
+    <link rel="stylesheet" href="./garment-tags.css?v=46" />
   </head>
   <body>
     <a class="skip" href="#content">본문으로 건너뛰기</a>
@@ -512,6 +513,8 @@
         <input type="file" id="backPhotoFile" hidden accept="image/*" />
         <div id="backPhotoWork" hidden><p id="backPhotoStatus" class="hint" role="status"></p><canvas id="backPhotoCanvas" tabindex="0" aria-label="뒷면 사진 옷 영역을 누르거나 Enter로 선택" style="display:block;max-width:100%;height:auto;max-height:220px;margin:auto;border-radius:12px"></canvas></div>
       </div>
+      <div id="garmentTags" class="garment-tags" aria-label="옷 종류와 특징 선택"></div>
+      <select id="itemCategory" hidden aria-hidden="true" tabindex="-1"></select>
       <div id="photoWork" hidden>
         <h3>옷 영역 선택</h3>
         <div class="actions">
@@ -536,9 +539,8 @@
           ></canvas>
           <div><strong>픽셀 아이템</strong><small id="detectedColor"></small></div>
         </div>
-        <div class="twofields">
-          <label class="field">종류<select id="itemCategory"></select></label
-          ><label class="field"
+        <div class="import-season">
+          <label class="field"
             >입기 좋은 날<select id="season">
               <option value="all">계절 무관</option>
               <option value="mild">선선한 날</option>
@@ -612,7 +614,7 @@
     </dialog>
     <dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
     <div id="pixelShell"></div>
-    <script type="module" src="./navigation.js?v=v2-41-renewal40-33-avatar"></script>
+    <script type="module" src="./navigation.js?v=gcc46-garment-tags"></script>
 
   </body>
 </html>

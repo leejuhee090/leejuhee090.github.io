@@ -38,9 +38,9 @@ dialog {max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-
 </style>
 <main id="me" hidden>
 <div class="row"><h1>내 캐릭터</h1><button class="account">로그인</button></div>
-<div class="hero"><img id="tabModel" alt="올리브 카디건과 그레이 스커트 착장" src="./portrait.webp"><button aria-pressed="true" id="real">내 캐릭터</button><button aria-pressed="false" id="mini">위젯 미리보기</button></div>
-<button id="custom">내 캐릭터 설정하기</button>
-<p>모든 화면에서 동일한 V2 캐릭터를 사용해요. 머리와 색상은 내 캐릭터 설정에서 바꿀 수 있어요.</p>
+<div class="hero"><img id="tabModel" alt="AI 실사형 캐릭터 예시" src="./portrait.webp?v=restored46"><div class="hero-tabs" aria-label="내 캐릭터 보기"><button type="button" aria-pressed="true" id="real">AI 실사형</button><button type="button" aria-pressed="false" id="mini">V2 위젯형</button></div></div>
+<button id="custom" hidden>내 캐릭터 설정하기</button>
+<p id="characterViewNote">AI 실사형은 기존 예시예요. V2 위젯형에서 현재 내 캐릭터를 확인하고 설정할 수 있어요.</p>
 <details><summary>옷 사진 용량 확인하기</summary><p>기기에서 긴 변을 최대 960px로 줄여요. 사진은 전송하거나 저장하지 않아요.</p><input type="file" id="file" accept="image/*"><img id="thumb" alt="" hidden><p id="size" role="status"></p></details>
 </main>
 <main id="friends" hidden>
@@ -71,7 +71,7 @@ dialog {max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-
 const $ = (id) => root.getElementById(id)
 icons(root)
 mountFriendWidget($('friendWidgetLab'))
-for(const stylesheet of ['renewal-shell.css','renewal-room.css']){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./'+stylesheet+'?v=40',import.meta.url).href;root.append(link)}
+for(const stylesheet of ['renewal-shell.css','renewal-room.css']){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./'+stylesheet+'?v=46',import.meta.url).href;root.append(link)}
 const tabs = [['home','홈','home'],['me','내 캐릭터','user'],['friends','뻐꾸기','friends']]
 const nav = root.querySelector('nav')
 tabs.forEach(([id, name, path], i) => {
@@ -122,9 +122,14 @@ for (const id of ['real', 'mini'])
     const mini = id === 'mini'
     const canvas = document.getElementById('widgetCanvas')
     const personalized = canvas?.dataset.garments && canvas.width
-    $('tabModel').src = personalized ? canvas.toDataURL() : './portrait.webp'
-    $('tabModel').alt = mini ? '현재 V2 위젯 캐릭터' : '현재 V2 캐릭터'
-    $('custom').hidden = false
+    $('tabModel').src = mini
+      ? (window.pixeldayV2Preview?.() || (personalized ? canvas.toDataURL() : './widget.webp'))
+      : './portrait.webp?v=restored46'
+    $('tabModel').alt = mini ? '현재 V2 위젯 캐릭터' : 'AI 실사형 캐릭터 예시'
+    $('custom').hidden = !mini
+    $('characterViewNote').textContent = mini
+      ? '현재 내 V2 캐릭터와 착장을 확인하고 설정할 수 있어요.'
+      : 'AI 실사형은 기존 예시예요. 현재 운영 웹에서는 개인 AI 자동 생성이 연결되어 있지 않아요.'
     for (const key of ['real', 'mini'])
       $(key).setAttribute('aria-pressed', key === id)
   }
@@ -323,7 +328,7 @@ gate.oncancel = (e) => {
 function startApp() {
   if (started) return
   started = true
-  import('./app120.js?v=renewal40').catch((e) => {
+  import('./app120.js?v=gcc46-garment-tags').catch((e) => {
     console.error(e)
     document
       .getElementById('content')

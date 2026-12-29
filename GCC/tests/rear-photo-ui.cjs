@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
 const base=path.resolve(__dirname,'../..'),origin='http://localhost',key='pixelday.test.wardrobe.v1'
 ;(async()=>{const b=await chromium.launch({executablePath:'/tmp/chromium',headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
  const ctx=await b.newContext({viewport:{width:393,height:852},hasTouch:true})
@@ -14,7 +14,7 @@ const base=path.resolve(__dirname,'../..'),origin='http://localhost',key='pixeld
   assert((await p.locator('.rear-photo-field').innerText()).includes('선택 사항'))
   await p.setInputFiles('#album',{name:'front.png',mimeType:'image/png',buffer:Buffer.from(data.front,'base64')})
   await p.locator('#photoWork').waitFor({state:'visible'});const c=p.locator('#photoCanvas'),box=await c.boundingBox();await c.click({position:{x:box.width*.5,y:box.height*.5}})
-  await p.selectOption('#itemCategory',cat);await p.fill('#itemName',name)
+  await p.locator('label.garment-tag').filter({has:p.locator('input[data-garment-tag="category:'+cat+'"]')}).click();await p.locator('label.garment-tag').filter({has:p.locator('input[data-garment-tag="kind:'+(cat==='bottom'?'denim':'flare')+'"]')}).click();await p.fill('#itemName',name)
   if(back){await p.setInputFiles('#backPhotoFile',{name:'rear.png',mimeType:'image/png',buffer:Buffer.from(data.back,'base64')});await p.waitForFunction(()=>document.querySelector('#backPhotoStatus').textContent.includes('반영합니다'));await p.screenshot({path:'/tmp/rear-photo-dialog.png',fullPage:true})}
   await p.click('#saveItem');await p.locator('#importDialog').waitFor({state:'hidden'})
  }

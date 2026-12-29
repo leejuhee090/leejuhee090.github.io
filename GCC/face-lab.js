@@ -1,4 +1,4 @@
-import { loadStudio, drawFaceStudy } from './studio120.js?v=v2-41'
+import { loadStudio, drawFaceStudy } from './studio120.js?v=46-neck-layer'
 import { loadCatalog, sample } from './catalog.js?v=photo38'
 import { paintFace, models, moods } from './face-models.js?v=1'
 const $ = (id) => document.getElementById(id)

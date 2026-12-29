@@ -1,6 +1,7 @@
-import { lengthControl, adjustable } from './hem.js?v=photo38'
+import {setupGarmentTags} from './garment-tags.js?v=46'
+import { lengthControl, adjustable } from './hem.js?v=46-layered'
 import {denimHint,inferBackHemExtra} from './rear-garment.js?v=rear1'
-import { categories, surface, tone } from './art.js?v=photo38'
+import { categories, surface, tone } from './art.js?v=46-layered'
 const $ = (id) => document.getElementById(id)
 let canvas,
   imageCanvas,
@@ -337,10 +338,10 @@ function isolatedFabric(photo, mask) {
   p.drawImage(tmp, x0, y0, bw, bh, 0, 0, piece.width, piece.height)
   return piece
 }
-let lengths
+let lengths, garmentTags
 // 원본 사진은 유지하고 기장과 소매 설정만 갱신한다.
 function updateSaveState() {
-  $('saveItem').disabled = saving || backLoading || !currentSprite || !Object.hasOwn(categories, $('itemCategory').value)
+  $('saveItem').disabled = saving || backLoading || !currentSprite || !garmentTags?.read()
 }
 function updateLength(clear = false) {
   const cat = $('itemCategory').value
@@ -393,9 +394,9 @@ function finish(next) {
   updateSaveState()
   selectionPoints = []
   redraw()
-  message(Object.hasOwn(categories, $('itemCategory').value)
+  message(garmentTags?.read()
     ? '선택한 부분을 확인하세요. 필요하면 윤곽을 직접 지정해 주세요.'
-    : '옷의 종류를 직접 선택한 뒤 저장해 주세요. 사진에서 종류를 추정하지 않아요.')
+    : '옷 종류와 세부 특징을 선택한 뒤 저장해 주세요.')
 }
 async function pick(x, y) {
   if (!source) return
@@ -504,7 +505,8 @@ async function chooseFile(file) {
     imageCanvas = surface(canvas.width, canvas.height)
     const g = imageCanvas.getContext('2d', { willReadFrequently: true })
     g.drawImage(image, 0, 0, canvas.width, canvas.height)
-    $('sleeveType').value = 'long'
+    const picked=garmentTags?.selection()
+    $('sleeveType').value = picked?.kind==='tee'?'short':['sleeveless','vest'].includes(picked?.kind)||picked?.shape==='vest'?'none':'long'
     fullPhoto = imageCanvas
     showPhoto(fullPhoto)
     updateLength(true)
@@ -586,18 +588,23 @@ export function setupImport(onSave, read) {
   $('backPhotoCanvas').onclick=e=>{const c=$('backPhotoCanvas'),r=c.getBoundingClientRect();pickBack(Math.max(0,Math.min(c.width-1,Math.floor((e.clientX-r.left)*c.width/r.width))),Math.max(0,Math.min(c.height-1,Math.floor((e.clientY-r.top)*c.height/r.height))))}
   $('backPhotoCanvas').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const c=$('backPhotoCanvas');pickBack(Math.round(c.width*.43),Math.round(c.height*.48))}}
 
-  $('itemCategory').onchange = () => {
-    updateLength(true)
-    updateSaveState()
-    if (currentSprite) message('선택한 종류와 옷 영역을 확인하고 저장하세요.')
-  }
-  $('sleeveType').onchange = () => updateLength()
-
   canvas = $('photoCanvas')
-  const unselected = new Option('종류를 선택하세요', '')
-  unselected.disabled = true
-  $('itemCategory').replaceChildren(unselected, ...Object.entries(categories).map(([k, v]) => new Option(v, k)))
-  $('itemCategory').value = ''
+  let previousKind='',previousCategory=''
+  garmentTags=setupGarmentTags({root:$('garmentTags'),select:$('itemCategory'),categories,onChange:(recipe,state)=>{
+    const changed=previousCategory!==state.category
+    if(changed||previousKind!==state.kind){
+      if(['tee'].includes(state.kind))$('sleeveType').value='short'
+      else if(['sleeveless','vest'].includes(state.kind))$('sleeveType').value='none'
+      else $('sleeveType').value='long'
+      if(state.category==='bottom')$('pantsRearStyle').value=state.kind==='denim'?'denim':['slacks','cotton'].includes(state.kind)?'plain':'auto'
+    }
+    previousCategory=state.category;previousKind=state.kind
+    $('sleeveType').disabled=state.kind==='puffer'
+    if(state.kind==='puffer')$('sleeveType').value=state.shape==='vest'?'none':'long'
+    updateLength(changed);updateSaveState()
+    if(currentSprite)message(recipe?'선택한 특징과 옷 영역을 확인하고 저장하세요.':'옷 종류와 세부 특징을 선택해 주세요.')
+  }})
+  $('sleeveType').onchange = () => updateLength()
   for (const id of ['camera', 'album'])
     $(id).onchange = (e) => {
       chooseFile(e.target.files[0])
@@ -659,8 +666,10 @@ export function setupImport(onSave, read) {
     if (!currentSprite || $('saveItem').disabled || saving) return
     saving = true
     updateSaveState()
-    const cat = $('itemCategory').value
+    const cat = $('itemCategory').value, recipe=garmentTags.read()
+    if(!recipe){saving=false;updateSaveState();return}
     const item = {
+      garmentRecipe:recipe,
       id: crypto.randomUUID(),
       cat,
       name: $('itemName').value.trim() || '내 ' + categories[cat],
@@ -679,7 +688,7 @@ export function setupImport(onSave, read) {
       const extra=inferBackHemExtra(currentSprite.preview,backPiece,cat,item.hemPct)
       if(extra)item.backHemExtra=extra
     }
-    if (!$('sleeveField').hidden) item.sleeve = $('sleeveType').value
+    if (!$('sleeveField').hidden) item.sleeve = recipe.puffer?(recipe.puffer.shape==='vest'?'none':'long'):$('sleeveType').value
     if (fullPhoto) {
       const scale = Math.min(1, 240 / Math.max(fullPhoto.width, fullPhoto.height))
       const photo = surface(
@@ -703,6 +712,7 @@ export function setupImport(onSave, read) {
     fullPhoto = null
     clearBackPhoto()
     $('pantsRearStyle').value='auto'
+    garmentTags.reset();previousKind='';previousCategory='';$('sleeveType').disabled=false
     lengths.show(null)
     focusStart = null
     selectionPoints = []

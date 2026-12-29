@@ -1,7 +1,7 @@
 // Deterministic 3D tailored skirt panels on the ORIGINAL D3 source body coordinates.
 // Front alpha derives from actual stock garment pattern. Depth and construction details are review estimates.
 import {drawFittedGarment,hemY,sampleLength} from '../../fitted-garments.js?v=photo38'
-import {surface,itemSprite,itemBackSprite} from '../../art.js?v=photo38'
+import {surface,itemSprite,itemBackSprite} from '../../art.js?v=46-layered'
 import {rearPlan} from '../../rear-garment.js?v=rear1'
 const S=.23045,XP=.0022/S,clamp=(a,b,v)=>Math.max(a,Math.min(b,v))
 const anchors=[[551,-2.915],[565,-3.04],[684,-4.10],[760,-4.91],[783,-5.14],[811,-5.42]]

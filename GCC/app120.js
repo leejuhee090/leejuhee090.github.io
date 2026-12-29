@@ -33,7 +33,7 @@ import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './a
 import { setupImport } from './wardrobe.js?v=photo38-measure1'
 import { setupWardrobeTools } from './measurements.js?v=1'
 import { cities, samples, example, readWeather, recommend } from './weather.js?v=photo38'
-import { icons } from './icons.js'
+import { icons } from './icons.js?v=renewal40'
 const $ = (id) => document.getElementById(id)
 const testing = new URLSearchParams(location.search).get('profile') === 'test'
 const KEY = testing ? 'pixelday.test.wardrobe.v1' : 'pixelday.web.v1'

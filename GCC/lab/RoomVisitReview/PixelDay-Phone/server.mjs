@@ -95,12 +95,12 @@ function serve(manage,port){
  const html=fs.readFileSync(new URL(manage?'admin.html':'index.html',import.meta.url))
  const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
   const send=(v,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(v))}
   try{
    if(manage&&req.headers.host!=='127.0.0.1:'+port)return send({},403)
    if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html)}
-   const roomStatic={'/room-client.js':['room-client.js','text/javascript; charset=utf-8'],'/room-sprites.png':['room-sprites.png','image/png'],'/room-avatar.webp':['room-avatar.webp','image/webp']}
+   const roomStatic={'/renewal-room.css':['../../../renewal-room.css','text/css; charset=utf-8'],'/room-client.js':['room-client.js','text/javascript; charset=utf-8'],'/room-sprites.png':['room-sprites.png','image/png'],'/room-avatar.webp':['room-avatar.webp','image/webp']}
    if(!manage&&req.method==='GET'&&Object.hasOwn(roomStatic,req.url)){
     const [filename,type]=roomStatic[req.url]
     res.writeHead(200,{'Content-Type':type});return res.end(fs.readFileSync(new URL(filename,import.meta.url)))

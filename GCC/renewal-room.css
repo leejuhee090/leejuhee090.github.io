@@ -1,0 +1,104 @@
+/* PIXEL DAY renewal — room/editor/game/friend surfaces. No artwork or state rules. */
+:root{--pd-room-paper:#f5f6f3;--pd-room-ink:#242824;--pd-room-sage:#426455;--pd-room-muted:#647268;--pd-room-line:#e0e5df;--pd-room-soft:#edf1eb;--pd-room-shadow:0 10px 32px #273b2c0c,0 1px 3px #273b2c0a;--pd-room-bezel:linear-gradient(155deg,#fff 0%,#e8ebe8 26%,#bfc8c4 53%,#f3f5f3 77%,#d5dcd8 100%)}
+/* Home room: retain existing wall/room sprite/canvas layout, add a subtle silver surround. */
+#today .avatar-stage #roomScene,.room-editor-preview{border-color:#dce1dd;box-shadow:0 0 0 1px #bfc8c4,0 0 0 3px #fff8,inset 0 1px 1px #fff,0 14px 30px #35443920;border-image:none}
+#today .room-shortcuts{padding:14px 14px 12px;background:#fff;border:1px solid var(--pd-room-line);border-radius:22px;box-shadow:var(--pd-room-shadow)}
+#today .room-shortcuts .room-shortcut-tabs button{min-height:44px;background:var(--pd-room-soft);border:1px solid transparent;color:var(--pd-room-sage);border-radius:14px;font-weight:700}
+#today .room-shortcuts-head .room-walk-link,#today .room-edit-action{background:var(--pd-room-sage);color:#fff;min-height:44px;border-color:var(--pd-room-sage);box-shadow:0 3px 10px #344d3720}
+#today .room-profile-controls{background:#fff;border-color:var(--pd-room-line);box-shadow:var(--pd-room-shadow);border-radius:22px}
+#roomEditorDialog{background:#fff;color:var(--pd-room-ink);border:1px solid var(--pd-room-line);border-radius:24px;box-shadow:0 24px 80px #1e342b30;padding:clamp(13px,3vw,22px);scrollbar-color:#bac8be transparent}
+#roomEditorDialog::backdrop{background:#23372e61;backdrop-filter:blur(3px)}
+#roomEditorDialog .dialog-head h2{font-weight:780;letter-spacing:-.045em}
+#roomEditorDialog .dialog-head button{min-width:44px;min-height:44px;border-radius:50%;background:var(--pd-room-soft);border:1px solid var(--pd-room-line);color:var(--pd-room-ink)}
+#roomEditorDialog .hint{color:var(--pd-room-muted);font-size:13px;line-height:1.6}
+#roomEditorDialog .room-editor-preview{border-radius:22px;border-width:7px}
+#roomEditorTabs{padding:4px;background:#f1f3f0;gap:4px;border-radius:15px}
+#roomEditorTabs button{border:1px solid transparent;background:transparent;min-height:44px;color:#58695d;border-radius:11px}
+#roomEditorTabs button[aria-pressed=true]{background:#fff;color:var(--pd-room-sage);border-color:#dbe4da;box-shadow:0 2px 7px #334c3712}
+#roomPalette{gap:7px}
+#roomPalette .room-palette-item{min-height:54px;border-radius:15px;background:#f7f8f5;border:1px solid #e4e8e2}
+#roomPalette .room-finish-btn,#roomObjectSelect,#roomObjectControls .room-nudge button{min-height:44px;border:1px solid var(--pd-room-line);border-radius:12px;background:#fff;color:var(--pd-room-ink)}
+#roomPalette .room-finish-btn[aria-pressed=true]{background:#e5eee5;color:var(--pd-room-sage);border-color:#b6cbbb}
+#roomObjectControls{background:#f7f8f5;border-color:var(--pd-room-line);border-radius:16px;padding:10px}
+#roomObjectControls #roomDelete{color:#9b4942;border-color:#ead4d0}
+#roomEditorDialog #roomScale{min-height:44px;accent-color:var(--pd-room-sage)}
+#roomEditorDialog .room-editor-actions{padding:8px 0 4px;background:#fff;border-top:1px solid var(--pd-room-line);border-radius:0;gap:7px}
+#roomEditorDialog .room-editor-actions button{min-height:44px;border-radius:13px;background:#edf1eb;color:var(--pd-room-sage);border:1px solid #dfe6df}
+#roomEditorDialog #roomSave{background:var(--pd-room-sage);color:white;border-color:var(--pd-room-sage)}
+/* Local friend widget. Higher specificity overrides its generated inline style, not behavior. */
+.fw-root.fw-root{background:white;border:1px solid var(--pd-room-line);border-radius:24px;box-shadow:var(--pd-room-shadow);padding:clamp(14px,3vw,20px);color:var(--pd-room-ink)}
+.fw-root.fw-root .fw-caption,.fw-root.fw-root .fw-test-info{color:var(--pd-room-muted)}
+.fw-root.fw-root .fw-btn{background:var(--pd-room-soft);border:1px solid transparent;border-radius:12px;color:var(--pd-room-sage);font-weight:700;min-height:44px}
+.fw-root.fw-root .fw-primary{background:var(--pd-room-sage);color:#fff}
+.fw-root.fw-root .fw-invite,.fw-root.fw-root .fw-empty,.fw-root.fw-root .fw-closed{background:#f5f6f3;border:1px solid var(--pd-room-line);border-radius:16px}
+.fw-root.fw-root .fw-widget{background:linear-gradient(155deg,#eff5f2,#e1ebe7);border:1px solid #d2e0d6;border-radius:22px}
+.fw-root.fw-root .fw-widget button{background:#fff;color:var(--pd-room-sage)}
+.fw-root.fw-root .fw-controls,.fw-root.fw-root .fw-open-note{border:1px solid var(--pd-room-line);border-radius:16px;background:#fff}
+.fw-root.fw-root .fw-toggle{min-height:44px}
+.fw-root.fw-root .fw-controls summary{min-height:44px;display:flex;align-items:center}
+.fw-root.fw-root input:not([type=checkbox]),.fw-root.fw-root select{min-height:44px;background:#f5f6f3;border:1px solid var(--pd-room-line);border-radius:11px;padding:10px}
+.fw-root.fw-root .fw-toggle input{accent-color:var(--pd-room-sage)}
+/* Actual 3D screen and its model review panel. */
+body.renewal-walking{background:var(--pd-room-paper);color:var(--pd-room-ink)}
+.renewal-walking .shell{max-width:1240px;padding: max(18px,env(safe-area-inset-top)) max(14px,3vw,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(14px,3vw,env(safe-area-inset-left));gap:20px}
+.renewal-walking .top{padding-bottom:12px;border-bottom:1px solid var(--pd-room-line)}
+.renewal-walking .brand{font-size:17px;letter-spacing:.075em}
+.renewal-walking .mark{background:#edf1eb;color:var(--pd-room-sage);border-color:#dbe4dc}
+.renewal-walking .chip{background:transparent;border:1px solid #dce4da;color:var(--pd-room-muted);font-size:11px}
+.renewal-walking .hero{gap:5px}
+.renewal-walking .hero h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.05em;line-height:1.2;font-weight:790}
+.renewal-walking .hero p{font-size:14px;color:var(--pd-room-muted)}
+.renewal-walking .grid{gap:16px;align-items:start}
+.renewal-walking .panel{padding:clamp(8px,1.7vw,14px);border:1px solid #d8dfd9;border-radius:26px;box-shadow:var(--pd-room-shadow)}
+.renewal-walking .stage{border:6px solid #e3e7e4;border-radius:22px;box-shadow:0 0 0 1px #bfc8c4,0 0 0 3px #f5f7f6,inset 0 0 0 1px #fff,0 10px 24px #2c413617}
+.renewal-walking .stage .status,.renewal-walking .stage .viewtag{background:#fdfefdde;color:#304f40;border:1px solid #dce5db;border-radius:999px;font-weight:600;box-shadow:0 2px 9px #243d2b0b}
+.renewal-walking .controls{padding:18px 6px 13px;gap:12px}
+.renewal-walking .summary strong{font-size:16px;color:var(--pd-room-ink);letter-spacing:-.02em}
+.renewal-walking .summary p,.renewal-walking .aside p{color:var(--pd-room-muted);line-height:1.6}
+.renewal-walking .kbd{background:#eaf0e9;border-color:#dce5da;color:var(--pd-room-sage)}
+.renewal-walking .analog-pad{background:radial-gradient(circle at 35% 30%,#fcfdfb,#e8eeea 61%,#dce4df);border:1px solid #d1dad4;box-shadow:inset 0 2px 7px #38524422,0 4px 12px #304e3822}
+.renewal-walking .analog-knob{background:var(--pd-room-bezel);box-shadow:0 4px 12px #344b3542,inset 0 0 0 1px #aebbb1;width:44px;height:44px}
+.renewal-walking .pad button{border-color:#d7e0d7;background:#f4f7f3;color:#3d5949;border-radius:13px;min-width:44px;min-height:44px;box-shadow:0 2px 2px #304b3318}
+.renewal-walking .pad button[data-active=true]{background:var(--pd-room-sage);color:#fff;border-color:var(--pd-room-sage)}
+.renewal-walking .menu{gap:7px;padding:6px 3px 11px;border-top:1px solid #edf0ed}
+.renewal-walking .menu button,.renewal-walking .menu label,.renewal-walking .menu a{font-size:13px!important;color:var(--pd-room-sage)!important;border:1px solid #dfe7df;background:#f7f9f6;border-radius:13px;padding:8px 12px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;justify-content:center}
+.renewal-walking .aside{padding:16px;border-radius:24px;border-color:var(--pd-room-line);box-shadow:var(--pd-room-shadow);gap:12px}
+.renewal-walking .aside h2{font-size:19px;color:var(--pd-room-ink);letter-spacing:-.025em}
+.renewal-walking .aside-card{background:#f6f8f5;color:var(--pd-room-muted);border:1px solid #e2e8e1;border-radius:18px;padding:13px;line-height:1.6}
+.renewal-walking .aside-card b{color:var(--pd-room-ink);font-size:14px}
+.renewal-walking #modelReview{margin-top:5px;padding:14px}
+.renewal-walking .model-review-body{gap:11px;grid-template-columns:minmax(82px,25%) minmax(0,1fr)}
+.renewal-walking .avatar-reference{border-radius:15px;border-color:var(--pd-room-line)}
+.renewal-walking .model-choice button,.renewal-walking .d3-choice,.renewal-walking #performanceReview button,.renewal-walking #performanceReview select{border-radius:12px;border:1px solid #dbe5dc;background:#fff;min-height:44px;color:#3a5345}
+.renewal-walking .model-choice button[aria-pressed=true]{background:var(--pd-room-sage);color:white;border-color:var(--pd-room-sage)}
+.renewal-walking .d3-choice[aria-pressed=true]{outline:2px solid var(--pd-room-sage);outline-offset:1px}
+.renewal-walking #performanceReview summary{min-height:44px;color:var(--pd-room-sage)}
+.renewal-walking #devicePerformance{background:#fff;border-radius:11px;padding:9px;color:#47594b}
+.renewal-walking #live-room-panel{padding:14px;gap:10px;border-radius:18px}
+.renewal-walking #live-room-panel input,.renewal-walking #live-room-panel select,.renewal-walking #live-room-panel button{background:white;border-radius:12px;border-color:#dbe5dc;min-height:44px;color:var(--pd-room-ink)}
+.renewal-walking #live-room-panel .live-primary{background:var(--pd-room-sage);border-color:var(--pd-room-sage);color:#fff}
+.renewal-walking #live-room-panel fieldset{border-radius:14px!important;padding:10px!important;border-color:var(--pd-room-line)!important}
+.renewal-walking #live-room-panel .live-actions{grid-template-columns:minmax(0,1fr)}
+.renewal-walking .foot{font-size:12px;color:var(--pd-room-muted);line-height:1.65}
+@media(min-width:850px){.renewal-walking .grid{grid-template-columns:minmax(0,1fr) minmax(265px,29%)}.renewal-walking .stage{height:clamp(400px,43vw,570px)}}
+@media(max-width:679px){.renewal-walking .shell{padding-inline:max(12px,env(safe-area-inset-left));gap:15px}.renewal-walking .controls{padding:15px 3px 11px}.renewal-walking .model-review-body{grid-template-columns:75px minmax(0,1fr)}.renewal-walking .menu>*:not(input){flex:1 1 42%}.renewal-walking .model-choice button{font-size:12px}.renewal-walking .stage{height:clamp(305px,80vw,470px)}.renewal-walking .brand{font-size:14px}.renewal-walking .chip{padding:5px 7px;font-size:10px}#roomPalette{gap:5px}#roomObjectControls{padding:7px}}
+@media(max-height:500px) and (orientation:landscape){.renewal-walking .stage{height:clamp(235px,76dvh,365px)}.renewal-walking .shell{padding-top:10px}.renewal-walking .hero h1{font-size:25px}#roomEditorDialog .room-editor-preview{border-width:5px}}
+/* Isolated local server UI (login, friend invitations, room editor). */
+body.renewal-server-room{color:var(--pd-room-ink);background:var(--pd-room-paper);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.renewal-server-room header{padding:8px 0 15px;border-bottom:1px solid var(--pd-room-line)}
+.renewal-server-room h1{letter-spacing:-.04em}
+.renewal-server-room #login{padding:20px;background:#fff;border:1px solid var(--pd-room-line);border-radius:24px;box-shadow:var(--pd-room-shadow);margin-top:20px}
+.renewal-server-room article{background:#fff;border:1px solid var(--pd-room-line);border-radius:24px;box-shadow:var(--pd-room-shadow)}
+.renewal-server-room input:not([type=checkbox]),.renewal-server-room select{min-height:44px;border:1px solid var(--pd-room-line);background:#f7f8f5;border-radius:12px}
+.renewal-server-room button{min-height:44px;background:#edf1eb;border:1px solid #dce5df;color:var(--pd-room-sage);border-radius:12px;font-weight:650}
+.renewal-server-room button.main{background:var(--pd-room-sage);color:white;border-color:var(--pd-room-sage)}
+.renewal-server-room #status,.renewal-server-room .friend-request,.renewal-server-room .room-edit-row,.renewal-server-room .room-invite-row{background:#f5f7f3;border:1px solid var(--pd-room-line);border-radius:16px}
+.renewal-server-room .friend-card{background:linear-gradient(145deg,#edf4f1,#e4eae6);border:1px solid #dce5dc;border-radius:22px}
+.renewal-server-room .room-preview{border-color:#dce2dd;border-radius:22px;box-shadow:0 0 0 1px #c6cfc8,0 0 0 3px #fff,0 8px 22px #364d3820}
+.renewal-server-room label:has(input[type=checkbox]){min-height:44px;display:flex;align-items:center;gap:8px}
+.renewal-server-room input[type=checkbox]{accent-color:var(--pd-room-sage)}
+/* True diagonal metallic highlight on the rim only, without replacing room artwork. */
+#today #roomScene::after,.room-editor-preview::after,.renewal-walking .stage::after,.renewal-body-viewer .stage::after,.renewal-server-room .room-preview::after{
+ content:"";position:absolute;inset:0;z-index:8;pointer-events:none;border:0;border-radius:inherit;padding:3px;background:var(--pd-room-bezel);width:auto;height:auto;
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude
+}

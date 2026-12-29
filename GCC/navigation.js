@@ -1,3 +1,4 @@
+import {icon,icons} from './icons.js?v=renewal40'
 import { mountFriendWidget } from './friend-widget.js?v=mock31-responsive'
 const shell = document.getElementById('pixelShell')
 const root = shell.attachShadow({ mode: 'open' })
@@ -58,7 +59,7 @@ dialog {max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-
 </main>
 <nav aria-label="하단 메뉴"></nav>
 <dialog id="gate" aria-labelledby="headline">
-<div class="row"><span id="who"><img width="26" height="26" src="./assets/sun.png" alt="">PIXEL DAY</span><button id="gateClose" aria-label="닫기">✕</button></div>
+<div class="row"><span id="who"><img width="26" height="26" src="./assets/sun.png" alt="">PIXEL DAY</span><button id="gateClose" aria-label="닫기"><i data-icon="close"></i></button></div>
 <h2 id="headline">이 기기에서 로그인</h2>
 <p id="about"></p>
 <label>개인 프로필<input readonly id="loginId" value="id01"></label>
@@ -68,28 +69,14 @@ dialog {max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-
 <details><summary>맥북 초대 계정으로 접속하려면</summary><p>맥북에서 받은 개인 초대 링크를 열고 이메일 PIN과 임시 비밀번호로 로그인하세요. 이 브라우저의 옷장과 맥북 테스트 계정은 서로 동기화되지 않아요.</p></details>
 </dialog>`
 const $ = (id) => root.getElementById(id)
+icons(root)
 mountFriendWidget($('friendWidgetLab'))
-const tabs = [
-  ['home', '홈', 'M3 10 12 3 21 10V21H15V14H9V21H3Z'],
-  [
-    'me',
-    '내 캐릭터',
-    'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21C4 11 20 11 20 21Z',
-  ],
-  [
-    'friends',
-    '뻐꾸기',
-    'M4 16C-1 10 4 3 12 3S25 10 20 16Q17 20 10 19L4 22Z M8 11h.2 M12 11h.2 M16 11h.2',
-  ],
-]
+for(const stylesheet of ['renewal-shell.css','renewal-room.css']){const link=document.createElement('link');link.rel='stylesheet';link.href=new URL('./'+stylesheet+'?v=40',import.meta.url).href;root.append(link)}
+const tabs = [['home','홈','home'],['me','내 캐릭터','user'],['friends','뻐꾸기','friends']]
 const nav = root.querySelector('nav')
 tabs.forEach(([id, name, path], i) => {
   const b = document.createElement('button')
-  b.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
-    path +
-    '"/></svg>' +
-    name
+  b.innerHTML = icon(path)+'<span>'+name+'</span>'
   b.setAttribute('aria-pressed', i === 0)
 
   b.onclick = () => switchTab(i)
@@ -341,7 +328,7 @@ gate.oncancel = (e) => {
 function startApp() {
   if (started) return
   started = true
-  import('./app120.js?v=33-avatar').catch((e) => {
+  import('./app120.js?v=renewal40').catch((e) => {
     console.error(e)
     document
       .getElementById('content')

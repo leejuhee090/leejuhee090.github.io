@@ -1,0 +1,127 @@
+/* Editorial renewal — isolated non-home surfaces. No rendering/data changes. */
+:where(#wardrobe,#diary,#plans,#channel,dialog, .privacy) {
+  --detail-ink: #242824;
+  --detail-muted: #667068;
+  --detail-accent: #426455;
+  --detail-surface: #fff;
+  --detail-ground: #f5f6f3;
+  --detail-line: #dfe3df;
+  --detail-tint: #e9f0eb;
+  --detail-shadow: 0 5px 20px rgba(36,40,36,.055);
+  color: var(--detail-ink);
+  accent-color: var(--detail-accent);
+}
+#wardrobe,#diary,#plans,#channel {max-width:1160px;margin:clamp(16px,4vw,40px) auto 0}
+:is(#wardrobe,#diary,#plans,#channel) .pagehead {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 24px;min-width:0}
+:is(#wardrobe,#diary,#plans,#channel) h1 {font-size:clamp(26px,4vw,38px);line-height:1.2;letter-spacing:-.045em;font-weight:700;margin:0}
+:is(#wardrobe,#diary,#plans,#channel,dialog:not(#roomEditorDialog)) h2 {font-size:clamp(17px,2.5vw,21px);letter-spacing:-.035em;line-height:1.35}
+:is(#wardrobe,#diary,#plans,#channel,dialog) .kicker {font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--detail-accent);margin:0 0 6px}
+:is(#wardrobe,#diary,#plans,#channel) .kicker .line {display:none}
+:is(#wardrobe,#diary,#plans,#channel) :is(.card,.plan-card) {background:var(--detail-surface);border:1px solid var(--detail-line);border-radius:22px;box-shadow:var(--detail-shadow);padding:clamp(15px,2vw,24px);min-width:0}
+:is(#wardrobe,#diary,#plans,#channel,dialog:not(#roomEditorDialog)) :is(.primary,.button,.chip,.text-btn,.quiet-icon) {
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;
+ padding:10px 13px;border-radius:13px;font-size:13px;line-height:1.35;white-space:normal;
+ text-align:center;text-decoration:none;overflow-wrap:anywhere;font-weight:650;box-sizing:border-box;
+}
+:is(#wardrobe,#diary,#plans,#channel,dialog:not(#roomEditorDialog)) .primary {color:#fff;background:var(--detail-accent);border:1px solid var(--detail-accent)}
+:is(#wardrobe,#diary,#plans,#channel,dialog:not(#roomEditorDialog)) :is(.button,.chip,.quiet-icon) {color:var(--detail-ink);background:#fff;border:1px solid var(--detail-line)}
+:is(#wardrobe,#diary,#plans,#channel,dialog:not(#roomEditorDialog)) .text-btn {color:var(--detail-accent);background:transparent;border:1px solid transparent}
+:is(#wardrobe,#diary,#plans,#channel,dialog:not(#roomEditorDialog)) :is(.chip,.button)[aria-pressed=true] {color:#fff;background:var(--detail-accent);border-color:var(--detail-accent)}
+:is(#wardrobe,#diary,#plans,#channel,dialog) :is(button,a,input,select,summary):focus-visible {outline:3px solid #75a38b;outline-offset:2px}
+:is(#wardrobe,#diary,#plans,#channel,dialog) button:disabled {opacity:.52;cursor:not-allowed}
+:is(#wardrobe,#diary,#plans,#channel,dialog) .hint {color:var(--detail-muted);font-size:13px;line-height:1.65}
+:is(#wardrobe,#diary,#plans,#channel,dialog) :is(.actions,.filters) {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+:is(#wardrobe,#diary,#plans,#channel) .cardhead {gap:10px;margin-bottom:14px;flex-wrap:wrap}
+#wardrobe .closet-layout {grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px;align-items:start}
+#wardrobe .closet-panel {min-height:0}
+#wardrobe #ownershipFilters {background:var(--detail-ground);border-radius:15px;padding:5px;gap:5px}
+#wardrobe #ownershipFilters .chip {flex:1;min-width:0;border-color:transparent}
+#wardrobe #closetFilters {margin:12px 0;gap:6px}
+#wardrobe #closetFilters .chip {font-size:12px}
+#wardrobe #closetTools {padding:6px 0;border-bottom:1px solid var(--detail-line)}
+#wardrobe #items,#wardrobe #hairWardrobe {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
+#wardrobe #items .piece,#wardrobe #hairWardrobe .piece {background:white;border:1px solid var(--detail-line);border-radius:18px;padding:10px;gap:6px;overflow:hidden}
+#wardrobe #items .piece:has([aria-pressed=true]) {border-color:var(--detail-accent);box-shadow:inset 0 0 0 1px var(--detail-accent)}
+#wardrobe #items .piece canvas,#wardrobe #hairWardrobe .piece img {border-radius:13px;background:var(--detail-ground);border:0;object-fit:contain}
+#wardrobe #items .piece canvas {height:clamp(104px,15vw,146px)}
+#wardrobe #items .piece .actions {display:flex;gap:5px;flex-wrap:wrap}
+#wardrobe #items .piece .actions button {padding:8px;flex:1 1 auto;font-size:12px;min-width:44px;min-height:44px}
+#wardrobe #items .piece .actions .chip:last-child {margin-left:0;border:1px solid var(--detail-line);color:var(--detail-muted)}
+#wardrobe #items .piece .actions .chip:last-child[aria-pressed=true] {color:white;background:var(--detail-accent)}
+#wardrobe .piece h3 {font-size:14px;line-height:1.45;font-weight:650}
+#wardrobe .piece small {font-size:12px;color:var(--detail-muted)}
+#wardrobe .piece summary {display:flex;align-items:center;min-height:44px}
+#wardrobe .home-closet {border-color:var(--detail-line);padding-top:18px}
+#wardrobe .fitting {top:90px;display:flex;flex-direction:column;align-items:stretch;text-align:left;z-index:1}
+#wardrobe #fittingCanvas {background:linear-gradient(145deg,#f8f9f6,#edf1ed);border:1px solid var(--detail-line);border-radius:18px;width:100%;max-height:360px;object-fit:contain;margin:10px auto}
+#wardrobe .fitting #wearInfo {font-size:13px;color:var(--detail-muted);margin:0 0 12px}
+#wardrobe .fitting .edit-avatar {align-self:flex-start;padding-left:0}
+#diary .diarygrid {gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#diary #calendar {gap:4px;grid-template-columns:repeat(7,minmax(0,1fr))}
+#diary #calendar button {background:var(--detail-ground);border:0;border-radius:12px;min-height:44px;font-size:14px}
+#diary #calendar button[aria-pressed=true] {background:var(--detail-accent);color:white}
+#diary #calendar button.has-record:after {border-radius:50%;background:var(--detail-accent);width:5px;height:5px;bottom:5px}
+#diary #calendar button.has-record[aria-pressed=true]:after {background:white}
+#diary #recordDetail canvas {border-radius:16px;background:var(--detail-ground);object-fit:contain}
+#plans>.filters {margin:0 0 18px}
+#plans .plan-card {margin:0 0 18px}
+#plans #capsuleField {background:var(--detail-ground);border:1px solid var(--detail-line);border-radius:16px;padding:12px}
+#plans #capsuleItems {gap:8px;max-height:22rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+#plans #capsuleItems label {min-height:44px;display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
+#plans .plan-rows {gap:14px}
+#plans .plan-look canvas,#plans #favoriteCards canvas {background:var(--detail-ground);border-radius:16px;max-width:100%;object-fit:contain}
+#channel .channel-head {margin:0 0 18px;display:flex;align-items:center}
+#channel .channel-head img {border-radius:12px;flex:none}
+#channel .channel-head p {color:var(--detail-muted);font-size:14px}
+#channel .channel-grid {gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+#channel .channel-look>canvas {background:var(--detail-ground);border-radius:18px;margin:12px auto}
+#channel .channel-items li {border-color:var(--detail-line);gap:10px;padding:10px 0}
+#channel .channel-items li canvas {background:var(--detail-ground);border-radius:10px;width:48px}
+:is(#plans,dialog:not(#roomEditorDialog)) .field {margin:15px 0;color:var(--detail-ink);font-size:13px;font-weight:650;gap:7px}
+:is(#plans,dialog:not(#roomEditorDialog)) :is(.field input,.field select,input[type=date],input[type=time]) {background:#fff;color:var(--detail-ink);border:1px solid var(--detail-line);border-radius:12px;min-height:44px;padding:11px 12px;font:inherit;font-size:16px}
+:is(#plans,dialog:not(#roomEditorDialog)) input[type=checkbox] {width:20px;height:20px;vertical-align:middle;flex:none}
+:is(#plans,dialog:not(#roomEditorDialog)) label:has(input[type=checkbox]) {min-height:44px;display:flex;align-items:center;gap:8px}
+dialog:not(#roomEditorDialog) {background:var(--detail-surface);border:1px solid #d6ddd7;border-radius:24px;padding:clamp(16px,3vw,26px);width:min(520px,calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-width:100%;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-shadow:0 24px 72px #182d2538;overscroll-behavior:contain;scrollbar-gutter:stable}
+dialog:not(#roomEditorDialog)::backdrop {background:#26383077}
+dialog:not(#roomEditorDialog) .dialog-head {align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--detail-line)}
+dialog:not(#roomEditorDialog) .dialog-head button {flex:0 0 44px;width:44px;height:44px;min-width:44px;border-radius:50%;background:var(--detail-ground);color:var(--detail-ink);border:1px solid var(--detail-line);font-size:25px}
+dialog:not(#roomEditorDialog) :is(fieldset,.avatar-editor,.resultline,.hemBox,.rear-photo-field) {border:1px solid var(--detail-line);border-radius:16px;background:var(--detail-ground);padding:14px;min-width:0}
+dialog:not(#roomEditorDialog) legend {padding:0 6px;font-weight:700}
+dialog:not(#roomEditorDialog) summary {min-height:44px;line-height:1.5;cursor:pointer;font-weight:650}
+dialog:not(#roomEditorDialog) .divider {border-top:1px solid var(--detail-line);margin:18px 0}
+dialog:not(#roomEditorDialog) :is(.actions,.setup-actions) {gap:8px;flex-wrap:wrap}
+dialog:not(#roomEditorDialog) canvas {max-width:100%;object-fit:contain;border-radius:12px}
+dialog:not(#roomEditorDialog) :is(#saveSettings,#confirmRestore,#saveItem,#copyLookUrl) {width:100%;margin-top:12px}
+#settingsDialog #clearData {display:flex;color:#a13f3c;text-align:left;justify-content:flex-start}
+#backupSummary {padding-top:8px;color:var(--detail-ink);overflow-wrap:anywhere}
+#widgetDialog #widgetDetail {background:linear-gradient(145deg,#f1f4ef,#e0e9e2);border:1px solid var(--detail-line);border-radius:24px;margin:14px auto;width:min(300px,100%);padding:15px}
+#widgetDialog #widgetDetail canvas {background:transparent;border-radius:15px}
+#characterSetup .setup-options button {border-radius:13px;min-height:44px}
+#characterSetup .setup-options button[aria-pressed=true] {background:var(--detail-tint);border-color:var(--detail-accent);color:var(--detail-accent)}
+#characterSetup #skinPalette {border-radius:14px}
+dialog:not(#roomEditorDialog) .hemSteps button {min-height:44px}
+@media(max-width:800px){
+ #wardrobe .closet-layout,#diary .diarygrid {grid-template-columns:minmax(0,1fr)}
+ #wardrobe .fitting {position:static;grid-column:1;grid-row:1;z-index:auto}
+ #wardrobe #fittingCanvas {max-height:250px}
+ #wardrobe #items,#wardrobe #hairWardrobe {grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+}
+@media(max-width:480px){
+ :is(#wardrobe,#diary,#plans,#channel) .pagehead {margin-bottom:16px;gap:8px}
+ :is(#wardrobe,#diary,#plans,#channel) :is(.card,.plan-card) {border-radius:20px;padding:13px}
+ #wardrobe #items,#wardrobe #hairWardrobe {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #wardrobe #items .piece,#wardrobe #hairWardrobe .piece {padding:8px}
+ #wardrobe #items .piece .actions button {flex:1 1 100%}
+ #wardrobe #items .piece canvas {height:110px}
+ #diary #calendar {gap:2px}
+ #diary #calendar button {min-height:44px;padding:0}
+ :is(#plans,dialog:not(#roomEditorDialog)) .twofields {grid-template-columns:minmax(0,1fr);gap:0}
+ dialog:not(#roomEditorDialog) {border-radius:20px;padding:14px;scrollbar-gutter:auto}
+ dialog:not(#roomEditorDialog) .actions>* {max-width:100%}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #wardrobe .fitting {position:static}
+ #wardrobe #fittingCanvas {max-height:180px}
+ dialog:not(#roomEditorDialog) {max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce) { :is(#wardrobe,#diary,#plans,#channel,dialog) * {scroll-behavior:auto!important} }

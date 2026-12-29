@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="pixelday-weather-endpoint" content="" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f5ec" />
+    <meta name="theme-color" content="#f5f6f3" />
     <meta
       name="description"
       content="오늘 날씨에 맞춰 옷을 입는 나만의 픽셀 친구. 내 옷을 픽셀 아이템으로 만들고 하루의 코디를 기록해요."
@@ -23,6 +23,10 @@
       @media(max-width:940px) and (min-width:671px){.mastin{flex-wrap:wrap;gap:8px;padding:10px 0}.mastin nav{order:3;width:100%;justify-content:center}}
       @media(max-width:390px){.mastin .brand{gap:5px}.mastin .brand canvas{max-width:112px}.mastin{gap:5px}#deviceAccount{padding:8px 10px}}
     </style>
+    <link rel="stylesheet" href="./renewal-system.css?v=40" />
+    <link rel="stylesheet" href="./renewal-detail.css?v=40" />
+    <link rel="stylesheet" href="./renewal-room.css?v=40" />
+    <link rel="stylesheet" href="./renewal-home.css?v=40" />
   </head>
   <body>
     <a class="skip" href="#content">본문으로 건너뛰기</a>
@@ -32,14 +36,14 @@
           ><img src="./assets/sun.png" width="33" height="33" alt="" /><canvas
             id="brand"
             aria-hidden="true"
-          ></canvas><span class="editorial-brand" aria-hidden="true">PIXEL DAY</span
+          ></canvas><span class="editorial-logo" data-icon="sun" aria-hidden="true"></span><span class="editorial-brand" aria-hidden="true">PIXEL DAY</span
         ></a>
         <nav aria-label="주 메뉴">
           <a href="#today" data-nav="today"><i data-icon="sun"></i>오늘</a
           ><a href="#wardrobe" data-nav="wardrobe"><i data-icon="hanger"></i>내 옷장</a
           ><a href="#diary" data-nav="diary"><i data-icon="book"></i>코디 기록</a
-          ><a href="#plans" data-nav="plans">코디 계획</a
-          ><a href="#channel" data-nav="channel">코디 채널</a>
+          ><a href="#plans" data-nav="plans"><i data-icon="calendar"></i>코디 계획</a
+          ><a href="#channel" data-nav="channel"><i data-icon="friends"></i>코디 채널</a>
         </nav>
         <button id="deviceAccount" type="button">로그인</button>
         <button class="icon-btn" id="settingsButton" aria-label="캐릭터와 메시지 설정">
@@ -51,7 +55,7 @@
       <section id="today">
         <div class="room-editorial-head">
           <div><p id="roomDate">TODAY</p><h1>오늘, 나의 작은 방.</h1></div>
-          <span id="roomCity" aria-label="현재 날씨 지역">서울</span>
+          <span class="location-chip"><i data-icon="pin"></i><span id="roomCity" aria-label="현재 날씨 지역">서울</span></span>
         </div>
         <div class="todaygrid">
           <article class="avatar-stage" aria-label="내 캐릭터">
@@ -68,14 +72,14 @@
               <canvas id="landscape" role="img" aria-label="날씨에 맞는 옷을 입은 픽셀 친구"></canvas>
               <div class="room-weather-badge"><i data-icon="sun"></i><strong id="temperature"></strong><span id="roomWeatherText"></span></div>
               <span class="room-my-badge">MY ROOM</span>
-              <button id="roomEdit" class="room-edit-action" type="button"><span class="room-plus" aria-hidden="true">+</span> 방 꾸미기</button>
+              <button id="roomEdit" class="room-edit-action" type="button"><i class="room-plus" data-icon="plus" aria-hidden="true"></i> 방 꾸미기</button>
             </div>
             <section class="room-shortcuts" aria-label="방 꾸미기 바로가기">
-              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><button type="button" id="roomWalk3D" class="room-walk-link">3D 방 둘러보기</button></div>
+              <div class="room-shortcuts-head"><h2>내 취향으로 채운 하루</h2><button type="button" id="roomWalk3D" class="room-walk-link"><i data-icon="walk"></i> 3D 방 둘러보기</button></div>
               <div class="room-shortcut-tabs">
-                <button type="button" data-open-room-tab="furniture">가구</button>
-                <button type="button" data-open-room-tab="decor">소품</button>
-                <button type="button" data-open-room-tab="finish">벽·바닥·창</button>
+                <button type="button" data-open-room-tab="furniture"><i data-icon="sofa"></i> 가구</button>
+                <button type="button" data-open-room-tab="decor"><i data-icon="decor"></i> 소품</button>
+                <button type="button" data-open-room-tab="finish"><i data-icon="paint"></i> 벽·바닥·창</button>
               </div>
             </section>
           </article>
@@ -228,7 +232,7 @@
               <h2 id="calendarMonth"></h2>
               <div>
                 <button class="quiet-icon" id="prevMonth" aria-label="이전 달">‹</button
-                ><button class="quiet-icon" id="nextMonth" aria-label="다음 달">›</button>
+                ><button class="quiet-icon" id="nextMonth" aria-label="다음 달"><i data-icon="next"></i></button>
               </div>
             </div>
             <div id="calendar"></div>
@@ -304,7 +308,7 @@
     <dialog id="weatherDialog">
       <div class="dialog-head">
         <h2>날씨 설정</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <h3>지역 날씨 불러오기</h3>
       <p class="hint">
@@ -363,7 +367,7 @@
     <dialog id="settingsDialog">
       <div class="dialog-head">
         <h2>설정</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <label class="field"
         >친구 이름<input id="friendInput" maxlength="14" placeholder="나의 픽셀 친구"
@@ -437,7 +441,7 @@
     <dialog id="backupDialog" aria-labelledby="backupTitle">
       <div class="dialog-head">
         <h2 id="backupTitle">옷장 백업 및 가져오기</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <p class="hint">옷장, 캐릭터 설정, 꾸민 방, 사진, 코디 기록과 메모를 파일로 보관할 수 있어요. 파일은 서버로 전송되지 않아요.</p>
       <p class="hint">암호화되지 않은 개인 파일이에요. 안전한 장소에 보관하고 다른 사람에게 공유하지 마세요. 계정·패스키와 뻐꾸기 약속은 포함되지 않아요.</p>
@@ -454,7 +458,7 @@
     <dialog id="shareLookDialog" aria-labelledby="shareLookTitle">
       <div class="dialog-head">
         <h2 id="shareLookTitle"></h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <label class="field">공유 주소<input id="shareLookUrl" type="url" readonly /></label>
       <button id="copyLookUrl" class="primary" type="button">링크 복사</button>
@@ -463,7 +467,7 @@
     <dialog id="widgetDialog">
       <div class="dialog-head">
         <h2>위젯 미리보기</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <p class="hint">휴대폰 홈 화면을 가정한 웹 미리보기예요.</p>
       <button class="widget" id="widgetDetail">
@@ -474,7 +478,7 @@
     <dialog id="hemDialog">
       <div class="dialog-head">
         <h2 id="hemTitle">기장 수정</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <section id="editLength" class="hemBox"></section>
       <div class="actions">
@@ -485,7 +489,7 @@
     <dialog id="importDialog">
       <div class="dialog-head">
         <h2 id="importTitle">내 옷 등록</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <p class="hint">
         직접 찍었거나 사용 권한이 있는 옷 사진을 골라 주세요. 원본은 이 기기에서만 처리하고, 옷장에는 축소
@@ -565,7 +569,7 @@
     <dialog id="partsDialog">
       <div class="dialog-head">
         <h2 id="partsTitle">사진에서 가져오기</h2>
-        <button data-close aria-label="닫기">×</button>
+        <button data-close aria-label="닫기"><i data-icon="close"></i></button>
       </div>
       <label class="field">사진 한 장<input id="partsFile" type="file" accept="image/*" /></label>
       <div id="partsWork" hidden>
@@ -608,6 +612,7 @@
     </dialog>
     <dialog id="characterSetup" aria-label="내 캐릭터"></dialog>
     <div id="pixelShell"></div>
-    <script type="module" src="./navigation.js?v=33-avatar"></script>
+    <script type="module" src="./navigation.js?v=renewal40-33-avatar"></script>
+    <script type="module" src="./renewal-source-preview.js?v=40"></script>
   </body>
 </html>

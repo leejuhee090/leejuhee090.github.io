@@ -539,6 +539,10 @@ function updateFitPreview(){
 }
 // 원본 사진은 유지하고 기장과 소매 설정만 갱신한다.
 function updateSaveState() {
+  // Keep the selected photo and modal stable until the atomic save resolves.
+  $('importDialog').querySelector('.dialog-head [data-close]').disabled=saving
+  for(const child of $('importDialog').children)if(!child.matches('.dialog-head,#importStatus,#saveItem'))child.inert=saving
+  $('saveItem').textContent=saving?'옷장에 담고 있어요…':'내 옷장에 담기'
   $('saveItem').disabled = saving || backLoading || !currentSprite || !garmentTags?.read()
 }
 function updateLength(clear = false) {
@@ -949,15 +953,18 @@ export function setupImport(onSave, read) {
     finish(Uint8Array.from({ length: c.width * c.height }, (_, i) => (data[i * 4 + 3] > 127 ? 1 : 0)))
     $('closeOutline').disabled = true
   }
+  $('importDialog').addEventListener('cancel', event=>{if(saving)event.preventDefault()})
   $('saveItem').onclick = async () => {
     if (!currentSprite || $('saveItem').disabled || saving) return
     if(!$('lowerRegionReview').hidden&&!lowerReview.choice){$('lowerStatus').textContent='겉옷만 남길지 먼저 확인해 주세요.';$('lowerOnly').focus();return}
     if(!$('tankPanel').hidden&&(!tankConsent||tankConsent==='yes'&&!tankColor)){$('tankResult').textContent=tankConsent==='yes'?'사진에서 나시 원단의 색을 선택해 주세요.':'안에 입은 옷이 있는지 먼저 확인해 주세요.';(tankConsent==='yes'?$('tankPick'):$('tankTitle')).focus();return}
-    saving = true
-    updateSaveState()
     const cat = $('itemCategory').value, recipe=garmentTags.read()
-    if(!recipe){saving=false;updateSaveState();return}
-    if(['deep-v-layered','attached-scarf-v'].includes(recipe.style)&&!layerChoice.confirmed){saving=false;updateSaveState();$('layerConfirm').focus();message('안에 입은 옷 구성을 먼저 확인해 주세요.');return}
+    if(!recipe)return
+    if(['deep-v-layered','attached-scarf-v'].includes(recipe.style)&&!layerChoice.confirmed){$('layerConfirm').focus();message('안에 입은 옷 구성을 먼저 확인해 주세요.');return}
+    saving=true
+    updateSaveState()
+    message('옷장에 담고 있어요…')
+    try{
     const item = {
       garmentRecipe:recipe,
       ...(needsInnerConfirmation(recipe)?{necklineFit:necklineFitFor(recipe,tankMeasured,tankDepth)}:{}),
@@ -991,12 +998,14 @@ export function setupImport(onSave, read) {
       photo.getContext('2d').drawImage(fullPhoto, 0, 0, photo.width, photo.height)
       item.photo = photo.toDataURL('image/webp', 0.76)
     }
-    try {
       const decision=refreshLayerPanel(recipe,item)
-      if(decision){item.scarfColor=decision.scarfColor;item.accentSprite=currentSprite.accentSprite;item.scarfSprite=currentSprite.scarfSprite;await onSave(composeSelectedLayers(item,decision,()=>crypto.randomUUID()))}
-      else if(tankConsent==='yes'&&tankColor)await onSave(splitTank(item,tankConsent,tankColor,()=>crypto.randomUUID()))
-      else await onSave(item)
-    } finally {
+      let saved
+      if(decision){item.scarfColor=decision.scarfColor;item.accentSprite=currentSprite.accentSprite;item.scarfSprite=currentSprite.scarfSprite;saved=await onSave(composeSelectedLayers(item,decision,()=>crypto.randomUUID()))}
+      else if(tankConsent==='yes'&&tankColor)saved=await onSave(splitTank(item,tankConsent,tankColor,()=>crypto.randomUUID()))
+      else saved=await onSave(item)
+      if(saved===false)message('옷을 담지 못했어요. 저장 공간을 확인해 주세요.')
+    }catch(error){message('옷을 담지 못했어요. 다시 시도해 주세요.')}
+    finally {
       saving = false
       updateSaveState()
     }

@@ -32,7 +32,7 @@ try {
 import { setupPhotoParts } from './photo-parts.js?v=photo38'
 
 import { categories, drawWindow, drawThumb, loadItemImages, wordmark } from './art.js?v=56-color'
-import { setupImport } from './wardrobe.js?v=56-color'
+import { setupImport } from './wardrobe.js?v=gcc277-save'
 import { setupWardrobeTools } from './measurements.js?v=54-layers'
 import { cities, samples, example, readWeather, recommend } from './weather.js?v=photo38'
 import { icons } from './icons.js?v=renewal40'
@@ -1190,12 +1190,18 @@ $('openCamera').onclick = () => $('camera').click()
 setupImport(async (input) => {
   const items=Array.isArray(input)?input:[input]
   for(const item of items){item.createdVersion=CURRENT_VERSION;item.season=$('season').value;item.ownership=ownership}
-  if (!(await change((s) => s.items.unshift(...items)))) return
+  if (!(await change((s) => s.items.unshift(...items)))) return false
   $('importDialog').close()
-  await loadItemImages(items)
-  filter = 'all'
-  render()
-  toast(items.length+'벌을 '+(ownership==='wishlist'?'찜한 옷에':'내 옷장에')+' 저장했어요.')
+  // The transaction is already committed. A preview failure must not offer a duplicate save.
+  try {
+    await loadItemImages(items)
+    filter = 'all'
+    render()
+    toast(items.length+'벌을 '+(ownership==='wishlist'?'찜한 옷에':'내 옷장에')+' 저장했어요.')
+  } catch {
+    toast('옷은 저장했어요. 미리보기가 보이지 않으면 새로고침해 주세요.')
+  }
+  return true
 }, activeAppearance)
 document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()))
 setupBackup({ storage, version: CURRENT_VERSION, normalize: cleanProfile, open: show, restored: () => updates?.postMessage('backup-restored') })

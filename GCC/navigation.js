@@ -1,3 +1,6 @@
+import {clearRoomContext,invalidateRoomAuthentication} from './room-context.js?v=gcc279-room'
+clearRoomContext()
+window.addEventListener('pageshow',e=>{if(e.persisted)clearRoomContext()})
 import {icon,icons} from './icons.js?v=renewal40'
 import { mountFriendWidget } from './friend-widget.js?v=mock31-responsive'
 const shell = document.getElementById('pixelShell')
@@ -328,7 +331,7 @@ gate.oncancel = (e) => {
 function startApp() {
   if (started) return
   started = true
-  import('./app120.js?v=gcc277-save').catch((e) => {
+  import('./app120.js?v=gcc279-room').catch((e) => {
     console.error(e)
     document
       .getElementById('content')
@@ -364,6 +367,7 @@ async function authenticate() {
     if (!credential?.rawId?.byteLength) throw Error()
     const key = toText(credential.rawId)
     localStorage.setItem(lockKey, key)
+    invalidateRoomAuthentication()
     registered = key
   } else {
     const credential = await navigator.credentials.get({
@@ -389,6 +393,7 @@ async function authenticate() {
 $('unlock').onclick = async () => {
   if (signed) {
     localStorage.setItem('pixelday.logout', crypto.randomUUID())
+    invalidateRoomAuthentication()
     location.reload()
     return
   }
@@ -416,6 +421,7 @@ $('remove').onclick = () => {
     )
   ) {
     localStorage.removeItem(lockKey)
+    invalidateRoomAuthentication()
     location.reload()
   }
 }

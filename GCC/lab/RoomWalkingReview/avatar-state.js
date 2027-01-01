@@ -1,3 +1,4 @@
+import {readRoomContext} from '../../room-context.js?v=gcc279-room'
 import {normalizeV2Appearance,v2HairId} from '../../v2-hair.js'
 import { categories, garment, installCatalog, isUpload, prepareCatalogRows } from '../../catalog.js?v=54-layers'
 import { loadItemImages } from '../../art.js?v=56-color'
@@ -42,11 +43,9 @@ function selectedUploads(key, ids) {
 }
 
 export async function loadWalkingAvatar() {
-  let raw
-  try { raw = sessionStorage.getItem(AVATAR_KEY); sessionStorage.removeItem(AVATAR_KEY) } catch { return null }
-  if (!raw) return null
-  let snapshot
-  try { snapshot = validateWalkingSnapshot(JSON.parse(raw)) } catch { return null }
+  const entry=readRoomContext()
+  if(!entry)return null
+  const snapshot=validateWalkingSnapshot(entry.avatar)
   if (!snapshot) return null
   const response = await fetch(new URL('../../assets/test-garments.json?v=56-colors',import.meta.url))
   if (!response.ok) throw Error('옷 원본을 읽을 수 없어요.')
@@ -64,7 +63,7 @@ export async function loadWalkingAvatar() {
     try { await loadItemImages([item]) } catch { missing.push(item.id); delete look[cat] }
   }
   await loadType2WalkingAssets()
-  return {snapshot, artwork:renderWalkingArtwork(snapshot.appearance,look), missing, source:'current-studio120-front-artwork'}
+  return {entry:entry.entry,snapshot, artwork:renderWalkingArtwork(snapshot.appearance,look), missing, source:'current-studio120-front-artwork'}
 }
 
 // Public fixed fixture for the review catalogue. Never reads local profile storage or uploaded assets.

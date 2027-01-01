@@ -15,7 +15,7 @@ import {
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=backup1'
 import { setupBackup } from './backup.js?v=gcc276-stable'
-import { setupRoomEditor } from './room-editor.js?v=room33-avatar'
+import { setupRoomEditor } from './room-editor.js?v=gcc279-room'
 import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=54-layers'
 import { copyRoom,isRoom } from './room-model.js?v=room1'
 import { hasType2, setupOnboarding, drawScene, loadStudio, bindCharacter, drawFaceStudy } from './studio120.js?v=56-color'

@@ -1,6 +1,7 @@
+import {readRoomContext} from '../../room-context.js?v=gcc279-room'
 // All current room entry points use the single V2 family. Old design history is not a selectable runtime.
 import * as T from 'three'
-import {loadWalkingAvatar,loadPublicReviewAvatar} from './avatar-state.js'
+import {loadWalkingAvatar,loadPublicReviewAvatar} from './avatar-state.js?v=gcc279-room'
 import {buildV2RoomRig,V2_ROOM,V2_NATIVE} from './v2-room-rig.js'
 import {validateSharedAppearance} from './shared-appearance.js'
 const $=id=>document.getElementById(id)
@@ -8,6 +9,7 @@ const set=(h,d)=>{$('avatarSource').textContent=h;$('avatarSourceDetail').textCo
 const result={status:'loading',appearance:null,outfitIds:[],missing:[],adapter:null,previewOnly:false}
 let context
 function getShareableCurrent(){
+ if(context?.snapshot?.outfit?.some(i=>i.slot==='inner'))return null
  if(result.status!=='connected'||result.previewOnly||result.missing.length||result.unsupportedGarmentIds?.length)return null
  const garments=context.snapshot.outfit.map(i=>({id:i.id,...(Number.isFinite(i.hemPct)?{hemPct:Math.round(i.hemPct)}:{})}))
  if(garments.some(i=>!result.renderedGarmentIds?.includes(i.id)))return null
@@ -24,6 +26,7 @@ async function connect(){
   result.appearance=structuredClone(context.snapshot.appearance)
   result.outfitIds=context.snapshot.outfit.map(i=>i.id);result.missing=context.missing||[]
   const rig=await buildV2RoomRig(T,context)
+  if(selected&&readRoomContext()?.entry!==selected.entry){rig.dispose?.();return}
   if(!window.__room3d?.installArtRig(rig)){rig.dispose?.();throw Error('Rig unsupported')}
   const actual=window.__room3d.getState().rig
   result.adapter=actual?.actualNativeD2?actual.artAdapter:actual?.sourceGeometry?V2_NATIVE:V2_ROOM;result.renderedGarmentIds=actual?.garmentIds||[];result.unsupportedGarmentIds=actual?.unsupportedGarmentIds||[]

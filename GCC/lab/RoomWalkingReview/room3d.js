@@ -1,3 +1,4 @@
+import {readRoomContext,clearRoomContext,isRoomAuthStorageChange,roomHomeURL,sampleRoomURL} from '../../room-context.js?v=gcc279-room'
 import {colorsForShared} from './shared-appearance.js'
 import * as T from 'three'
 import {ROOM_W as W,ROOM_D as D,SAMPLE,validateLayout,toWorld,canStand,locateStart} from './layout.js'
@@ -316,13 +317,24 @@ function init(){
  sun.shadow.normalBias=.026;sun.shadow.bias=-.0004;scene.add(sun)
  const fill=new T.DirectionalLight(0xddeaff,1.1);fill.position.set(2,4,-6);scene.add(fill)
  const ground=mesh(plane(150,150),mat(0xe2e6dc),scene,0,-.37,0);ground.rotation.x=-Math.PI/2;ground.castShadow=false
- activeRig=makeAvatar();avatar=activeRig.avatar;body=activeRig.body;poseBinder=createPoseBinder(activeRig);avatar.traverse(o=>{if(o.isMesh)o.castShadow=false});buildRoom(SAMPLE)
- // 기존 GCC 홈에서 저장한 배치만 로컬 세션으로 한 번 전달한다.
- try {
-   const handoff=sessionStorage.getItem('pixelday.room3d.handoff.v1')
-   sessionStorage.removeItem('pixelday.room3d.handoff.v1')
-   if(handoff){buildRoom(JSON.parse(handoff));status.textContent='저장한 내 방으로 들어왔어요. 임시 3D 캐릭터로 검수하세요.'}
- }catch{status.textContent='방을 불러오지 못해 기본 시험방을 열었어요. 저장된 방은 변경하지 않았어요.'}
+ activeRig=makeAvatar();avatar=activeRig.avatar;body=activeRig.body;poseBinder=createPoseBinder(activeRig);avatar.traverse(o=>{if(o.isMesh)o.castShadow=false})
+ const entry=readRoomContext()
+ buildRoom(entry?.layout||SAMPLE)
+ status.textContent=entry?'저장한 내 방으로 들어왔어요.':'예시 방이에요.'
+ const homeLink=document.querySelector('a[href="../../index.html"]')
+ if(homeLink){homeLink.href=roomHomeURL(entry);homeLink.addEventListener('click',()=>clearRoomContext())}
+ const privateGrid=mount.closest('.grid')||mount
+ const invalidate=()=>{
+  if(!entry)return
+  if(readRoomContext()?.entry===entry.entry){privateGrid.style.visibility='';return}
+  privateGrid.style.visibility='hidden'
+  clearRoomContext()
+  location.replace(sampleRoomURL())
+ }
+ window.addEventListener('storage',e=>{if(isRoomAuthStorageChange(e))invalidate()})
+ window.addEventListener('pagehide',e=>{if(e.persisted&&entry)privateGrid.style.visibility='hidden'})
+ window.addEventListener('pageshow',invalidate)
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)invalidate()})
 
  let lastWidth=0,lastHeight=0,lastDpr=0
  const size=()=>{

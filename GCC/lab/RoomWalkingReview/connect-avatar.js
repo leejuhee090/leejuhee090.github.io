@@ -2,7 +2,7 @@ import {readRoomContext} from '../../room-context.js?v=gcc279-room'
 // All current room entry points use the single V2 family. Old design history is not a selectable runtime.
 import * as T from 'three'
 import {loadWalkingAvatar,loadPublicReviewAvatar} from './avatar-state.js?v=gcc279-room'
-import {buildV2RoomRig,V2_ROOM,V2_NATIVE} from './v2-room-rig.js'
+import {buildV2RoomRig,V2_ROOM,V2_NATIVE} from './v2-room-rig.js?v=gcc283-head'
 import {validateSharedAppearance} from './shared-appearance.js'
 const $=id=>document.getElementById(id)
 const set=(h,d)=>{$('avatarSource').textContent=h;$('avatarSourceDetail').textContent=d}

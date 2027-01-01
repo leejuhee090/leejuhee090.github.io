@@ -3,7 +3,7 @@ import * as T from 'three'
 import {BUILTIN_SHARED,validateSharedAppearance} from './shared-appearance.js'
 import {installCatalog,garment,prepareCatalogRows} from '../../catalog.js?v=54-layers'
 import {loadType2WalkingAssets,renderWalkingArtwork} from '../../studio120.js?v=56-color'
-import {buildV2RoomRig} from './v2-room-rig.js'
+import {buildV2RoomRig} from './v2-room-rig.js?v=gcc283-head'
 import {loadPublicReviewAvatar} from './avatar-state.js'
 import {d2Mode} from '../../d2-preview-layers.js'
 let ready

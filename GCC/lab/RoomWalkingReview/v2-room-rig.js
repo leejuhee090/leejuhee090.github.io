@@ -11,7 +11,7 @@ async function nativeAvailable(){
 // Unsupported arbitrary photo/layer combinations use V2 volume with the same current source-derived artwork;
 // never fall back to a retired character or replace stored clothing selections.
 export async function buildV2RoomRig(T,context,{remote=false}={}){
- if(D2_PUBLIC){const {createD2WardrobeRig}=await import('./avatar-d2-wardrobe.js');return createD2WardrobeRig(T,context.snapshot,context.artwork)}
+ if(D2_PUBLIC){const {createD2WardrobeRig}=await import('./avatar-d2-wardrobe.js?v=gcc283-head');return createD2WardrobeRig(T,context.snapshot,context.artwork)}
  if(await nativeAvailable()){
   try{
    const {createD3NativeWardrobeRigAsync}=await import('./avatar-d3-native-stock37.js')

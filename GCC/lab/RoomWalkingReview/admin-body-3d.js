@@ -5,7 +5,7 @@ import {rearPlan} from '../../rear-garment.js?v=rear1'
 import {createPoseBinder,createMotionState,advanceMotion,sampleGait} from './motion.js'
 const stage=document.getElementById('bodyStage'),status=document.getElementById('bodyStatus'),slider=document.getElementById('bodyAngle'),overlayToggle=document.getElementById('toggleAnchors')
 try{
- const {createD2WardrobeRig}=await import('./avatar-d2-wardrobe.js')
+ const {createD2WardrobeRig}=await import('./avatar-d2-wardrobe.js?v=gcc283-head')
  const data=await loadPublicReviewAvatar(2,{skipRaster:true}),rig=await createD2WardrobeRig(T,data.snapshot,data.artwork)
  const outfitMode=true,pins=rig.head.getObjectByName('exact master pins'),hair=rig.head.getObjectByName('exact master hair'),hairToggle=document.getElementById('toggleHair');if(!outfitMode){rig.setSourceOutfit({});if(pins)pins.visible=false}
  const bind=createPoseBinder(rig);let motion=createMotionState(0,0,0,rig.motionConfig)
@@ -53,5 +53,5 @@ try{
   document.getElementById('nativeWalk').onclick=()=>{motion=createMotionState(0,0,0,rig.motionConfig);let n=0;const epoch=++walkEpoch;const step=()=>{if(epoch!==walkEpoch)return;motion=advanceMotion(motion,n<45?{x:0,z:1}:{},1/30,()=>true);bind(sampleGait(motion,rig.motionConfig));draw();if(++n<70)requestAnimationFrame(step)};step()}
  }
  new ResizeObserver(resize).observe(stage);resize()
- window.__adminBody={getState:()=>({angle:Number(slider.value),anchors:overlayToggle.checked,hair:hairToggle.checked,garments:rig.metadata.garmentIds,faceHash:rig.metadata.facePigmentHash,bodyVertices:rig.metadata.bodyVertices,boneCount:rig.metadata.boneCount,sourceGeometry:rig.metadata.sourceGeometry})}
+ window.__adminBody={getState:()=>({angle:Number(slider.value),anchors:overlayToggle.checked,hair:hairToggle.checked,garments:rig.metadata.garmentIds,faceHash:rig.metadata.facePigmentHash,bodyVertices:rig.metadata.bodyVertices,boneCount:rig.metadata.boneCount,sourceGeometry:rig.metadata.sourceGeometry,headShape:rig.metadata.headShape})}
 }catch(e){status.textContent='D-2 실행 모델을 불러오지 못했어요. 다시 열어 주세요.';console.warn(e.message)}

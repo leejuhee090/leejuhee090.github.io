@@ -1,11 +1,11 @@
 // Offscreen 3D -> same-camera 2D garment preview. Deterministic local renderer.
 import * as T from './vendor/three.module.min.js'
-import {loadD2SelectedRig} from './avatar-d2-selected.js'
+import {loadD2SelectedRig} from './avatar-d2-selected.js?v=gcc283-head'
 import {buildD2Garment,buildD2Neutral} from './avatar-d2-clothing.js'
 let setup
 const pose={leftArm:0,rightArm:0,leftElbow:0,rightElbow:0,leftHip:0,rightHip:0,leftKnee:0,rightKnee:0,leftAnkle:0,rightAnkle:0,bodyY:0,headNod:0,headYaw:0,headRoll:0}
 async function init(){
- const rig=await loadD2SelectedRig(T,{appearance:{hair:{variant:'bald'}}}),scene=new T.Scene();scene.add(rig.avatar);rig.mesh.material.color.set('#e6c8bd');rig.head.visible=true;for(const name of ['exact master face','exact master hair','exact master pins']){const o=rig.head.getObjectByName(name);if(o)o.visible=false}
+ const rig=await loadD2SelectedRig(T,{appearance:{hair:{variant:'bald'}}},{headShape:'original'}),scene=new T.Scene();scene.add(rig.avatar);rig.mesh.material.color.set('#e6c8bd');rig.head.visible=true;for(const name of ['exact master face','exact master hair','exact master pins']){const o=rig.head.getObjectByName(name);if(o)o.visible=false}
  scene.add(new T.HemisphereLight(0xffffff,0xc4b0a3,1.52));let l=new T.DirectionalLight(0xffffff,.90);l.position.set(-2,4,4);scene.add(l);l=new T.DirectionalLight(0xffffff,.35);l.position.set(2,2,-2);scene.add(l)
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setClearColor(0,0);renderer.setSize(550,875);renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping
  const H=8.95*rig.S,W=H*550/875,targetY=(-1.625-rig.floor)*rig.S,camera=new T.OrthographicCamera(-W/2,W/2,H/2,-H/2,.01,20)

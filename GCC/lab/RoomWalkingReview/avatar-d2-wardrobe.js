@@ -1,8 +1,8 @@
 // Private selected body adapter, actual registered item objects, no change to profile.
-import {loadD2SelectedRig,D2_ADAPTER} from './avatar-d2-selected.js'
+import {loadD2SelectedRig,D2_ADAPTER} from './avatar-d2-selected.js?v=gcc283-head'
 import {buildD2Garment,prepareD2HemMotion,applyD2HemMotion} from './avatar-d2-clothing.js'
-export async function createD2WardrobeRig(T,snapshot,artwork){
- const rig=await loadD2SelectedRig(T,snapshot)
+export async function createD2WardrobeRig(T,snapshot,artwork,options={}){
+ const rig=await loadD2SelectedRig(T,snapshot,options)
  const baseMotion={...rig.motionConfig};let parts=[],soleSets=[];const tmp=new T.Vector3()
  const dispose=rows=>{const g=new Set(),m=new Set();for(const row of rows)for(const o of row.meshes||[]){o.removeFromParent();if(o.geometry)g.add(o.geometry);for(const a of Array.isArray(o.material)?o.material:[o.material])if(a)m.add(a)}for(const o of g)o.dispose();for(const o of m)o.dispose()}
  rig.setSourceOutfit=look=>{

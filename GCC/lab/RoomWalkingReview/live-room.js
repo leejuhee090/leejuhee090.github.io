@@ -1,7 +1,7 @@
 // Local-only live-room transport. Never sends profile, clothes, photos or artwork.
 import {SAMPLE} from './layout.js'
 import {DEFAULT_SHARED,PALETTES,validateSharedAppearance} from './shared-appearance.js'
-import {buildSharedType2Rig} from './shared-type2-rig.js'
+import {buildSharedType2Rig} from './shared-type2-rig.js?v=gcc283-head'
 const POLL_MS=110, BLEND_MS=125
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const wrapAngle=x=>Math.atan2(Math.sin(x),Math.cos(x))

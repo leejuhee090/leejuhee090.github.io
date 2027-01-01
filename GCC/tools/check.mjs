@@ -13,3 +13,4 @@ for(const file of readdirSync('GCC/lab/RoomLiveReview/PixelDay-Phone').filter(f=
 run('GCC/lab/RoomLiveReview/live-http-test.mjs')
 
 run('GCC/lab/RoomLiveReview/appearance-http-test.mjs')
+run('--test','GCC/tests/backup-crypto.test.mjs','GCC/tests/public-preview-key.test.mjs')

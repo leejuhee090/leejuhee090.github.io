@@ -1,3 +1,4 @@
+import {cryptoAvailable,isEncryptedBackup,encryptBackup,decryptBackup,ENCRYPTED_LIMIT} from './backup-crypto.mjs'
 import {validNecklineFit} from './neckline-fit.mjs'
 import {validOpacity,samplesValid} from './material-opacity.mjs'
 import { isRoom } from './room-model.js?v=room1'
@@ -149,24 +150,55 @@ export async function readBundle(file, version, normalize) {
   for (const src of images) await verifyImage(imageBlob(src))
   return { profile: b.profile, photos, date: b.savedAt }
 }
+const backupText=Object.freeze({"backup.intro":"옷장, 캐릭터 설정, 꾸민 방, 사진, 코디 기록과 메모를 파일로 보관할 수 있어요. 파일은 서버로 전송되지 않아요.","backup.security":"백업은 비밀번호로 암호화하거나 평문으로 저장할 수 있어요. 안전한 장소에 보관하고 다른 사람에게 공유하지 마세요. 계정·패스키와 뻐꾸기 약속은 포함되지 않아요.","backup.export":"백업 파일 저장","backup.rollback":"최근 복원 전 복구본 저장","backup.select":"백업 파일 선택","backup.restore":"현재 데이터 보관하고 가져오기","backup.protect":"백업 파일 보호","backup.encrypt":"비밀번호로 암호화하여 저장","backup.password.help":"선택 사항이에요. 비밀번호를 잊으면 누구도 복구할 수 없어요. 기기 잠금이나 계정 비밀번호와 별도로 12자 이상 새 비밀번호를 사용하세요.","backup.password.new":"백업 비밀번호","backup.password.confirm":"비밀번호 확인","backup.crypto.unavailable":"이 브라우저 연결에서는 암호화 기능을 사용할 수 없어요. 암호화 파일을 평문으로 대신 저장하지 않아요.","backup.password.open":"암호화된 백업의 비밀번호","backup.decrypt":"비밀번호로 파일 검사","backup.decrypt.help":"파일은 이 기기에서만 검사해요. 비밀번호가 틀리거나 파일이 변조되면 현재 데이터는 바뀌지 않아요.","backup.error.passwordLength":"백업 비밀번호는 12자 이상 256자 이내로 설정하세요. 가져올 파일의 비밀번호도 입력해 주세요.","backup.error.passwordMatch":"비밀번호와 확인 값이 일치하지 않아요.","backup.error.authentication":"비밀번호가 틀렸거나 백업 파일이 손상됐어요. 현재 데이터는 그대로예요.","backup.error.crypto":"보안 연결의 암호화 기능을 사용할 수 없어요. 현재 데이터는 그대로예요.","backup.error.changed":"가져오기 미리보기 이후 현재 데이터가 바뀌었어요. 파일을 다시 선택해 주세요.","backup.error.version":"이 파일의 형식이나 옷장 버전이 현재 앱과 맞지 않거나 데이터 변경이 필요해요. 기존 데이터는 그대로예요.","backup.error.size":"파일이 비었거나 64MB의 검증판 파일 제한을 넘어요.","backup.error.missing":"백업에 필요한 사진이나 데이터가 부족해요. 기존 데이터는 그대로예요.","backup.error.image":"지원하지 않거나 손상된 이미지가 포함돼 있어요. 기존 데이터는 그대로예요.","backup.error.invalid":"PIXEL DAY 백업 파일의 정보가 올바르지 않아요. 기존 데이터는 그대로예요.","backup.error.generic":"백업 파일을 처리하지 못했어요. 기존 데이터는 그대로예요.","backup.count":"보유 {owned}벌 · 찜한 옷 {wish}벌 · 코디 기록 {records}건 · 즐겨찾기 {favorites}건","backup.preparing.encrypted":"암호화된 백업을 준비하고 있어요.","backup.preparing.plain":"백업 파일을 준비하고 있어요.","backup.download.encrypted":"암호화된 파일 저장을 요청했어요. 다운로드가 끝났는지 확인해 주세요.","backup.download.plain":"평문 파일 저장을 요청했어요. 다운로드가 끝났는지 확인해 주세요.","backup.unavailable":"저장소를 사용할 수 없어 백업할 수 없어요.","backup.inspect":"복원 전 파일과 사진을 검사하고 있어요.","backup.summary.file":"파일: {file}","backup.summary.time":"백업 시각: {time} (한국)","backup.summary.current":"현재 기기: {count}","backup.summary.incoming":"가져올 데이터: {count}","backup.summary.photos":"가져올 사진 {count}장 · 캐릭터 설정 {character}","backup.summary.configured":"있음","backup.summary.unconfigured":"미설정","backup.inspect.done":"검사 완료. 아래 버튼을 누르기 전에는 아무것도 변경되지 않아요.","backup.inspect.encrypted":"암호화 파일이에요. 비밀번호를 입력하여 검사해 주세요.","backup.restore.confirm":"이 기기의 옷장, 캐릭터, 코디 기록, 설정을 백업 파일 내용으로 교체할까요? 현재 데이터는 이 기기에 최근 복원 전 복구본 1개로 보관됩니다. 이전 복구본이 있다면 대체됩니다.","backup.restoring":"데이터를 안전하게 복원하고 있어요."})
+const t=(key,values={})=>(backupText[key]||key).replace(/\{(\w+)\}/g,(_,k)=>String(values[k]??''))
+const backupDownloadName=(_t,{rollback=false,date,encrypted=false})=>'PIXEL-DAY-'+(rollback?'이전복구본-':'백업-')+date+(encrypted?'.pdbackup':'.json')
+const backupTime=(date)=>new Date(date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})
 export function setupBackup({ storage, version, normalize, open, restored }) {
+  const locale='ko'
   const $ = (id) => document.getElementById(id)
   const status = $('backupStatus')
   let pending = null, revision = 0, working = false
   const restore = $('confirmRestore'), select = $('backupFile')
+  // Separate password inputs are never named or submitted; keep secrets only for one action.
+  const secureBox = document.createElement('fieldset')
+  secureBox.className = 'avatar-editor'
+  secureBox.innerHTML = `<legend>${t('backup.protect')}</legend><label><input type="checkbox" id="backupEncrypt"> ${t('backup.encrypt')}</label><p class="hint">${t('backup.password.help')}</p><div id="backupExportPasswords" hidden><label class="field">${t('backup.password.new')}<input id="backupNewPassword" type="password" autocomplete="new-password" maxlength="256"></label><label class="field">${t('backup.password.confirm')}<input id="backupRepeatPassword" type="password" autocomplete="new-password" maxlength="256"></label></div><p id="backupCryptoUnavailable" class="hint" hidden>${t('backup.crypto.unavailable')}</p>`
+  $('exportProfile').closest('.actions').before(secureBox)
+  const encrypt = $('backupEncrypt'), password = $('backupNewPassword'), repeat = $('backupRepeatPassword')
+  const importBox = document.createElement('div')
+  importBox.hidden = true
+  importBox.innerHTML = `<label class="field">${t('backup.password.open')}<input id="backupOpenPassword" type="password" autocomplete="off" maxlength="256"></label><button class="button" type="button" id="backupDecrypt">${t('backup.decrypt')}</button><p class="hint">${t('backup.decrypt.help')}</p>`
+  select.closest('label').after(importBox)
+  const openPassword = $('backupOpenPassword'), decryptButton = $('backupDecrypt')
+  const allPasswords = [password,repeat,openPassword]
+  const erasePasswords = () => allPasswords.forEach(input=>{input.value=''})
+  const available = cryptoAvailable()
+  $('backupCryptoUnavailable').hidden = available
+  encrypt.disabled = !available
+  select.accept = '.json,.pdbackup,application/json,application/octet-stream'
+  let encryptedFile = null
+  encrypt.onchange = () => { $('backupExportPasswords').hidden = !encrypt.checked; erasePasswords() }
   function busy(value) {
     working = value
     select.disabled = $('exportProfile').disabled = $('exportRollback').disabled = value || !storage
     restore.disabled = value || !pending
+    encrypt.disabled = value || !storage || !available
+    allPasswords.forEach(input=>{input.disabled=value})
+    decryptButton.disabled=value||!encryptedFile||!available
   }
   const msg = (e) => ({
-    changed: '가져오기 미리보기 이후 현재 데이터가 바뀌었어요. 파일을 다시 선택해 주세요.',
-    version: '이 파일의 형식이나 옷장 버전이 현재 앱과 맞지 않거나 데이터 변경이 필요해요. 기존 데이터는 그대로예요.',
-    size: '파일이 비었거나 64MB의 검증판 파일 제한을 넘어요.',
-    missing: '백업에 필요한 사진이나 데이터가 부족해요. 기존 데이터는 그대로예요.',
-    image: '지원하지 않거나 손상된 이미지가 포함돼 있어요. 기존 데이터는 그대로예요.',
-    invalid: 'PIXEL DAY 백업 파일의 정보가 올바르지 않아요. 기존 데이터는 그대로예요.',
-  }[e.message] || '백업 파일을 처리하지 못했어요. 기존 데이터는 그대로예요.')
+    'password-length': t('backup.error.passwordLength'),
+    'password-match': t('backup.error.passwordMatch'),
+    'authentication': t('backup.error.authentication'),
+    'crypto-unavailable': t('backup.error.crypto'),
+    changed: t('backup.error.changed'),
+    version: t('backup.error.version'),
+    size: t('backup.error.size'),
+    missing: t('backup.error.missing'),
+    image: t('backup.error.image'),
+    invalid: t('backup.error.invalid'),
+  }[e.message] || t('backup.error.generic'))
   function clear() {
     pending = null
     $('backupSummary').replaceChildren()
@@ -174,72 +206,107 @@ export function setupBackup({ storage, version, normalize, open, restored }) {
   }
   function count(p) {
     const total = p.items.length, wish = p.items.filter((i)=>i.ownership==='wishlist').length
-    return '보유 ' + (total - wish) + '벌 · 찜한 옷 ' + wish + '벌 · 코디 기록 ' +
-      Object.keys(p.records).length + '건 · 즐겨찾기 ' + p.favorites.length + '건'
+    return t('backup.count',{owned:total-wish,wish,records:Object.keys(p.records).length,favorites:p.favorites.length})
   }
   async function download(rollback) {
     if (working || !storage) return
+    const id = revision
+    const useEncryption = encrypt.checked
+    let secret = useEncryption ? password.value : ''
+    if (useEncryption && (!available || secret!==repeat.value || Array.from(secret).length<12)) {
+      status.textContent=msg(Error(!available?'crypto-unavailable':secret!==repeat.value?'password-match':'password-length'));erasePasswords();return
+    }
+    erasePasswords()
     busy(true)
-    status.textContent = '백업 파일을 준비하고 있어요.'
+    status.textContent = useEncryption ? t('backup.preparing.encrypted') : t('backup.preparing.plain')
     try {
       const copy = await storage.backupSnapshot(rollback)
-      const file = await makeBundle(copy, version)
+      let file = await makeBundle(copy, version)
+      if (useEncryption) file = await encryptBackup(file,secret)
+      if (id !== revision) return
       const link = document.createElement('a')
       link.href = URL.createObjectURL(file)
-      link.download = 'PIXEL-DAY-' + (rollback ? '이전복구본-' : '백업-') + new Date().toISOString().slice(0, 10) + '.json'
+      link.download = backupDownloadName(t,{rollback,date:new Date().toISOString().slice(0,10),encrypted:useEncryption})
       document.body.append(link)
       link.click()
       link.remove()
       setTimeout(() => URL.revokeObjectURL(link.href), 60000)
-      status.textContent = '파일 저장을 요청했어요. 다운로드가 끝났는지 확인해 주세요.'
-    } catch (e) { status.textContent = msg(e) }
-    finally { busy(false) }
+      status.textContent = useEncryption ? t('backup.download.encrypted') : t('backup.download.plain')
+    } catch (e) { if(id===revision)status.textContent = msg(e) }
+    finally { secret=''; busy(false) }
   }
   $('backupButton').onclick = () => {
     $('settingsDialog').close()
     clear()
     revision++
     select.value = ''
-    status.textContent = storage ? '' : '저장소를 사용할 수 없어 백업할 수 없어요.'
-    busy(false)
+    status.textContent = storage ? '' : t('backup.unavailable')
+    encryptedFile=null;importBox.hidden=true;erasePasswords();encrypt.checked=false;$('backupExportPasswords').hidden=true
+    busy(working)
     open('backupDialog')
   }
   $('backupDialog').addEventListener('close', () => {
     revision++
     clear()
     select.value = ''
+    encryptedFile=null;importBox.hidden=true;erasePasswords()
   })
   $('exportProfile').onclick = () => download(false)
   $('exportRollback').onclick = () => download(true)
-  select.onchange = async () => {
+  async function inspect(file, secret = '') {
+    if(working)return
     clear()
-    const id = ++revision, file = select.files[0]
-    if (!file || !storage) return
+    const id=++revision
     busy(true)
-    status.textContent = '복원 전 파일과 사진을 검사하고 있어요.'
-    try {
-      const incoming = await readBundle(file, version, normalize)
+    status.textContent=t('backup.inspect')
+    try{
+      const decoded=encryptedFile===file ? await decryptBackup(file,secret) : file
+      const incoming = await readBundle(decoded, version, normalize)
       const current = await storage.backupSnapshot()
       if (id !== revision) return
       pending = { ...incoming, expected: JSON.stringify(current.profile) }
-      for (const line of ['파일: ' + file.name, '백업 시각: ' + new Date(incoming.date).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}) + ' (한국)',
-        '현재 기기: ' + count(current.profile), '가져올 데이터: ' + count(incoming.profile),
-        '가져올 사진 ' + incoming.photos.length + '장 · 캐릭터 설정 ' +
-        (incoming.profile.onboardingComplete ? '있음' : '미설정')]) {
+      for (const line of [t('backup.summary.file',{file:file.name}), t('backup.summary.time',{time:backupTime(incoming.date,locale)}),
+        t('backup.summary.current',{count:count(current.profile)}), t('backup.summary.incoming',{count:count(incoming.profile)}),
+        t('backup.summary.photos',{count:incoming.photos.length,character:t(incoming.profile.onboardingComplete?'backup.summary.configured':'backup.summary.unconfigured')})]) {
         const p = document.createElement('p')
         p.textContent = line
         $('backupSummary').append(p)
       }
-      status.textContent = '검사 완료. 아래 버튼을 누르기 전에는 아무것도 변경되지 않아요.'
-    } catch (e) { if (id === revision) status.textContent = msg(e) }
-    finally { if (id === revision) busy(false) }
+      status.textContent = t('backup.inspect.done')
+    }catch(e){if(id===revision)status.textContent=msg(e)}
+    finally{secret='';busy(false)}
   }
+  select.onchange = async () => {
+    clear();encryptedFile=null;importBox.hidden=true;erasePasswords()
+    const id=++revision,file=select.files[0]
+    if(!file||!storage||working)return
+    busy(true)
+    try {
+      if(file.size>ENCRYPTED_LIMIT||file.size===0)throw Error('size')
+      const secure=await isEncryptedBackup(file)
+      if(id!==revision)return
+      if(secure){
+        encryptedFile=file;importBox.hidden=false
+        status.textContent=available?t('backup.inspect.encrypted'):msg(Error('crypto-unavailable'))
+      }else{
+        busy(false)
+        await inspect(file)
+      }
+    }catch(e){if(id===revision)status.textContent=msg(e)}
+    finally{busy(false)}
+  }
+  decryptButton.onclick=()=>{
+    if(working||!encryptedFile)return
+    const secret=openPassword.value;openPassword.value=''
+    return inspect(encryptedFile,secret)
+  }
+  openPassword.onkeydown=(event)=>{if(event.key==='Enter'){event.preventDefault();decryptButton.click()}}
   restore.onclick = async () => {
     if (working || !pending) return
-    if (!confirm('이 기기의 옷장, 캐릭터, 코디 기록, 설정을 백업 파일 내용으로 교체할까요? 현재 데이터는 이 기기에 최근 복원 전 복구본 1개로 보관됩니다. 이전 복구본이 있다면 대체됩니다.')) return
+    if (!confirm(t('backup.restore.confirm'))) return
     const next = pending
     busy(true)
-    status.textContent = '데이터를 안전하게 복원하고 있어요.'
+    status.textContent = t('backup.restoring')
     try {
       await storage.restoreBackup(next.profile, next.photos, next.expected)
       restored?.()

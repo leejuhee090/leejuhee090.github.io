@@ -14,7 +14,7 @@ import {
 } from './outfits.js?v=54-layers'
 import { dateRange, planOutfits, travelForecast } from './planner.js?v=photo38'
 import { openState } from './storage.js?v=backup1'
-import { setupBackup } from './backup.js?v=56'
+import { setupBackup } from './backup.js?v=gcc276-stable'
 import { setupRoomEditor } from './room-editor.js?v=room33-avatar'
 import { roomAvatarSnapshot } from './room-avatar-handoff.js?v=54-layers'
 import { copyRoom,isRoom } from './room-model.js?v=room1'

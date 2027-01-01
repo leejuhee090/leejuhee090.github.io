@@ -1,0 +1,67 @@
+/* Shared typography and compact controls. Preserve headings, status/caption
+   hierarchy, image controls, and the 44px interactive area on touch devices. */
+:root,body{font-size:14px!important}
+body :is(button,input,select,textarea){font-size:14px}
+body :is(.primary,.button,.chip,.text-btn,.fw-btn,.room-edit-action,.room-walk-link,.review-action,.garment-tag-label){font-size:14px!important}
+body :is(.mast .mastin nav a,.renewal-admin main>nav a,.renewal-admin .mast>a:last-child,.renewal-catalog .nav-links a,.renewal-catalog .card a,.renewal-body-viewer header a,.renewal-walking .menu :is(button,label,a),.room-shortcut-tabs button,#typeSwitch button,#roomEditorTabs button,#roomPalette .room-finish-btn,#roomObjectControls .room-nudge button,#innerDrawerDialog .drawer-group,#innerDrawerDialog .drawer-save,.setup-options button,#performanceReview button,#modelReview .model-choice button,.renewal-catalog .filters button,.renewal-catalog .card button,#deviceAccount,#body3DLink,#quality3DLink){font-size:14px!important}
+body :is(.field label,.field,.drawer-main strong,.drawer-preview span.drawer-caption,.drawer-tile-label){font-size:14px}
+body :is(.icon-btn,.quiet-icon,.dialog-head button,.drawer-icon,.pad button){font-size:20px!important}
+body :is(.icon-btn,.quiet-icon,.dialog-head button,.drawer-icon) svg{width:18px!important;height:18px!important}
+body :is(button.primary,button.button,button.chip,a.primary,a.button,a.chip,button.text-btn,a.text-btn,.fw-btn,.room-edit-action,.room-walk-link,.review-action,.garment-tag-label,.room-shortcut-tabs button,#typeSwitch button,#roomEditorTabs button,#roomPalette .room-finish-btn,#roomObjectControls .room-nudge button,#innerDrawerDialog .drawer-group,#innerDrawerDialog .drawer-save,.setup-options button,#performanceReview button,#modelReview .model-choice button,.renewal-catalog .filters button,.renewal-catalog .card button,.renewal-catalog .card a,.renewal-admin main>nav a,.renewal-admin .mast>a:last-child,.renewal-catalog .nav-links a,.renewal-body-viewer header a,.renewal-walking .menu :is(button,label,a),.renewal-body-viewer .controls button,#room-panel button,#deviceAccount,#body3DLink,#quality3DLink,.mast .mastin nav a){min-height:36px!important;padding:6px 10px!important;line-height:1.35}
+body :is(.icon-btn,.quiet-icon,.dialog-head button,.drawer-icon){width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;flex-basis:36px}
+body .drawer-head{grid-template-columns:36px minmax(0,1fr) 36px}
+body :is(.garment-tag-label,.drawer-group){border-radius:12px!important}
+body :is(#innerDrawerDialog .drawer-save,#saveItem,#saveSettings,#confirmRestore,#roomSave){font-size:14px!important}
+body .room-shortcut-tabs button{padding-inline:6px!important}
+body :is(.field input,.field select,.field textarea){font-size:14px!important;min-height:36px;padding:7px 10px}
+/* Touch targets stay 44 CSS pixels even with a 36px visible button. The
+   transparent border is part of the actual hit box; no overlapping hit slop. */
+@media (pointer:coarse),(hover:none),(max-width:820px){
+ body :is(button.primary,button.button,button.chip,a.primary,a.button,a.chip,button.text-btn,a.text-btn,.fw-btn,.room-edit-action,.room-walk-link,.review-action,.garment-tag-label,.room-shortcut-tabs button,#typeSwitch button,#roomEditorTabs button,#roomPalette .room-finish-btn,#roomObjectControls .room-nudge button,#innerDrawerDialog .drawer-group,#innerDrawerDialog .drawer-save,.setup-options button,#performanceReview button,#modelReview .model-choice button,.renewal-catalog .filters button,.renewal-catalog .card button,.renewal-catalog .card a,.renewal-admin main>nav a,.renewal-admin .mast>a:last-child,.renewal-catalog .nav-links a,.renewal-body-viewer header a,.renewal-walking .menu :is(button,label,a),.renewal-body-viewer .controls button,#room-panel button,#deviceAccount,#body3DLink,#quality3DLink,.mast .mastin nav a,.icon-btn,.quiet-icon,.dialog-head button,.drawer-icon){
+  min-height:44px!important;min-width:44px!important;border:4px solid transparent!important;background-clip:padding-box!important;box-shadow:inset 0 0 0 1px #e4e3e2!important;border-radius:15px!important;
+ }
+ body :is(.primary,[aria-pressed=true],[aria-current=page],#deviceAccount,#body3DLink,#quality3DLink,#innerDrawerDialog .drawer-save,.garment-tag input:checked+.garment-tag-label,.room-walk-link).primary,
+ body :is(button,a,.garment-tag-label):is([aria-pressed=true],[aria-current=page],.primary,#deviceAccount,#body3DLink,#quality3DLink,.drawer-save,.room-walk-link),
+ body .garment-tag input:checked+.garment-tag-label{box-shadow:inset 0 0 0 1px #000!important}
+ body :is(button.text-btn,a.text-btn){box-shadow:none!important}
+ body :is(.icon-btn,.quiet-icon,.dialog-head button,.drawer-icon){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex-basis:44px}
+ body .drawer-head{grid-template-columns:44px minmax(0,1fr) 44px}
+ body :is(.field input,.field textarea,.field select){min-height:44px;font-size:16px!important} /* iOS focus zoom */
+}
+/* Never compact the walking pad, photo inspection or artwork tiles. */
+body.renewal-walking .pad button{min-width:44px;min-height:44px}
+/* Keep the original neutral tabs flat, and avoid wrapping compact labels
+   unnecessarily in the 320–393px grids. */
+@media (pointer:coarse),(hover:none),(max-width:820px){
+ body :is(.mast .mastin nav a,.renewal-admin main>nav a,#typeSwitch button,#ownershipFilters .chip,#roomEditorTabs button):not([aria-current=page]):not([aria-pressed=true]){box-shadow:none!important}
+ body.renewal-admin main>nav a{padding:1px 3px!important;line-height:1.15}
+ body .room-shortcut-tabs button{padding:2px 3px!important;gap:4px;line-height:1.15}
+ body .room-shortcut-tabs button svg{width:16px;height:16px}
+}
+@media (pointer:coarse),(hover:none),(max-width:820px){
+ body .mast .mastin nav{gap:3px}
+ body .mast .mastin nav a{padding:3px 4px!important}
+ body .room-shortcut-tabs button{padding:0!important;gap:3px}
+ body .room-shortcut-tabs button svg{width:15px;height:15px}
+ body .dialog-head button{border-radius:50%!important}
+ body .room-edit-action{border-radius:999px!important}
+ body .garment-tag-label{border-radius:16px!important}
+}
+@media(max-width:350px){body .mast .mastin nav{gap:1px}body .mast .mastin nav a{padding:0 1px!important}}
+@media (pointer:coarse),(hover:none),(max-width:820px){
+ body:has(#today) .mast .mastin nav{gap:2px}
+ body:has(#today) .mast .mastin nav a{padding:3px 2px!important}
+ body #today .room-shortcut-tabs button{padding:0!important;gap:3px}
+ body.renewal-admin:has(#garmentCards) main>nav a{padding:1px 3px!important;line-height:1.15}
+}
+@media(max-width:350px){body:has(#today) .mast .mastin nav{gap:1px}body:has(#today) .mast .mastin nav a{padding:0!important}}
+
+/* The eventual English release uses concise visible top-tab labels. Only that
+   locale gets the equal-width mobile row; existing Korean geometry is unchanged. */
+html[lang="en"] body:has(#today) .mast .mastin nav a:focus-visible{outline:2px solid #111;outline-offset:-3px}
+@media(max-width:820px){
+ html[lang="en"] body:has(#today) .mast .mastin nav{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:2px;order:3;flex:1 0 100%;width:100%;justify-content:stretch;padding:4px 0 0;overflow-x:auto}
+ html[lang="en"] body:has(#today) .mast .mastin nav a{min-width:44px!important;min-height:44px!important;padding:0!important;white-space:nowrap;font-size:14px!important;justify-content:center}
+ html[lang="en"] body:has(#today) .mast .mastin nav i{display:none}
+ html[lang="en"] body #today .room-shortcut-tabs button{white-space:nowrap;word-break:keep-all}
+}

@@ -16,8 +16,13 @@ const results=new Map(),pending=new Map(),failed=new Set()
 let active=0
 const slots=['shoes','bottom','skirt','inner','top','dress','set','outer','bag','jewelry','scarf','accessory','hat']
 const previewTokens=new WeakMap();let previewSeq=0;const previewKey=p=>{if(!p||typeof p!=='object')return null;if(!previewTokens.has(p))previewTokens.set(p,++previewSeq);return previewTokens.get(p)};
-const info=item=>[item.id,item.color,item.hemPct,item.sleeve,item.garmentRecipe,item.necklineFit,item.materialOpacity,item.accentColor,item.scarfColor,item.scarfAttachment,item.layerRole,item.sprite?.length,item.backSprite?.length,previewKey(item.preview)]
-const keyFor=look=>JSON.stringify(slots.filter(k=>look[k]).map(k=>[k,info(look[k])]))
+// Exact content identity, bounded interning; equal-length photos must not
+// reuse a different garment's cached preview.
+const sourceTokens=new Map();let sourceSeq=0;
+const sourceKey=s=>{if(typeof s!=='string')return null;if(!sourceTokens.has(s)){if(sourceTokens.size>=96)sourceTokens.delete(sourceTokens.keys().next().value);sourceTokens.set(s,++sourceSeq)}return sourceTokens.get(s)};
+const info=item=>[item.id,item.cat,item.color,item.hemPct,item.sleeve,item.garmentRecipe,item.necklineFit,item.materialOpacity,item.accentColor,item.scarfColor,item.scarfAttachment,item.layerRole,item.layerMode,item.scarfOpacity,item.blouseOpacity,item.backHemExtra,item.originalItemId,item.estimatedPattern,item.colorSamples,item.colorAccuracy,sourceKey(item.sprite),sourceKey(item.backSprite),previewKey(item.preview)];
+export const d2OutfitRenderKey=look=>JSON.stringify(slots.filter(k=>look[k]).map(k=>[k,info(look[k])]));
+const keyFor=d2OutfitRenderKey
 function staticMatch(i){return assets?.layers.has(i.id)&&assets.palette[i.id]?.color?.toLowerCase()===i.color?.toLowerCase()&&i.layerRole!=='inner'&&!i.sprite&&i.materialOpacity!==55&&i.materialOpacity!==80}
 function drawStatic(p,look){
  p.drawImage(assets.layers.get('body'),0,0)
@@ -26,7 +31,7 @@ function drawStatic(p,look){
  if(!look.shoes||!staticMatch(look.shoes))p.drawImage(assets.layers.get('neutral-socks'),0,0)
  for(const k of slots){const i=look[k];if(i&&staticMatch(i))p.drawImage(assets.layers.get(i.id),0,0)}
 }
-function request(look,key){if(pending.has(key)||failed.has(key)||active>=6)return;const saved=Object.fromEntries(Object.entries(look).map(([slot,item])=>[slot,item.id?item:{...item,id:'d2-temp-'+slot}]));active++;const work=import('./lab/RoomWalkingReview/d2-sprite-service.js').then(m=>m.renderD2Outfit(saved)).then(c=>{if(results.size>=24)results.delete(results.keys().next().value);results.set(key,c);window.dispatchEvent(new CustomEvent('pixelday:d2preview',{detail:{key}}))}).catch(e=>{failed.add(key);console.warn('D2 local preview:',e.message);window.dispatchEvent(new CustomEvent('pixelday:d2preview',{detail:{key,failed:true}}))}).finally(()=>{active--;pending.delete(key)});pending.set(key,work)}
+function request(look,key){if(pending.has(key)||failed.has(key)||active>=6)return;const saved=Object.fromEntries(Object.entries(look).map(([slot,item])=>[slot,item.id?item:{...item,id:'d2-temp-'+slot}]));active++;const work=import('./lab/RoomWalkingReview/d2-sprite-service.js').then(m=>m.renderD2Outfit(saved)).then(c=>{if(results.size>=24)results.delete(results.keys().next().value);results.set(key,c)}).catch(e=>{failed.add(key);console.warn('D2 local preview:',e.message)}).finally(()=>{active--;pending.delete(key);window.dispatchEvent(new CustomEvent('pixelday:d2preview',{detail:{key,failed:failed.has(key)}}))});pending.set(key,work)}
 export function paintD2Clothes(p,look){if(!d2Mode()||!assets)return false;const key=keyFor(look),ready=results.get(key);if(ready){p.drawImage(ready,0,0);return true}
  drawStatic(p,look)
  const requiresNative=Object.values(look).some(i=>!staticMatch(i)||i.cat==='dress'||i.cat==='skirt')||!!(look.inner||look.top&&look.outer||look.dress&&look.outer)
